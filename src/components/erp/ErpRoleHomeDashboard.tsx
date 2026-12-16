@@ -1,0 +1,1349 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  Blocks,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Grid3x3,
+  LayoutGrid,
+  Lock,
+  Network,
+  Search,
+  Settings,
+  ShieldCheck,
+  UserCircle2,
+} from 'lucide-react';
+import type { ErpSubModuleId, ErpSuiteState } from '../../types/erpTypes';
+import {
+  COMPANY_DEMO_ACCOUNTS,
+  COMPANY_DEPARTMENTS,
+  type CompanyDepartmentId,
+} from '../../data/erpCompanyOrgMatrix';
+import {
+  ODOO_MODULE_SHOWCASE,
+  buildRoleDashboardProfile,
+  type OdooModuleShowcaseSpec,
+  type ShowcasePreviewKind,
+} from '../../data/erpRoleDashboardConfig';
+import {
+  UNIVERSAL_EMPLOYEE_MODULES,
+  isModuleAllowedForRbac,
+  isUniversalEmployeeModule,
+  resolveEffectiveErpRbac,
+  setActiveDemoRoleId,
+  subscribeDemoRoleChange,
+  type EffectiveErpRbac,
+} from '../../utils/erpRbacContext';
+import { openEmployeeProfileModal } from '../../utils/erpEmployeeOrgChart';
+
+interface ErpRoleHomeDashboardProps {
+  rbac: EffectiveErpRbac;
+  state: ErpSuiteState | null;
+  allModuleIds: ErpSubModuleId[];
+  canSwitchRole: boolean;
+  onOpenModule: (moduleId: ErpSubModuleId) => void;
+  viewMode?: 'icons' | 'overview';
+  searchQuery?: string;
+  onOpenAppStore?: () => void;
+  onOpenSettings?: () => void;
+}
+
+const fmtVndCompact = (n: number): string => {
+  if (!n || n <= 0) return 'Không duyệt tiền';
+  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1)} tỷ đ`;
+  if (n >= 1_000_000) return `${Math.round(n / 1_000_000).toLocaleString('vi-VN')} tr đ`;
+  return `${Math.round(n).toLocaleString('vi-VN')} đ`;
+};
+
+const KPI_TONE_CLASS: Record<string, string> = {
+  default: 'text-slate-900 dark:text-white',
+  indigo: 'text-indigo-700 dark:text-indigo-400',
+  emerald: 'text-emerald-700 dark:text-emerald-400',
+  amber: 'text-amber-700 dark:text-amber-400',
+  rose: 'text-rose-600 dark:text-rose-400',
+  sky: 'text-sky-700 dark:text-sky-400',
+};
+
+const EXECUTIVE_PRIORITY_MODULE_ORDER: ErpSubModuleId[] = [
+  'enterprise_suite',
+  'approvals',
+  'sales_fmcg',
+  'procurement_rfq',
+  'warehouse_wms',
+  'cash_treasury',
+  'accounting_gl',
+  'hrm_suite',
+  'dms_franchise',
+  'fleet',
+  'mrp_qc',
+  'retail_loyalty',
+  'omnichannel_tax',
+  'chain_finance',
+  'chain_ops',
+  'store_ops',
+  'pos_restaurant',
+  'esign',
+  'power_governance',
+  'planning_referrals',
+  'maintenance',
+  'rental',
+  'timesheet_budget',
+  'discuss',
+  'docs_sheets_esg',
+  'knowledge_lms',
+  'events_surveys',
+  'studio',
+  'nexo_tier1_suite',
+  'nexo_frontier_suite',
+  'nexo_apex_suite',
+  'nexo_horizon_suite',
+];
+
+const getInitials = (name: string): string => {
+  const parts = (name || 'NV').trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] || ''}${parts[parts.length - 1][0] || ''}`.toUpperCase();
+};
+
+/**
+ * Clean, domain-grounded mini screen wireframe preview for each Odoo module card.
+ * Helps employees visually recognize each screen before clicking in.
+ */
+const ScreenMiniShowcase: React.FC<{ kind: ShowcasePreviewKind }> = ({ kind }) => {
+  switch (kind) {
+    case 'executive_cockpit':
+      return (
+        <div className="flex h-24 w-full flex-col justify-between rounded-lg border border-slate-200/80 bg-slate-50/90 p-2.5 dark:border-slate-800 dark:bg-slate-950/70">
+          <div className="grid grid-cols-3 gap-1.5">
+            <div className="rounded bg-white px-2 py-1 border border-slate-200/70 dark:bg-slate-900 dark:border-slate-800">
+              <div className="h-1.5 w-7 rounded bg-slate-300 dark:bg-slate-700" />
+              <div className="mt-1 h-2 w-10 rounded bg-indigo-500/85" />
+            </div>
+            <div className="rounded bg-white px-2 py-1 border border-slate-200/70 dark:bg-slate-900 dark:border-slate-800">
+              <div className="h-1.5 w-6 rounded bg-slate-300 dark:bg-slate-700" />
+              <div className="mt-1 h-2 w-9 rounded bg-emerald-500/85" />
+            </div>
+            <div className="rounded bg-white px-2 py-1 border border-slate-200/70 dark:bg-slate-900 dark:border-slate-800">
+              <div className="h-1.5 w-8 rounded bg-slate-300 dark:bg-slate-700" />
+              <div className="mt-1 h-2 w-7 rounded bg-amber-500/85" />
+            </div>
+          </div>
+          <div className="flex items-end gap-1.5 pt-1 px-0.5">
+            {[42, 58, 50, 74, 65, 88, 96, 80].map((h, i) => (
+              <div
+                key={i}
+                style={{ height: `${Math.round(h * 0.34)}px` }}
+                className={`flex-1 rounded-t-xs ${
+                  i >= 5 ? 'bg-indigo-500/80 dark:bg-indigo-400/80' : 'bg-slate-300/90 dark:bg-slate-700'
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+      );
+
+    case 'sales_orders':
+      return (
+        <div className="grid h-24 w-full grid-cols-3 gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50/90 p-2 dark:border-slate-800 dark:bg-slate-950/70">
+          {[
+            { label: 'Báo giá', bar: 'bg-sky-500', cards: 2 },
+            { label: 'Chốt SO', bar: 'bg-blue-600', cards: 3 },
+            { label: 'Đã giao', bar: 'bg-emerald-500', cards: 2 },
+          ].map((col) => (
+            <div
+              key={col.label}
+              className="flex flex-col gap-1 rounded bg-white/90 p-1.5 border border-slate-200/60 dark:bg-slate-900 dark:border-slate-800"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] font-semibold text-slate-500 dark:text-slate-400">
+                  {col.label}
+                </span>
+                <span className={`h-1.5 w-3 rounded-xs ${col.bar}`} />
+              </div>
+              {Array.from({ length: col.cards }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-3 rounded-xs bg-slate-100 border border-slate-200/70 dark:bg-slate-800 dark:border-slate-700"
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'warehouse_bins':
+      return (
+        <div className="flex h-24 w-full flex-col justify-between rounded-lg border border-slate-200/80 bg-slate-50/90 p-2.5 dark:border-slate-800 dark:bg-slate-950/70">
+          <div className="flex items-center justify-between text-[9px] font-medium text-slate-500 dark:text-slate-400">
+            <span>ZONE A · KỆ BIN FEFO</span>
+            <span className="font-mono text-amber-700 dark:text-amber-400">HSD &lt; 30N</span>
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {['A1-01', 'A1-02', 'A2-01', 'A2-02', 'B1-01', 'B1-02', 'B2-01', 'B2-02'].map((bin, i) => (
+              <div
+                key={bin}
+                className={`rounded px-1 py-1 text-center font-mono text-[9px] font-semibold border ${
+                  i === 1 || i === 6
+                    ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                    : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                }`}
+              >
+                {bin}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+
+    case 'cash_vault':
+      return (
+        <div className="flex h-24 w-full flex-col justify-between rounded-lg border border-slate-200/80 bg-slate-50/90 p-2.5 dark:border-slate-800 dark:bg-slate-950/70">
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] font-semibold text-slate-500 dark:text-slate-400">
+              KÉT CHI NHÁNH &amp; NỘP COD
+            </span>
+            <span className="font-mono text-[9px] font-bold text-emerald-700 dark:text-emerald-400">
+              +100% KHỚP
+            </span>
+          </div>
+          <div className="space-y-1.5">
+            {[
+              { name: 'Quỹ Tổng', pct: '82%', color: 'bg-emerald-500' },
+              { name: 'CH Quận 1', pct: '56%', color: 'bg-teal-500' },
+              { name: 'COD Giao nhận', pct: '38%', color: 'bg-amber-500' },
+            ].map((row) => (
+              <div key={row.name} className="flex items-center gap-2">
+                <span className="w-16 truncate text-[9px] text-slate-600 dark:text-slate-400">
+                  {row.name}
+                </span>
+                <div className="h-2 flex-1 overflow-hidden rounded-xs bg-slate-200/80 dark:bg-slate-800">
+                  <div className={`h-full ${row.color}`} style={{ width: row.pct }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+
+    case 'accounting_ledger':
+      return (
+        <div className="flex h-24 w-full flex-col justify-between rounded-lg border border-slate-200/80 bg-slate-50/90 p-2 dark:border-slate-800 dark:bg-slate-950/70">
+          <div className="grid grid-cols-4 gap-1 border-b border-slate-200 pb-1 text-[9px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
+            <span>TK</span>
+            <span className="col-span-2">Diễn giải TT200</span>
+            <span className="text-right">Phát sinh</span>
+          </div>
+          {[
+            { tk: '131', desc: 'Thu công nợ SO', amt: '48.5tr', tone: 'text-emerald-700 dark:text-emerald-400' },
+            { tk: '111', desc: 'Nộp két chi nhánh', amt: '24.0tr', tone: 'text-slate-700 dark:text-slate-300' },
+            { tk: '331', desc: 'Thanh toán NCC', amt: '19.2tr', tone: 'text-rose-600 dark:text-rose-400' },
+          ].map((r) => (
+            <div key={r.tk} className="grid grid-cols-4 gap-1 text-[9px] font-mono">
+              <span className="font-bold text-indigo-700 dark:text-indigo-400">{r.tk}</span>
+              <span className="col-span-2 truncate font-sans text-slate-600 dark:text-slate-300">
+                {r.desc}
+              </span>
+              <span className={`text-right font-semibold tabular-nums ${r.tone}`}>{r.amt}</span>
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'hrm_org':
+      return (
+        <div className="flex h-24 w-full flex-col items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50/90 p-2 dark:border-slate-800 dark:bg-slate-950/70">
+          <div className="rounded border border-indigo-300 bg-white px-2.5 py-1 text-[9px] font-bold text-indigo-700 dark:border-indigo-700 dark:bg-slate-900 dark:text-indigo-300">
+            BOD / CEO
+          </div>
+          <div className="h-2.5 w-px bg-slate-300 dark:bg-slate-700" />
+          <div className="relative flex w-4/5 items-start justify-between border-t border-slate-300 pt-2 dark:border-slate-700">
+            {['CFO', 'CCO', 'HRD', 'SCM'].map((node) => (
+              <div
+                key={node}
+                className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[9px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              >
+                {node}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+
+    case 'dms_route':
+    case 'fleet_map':
+      return (
+        <div className="relative flex h-24 w-full items-center justify-between overflow-hidden rounded-lg border border-slate-200/80 bg-slate-50/90 px-3 py-2 dark:border-slate-800 dark:bg-slate-950/70">
+          <svg
+            viewBox="0 0 220 68"
+            className="h-full w-full"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M14 52 C 52 52, 58 18, 108 26 C 148 32, 162 14, 204 20"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeDasharray="4 3"
+              className="text-sky-500 dark:text-sky-400"
+            />
+            <circle cx="14" cy="52" r="5" className="fill-indigo-600" />
+            <circle cx="72" cy="28" r="4.5" className="fill-sky-500" />
+            <circle cx="136" cy="25" r="4.5" className="fill-amber-500" />
+            <circle cx="204" cy="20" r="5" className="fill-emerald-600" />
+          </svg>
+          <div className="pointer-events-none absolute left-2.5 top-2 text-[9px] font-mono font-semibold text-slate-500 dark:text-slate-400">
+            KHO DC → 4 ĐIỂM · 18.4 KM
+          </div>
+          <div className="pointer-events-none absolute right-2.5 bottom-1.5 text-[9px] font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+            COD + POD
+          </div>
+        </div>
+      );
+
+    case 'pos_counter':
+    case 'kds_kitchen':
+      return (
+        <div className="grid h-24 w-full grid-cols-12 gap-1.5 rounded-lg border border-slate-200/80 bg-slate-50/90 p-2 dark:border-slate-800 dark:bg-slate-950/70">
+          <div className="col-span-7 grid grid-cols-3 gap-1">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                className={`rounded border ${
+                  i === 0 || i === 4
+                    ? 'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/50'
+                    : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
+                }`}
+              />
+            ))}
+          </div>
+          <div className="col-span-5 flex flex-col justify-between rounded border border-slate-200 bg-white p-1.5 dark:border-slate-700 dark:bg-slate-900">
+            <div className="space-y-1">
+              <div className="h-1.5 w-full rounded bg-slate-200 dark:bg-slate-700" />
+              <div className="h-1.5 w-4/5 rounded bg-slate-200 dark:bg-slate-700" />
+              <div className="h-1.5 w-3/5 rounded bg-slate-200 dark:bg-slate-700" />
+            </div>
+            <div className="h-3.5 w-full rounded bg-rose-600/90 text-center text-[8px] font-bold leading-3.5 text-white">
+              VIETQR
+            </div>
+          </div>
+        </div>
+      );
+
+    case 'approval_flow':
+    case 'esign_doc':
+      return (
+        <div className="flex h-24 w-full flex-col justify-center gap-2 rounded-lg border border-slate-200/80 bg-slate-50/90 p-2.5 dark:border-slate-800 dark:bg-slate-950/70">
+          <div className="flex items-center justify-between gap-1">
+            {['Cấp 1 · Trình', 'Cấp 2 · Kế toán', 'Cấp 3 · BOD'].map((step, idx) => (
+              <React.Fragment key={step}>
+                <div
+                  className={`flex-1 rounded border px-1.5 py-1 text-center text-[9px] font-semibold ${
+                    idx < 2
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                      : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                  }`}
+                >
+                  {step}
+                </div>
+                {idx < 2 && <span className="text-[10px] text-slate-400">→</span>}
+              </React.Fragment>
+            ))}
+          </div>
+          <div className="flex items-center justify-between text-[9px] font-mono text-slate-500 dark:text-slate-400">
+            <span>SHA-256 VERIFIED</span>
+            <span className="text-indigo-700 dark:text-indigo-400">LUỒNG DUYỆT SỐ</span>
+          </div>
+        </div>
+      );
+
+    default:
+      return (
+        <div className="flex h-24 w-full flex-col justify-between rounded-lg border border-slate-200/80 bg-slate-50/90 p-2.5 dark:border-slate-800 dark:bg-slate-950/70">
+          <div className="flex items-center justify-between">
+            <div className="h-2 w-20 rounded bg-slate-300 dark:bg-slate-700" />
+            <div className="h-2 w-10 rounded bg-indigo-500/80" />
+          </div>
+          <div className="space-y-1.5">
+            <div className="h-2.5 w-full rounded bg-white border border-slate-200/80 dark:bg-slate-900 dark:border-slate-800" />
+            <div className="h-2.5 w-11/12 rounded bg-white border border-slate-200/80 dark:bg-slate-900 dark:border-slate-800" />
+            <div className="h-2.5 w-4/5 rounded bg-white border border-slate-200/80 dark:bg-slate-900 dark:border-slate-800" />
+          </div>
+        </div>
+      );
+  }
+};
+
+export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
+  rbac,
+  state,
+  allModuleIds,
+  canSwitchRole,
+  onOpenModule,
+  viewMode: controlledViewMode = 'icons',
+  searchQuery: controlledSearchQuery,
+  onOpenAppStore,
+  onOpenSettings,
+}) => {
+  const [innerViewMode, setInnerViewMode] = useState<'showcase' | 'icons'>('showcase');
+  const [innerSearchQuery, setInnerSearchQuery] = useState('');
+  const [selectedDeptFilter, setSelectedDeptFilter] = useState<CompanyDepartmentId | 'all'>('all');
+  const [showLockedModules, setShowLockedModules] = useState(false);
+
+  const searchQuery =
+    typeof controlledSearchQuery === 'string' ? controlledSearchQuery : innerSearchQuery;
+  const setSearchQuery = setInnerSearchQuery;
+  const viewMode = innerViewMode;
+  const setViewMode = setInnerViewMode;
+
+  const profile = useMemo(() => buildRoleDashboardProfile(rbac, state), [rbac, state]);
+
+  const { roleCoreSpecs, universalSpecs, allowedSpecs, lockedSpecs } = useMemo(() => {
+    const core: OdooModuleShowcaseSpec[] = [];
+    const universal: OdooModuleShowcaseSpec[] = [];
+    const locked: OdooModuleShowcaseSpec[] = [];
+    const seen = new Set<ErpSubModuleId>();
+
+    // Prioritize role's explicit allowedModules order first so primary screens appear first!
+    const rawAllowed = rbac.allowedModules || [];
+    const isAll = (rawAllowed as string[]).includes('ALL');
+
+    const orderedIds: ErpSubModuleId[] = isAll
+      ? [
+          ...EXECUTIVE_PRIORITY_MODULE_ORDER.filter((id) => allModuleIds.includes(id)),
+          ...allModuleIds.filter((id) => !EXECUTIVE_PRIORITY_MODULE_ORDER.includes(id)),
+        ]
+      : [
+          ...(rawAllowed as ErpSubModuleId[]).filter((id) => allModuleIds.includes(id)),
+          ...UNIVERSAL_EMPLOYEE_MODULES.filter((id) => allModuleIds.includes(id)),
+          ...allModuleIds.filter((id) => !(rawAllowed as ErpSubModuleId[]).includes(id)),
+        ];
+
+    for (const id of orderedIds) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const spec = ODOO_MODULE_SHOWCASE[id];
+      if (!spec) continue;
+      if (isModuleAllowedForRbac(rbac, id)) {
+        if (isUniversalEmployeeModule(id)) {
+          universal.push(spec);
+        } else {
+          core.push(spec);
+        }
+      } else {
+        locked.push(spec);
+      }
+    }
+
+    // Order universal modules consistently for instant muscle-memory recognition
+    const orderedUniversal = UNIVERSAL_EMPLOYEE_MODULES.map((id) =>
+      universal.find((u) => u.id === id)
+    ).filter((s): s is OdooModuleShowcaseSpec => Boolean(s));
+
+    return {
+      roleCoreSpecs: core,
+      universalSpecs: orderedUniversal,
+      allowedSpecs: [...core, ...orderedUniversal],
+      lockedSpecs: locked,
+    };
+  }, [rbac, allModuleIds]);
+
+  const filterSpecs = (list: OdooModuleShowcaseSpec[]) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (m) =>
+        m.title.toLowerCase().includes(q) ||
+        m.shortLabel.toLowerCase().includes(q) ||
+        m.tagline.toLowerCase().includes(q) ||
+        m.categoryLabel.toLowerCase().includes(q)
+    );
+  };
+
+  const filteredCore = useMemo(() => filterSpecs(roleCoreSpecs), [roleCoreSpecs, searchQuery]);
+  const filteredUniversal = useMemo(() => filterSpecs(universalSpecs), [universalSpecs, searchQuery]);
+  const filteredAllowed = useMemo(
+    () => [...filteredCore, ...filteredUniversal],
+    [filteredCore, filteredUniversal]
+  );
+
+  const roleSwitcherOptions = useMemo(() => {
+    if (selectedDeptFilter === 'all') return COMPANY_DEMO_ACCOUNTS;
+    return COMPANY_DEMO_ACCOUNTS.filter((a) => a.departmentId === selectedDeptFilter);
+  }, [selectedDeptFilter]);
+
+  const accountSpec = rbac.accountSpec;
+  const displayName = accountSpec?.fullName || rbac.roleName;
+
+  const permissionItems = [
+    { label: 'Xem Giá vốn & Biên LN', ok: rbac.canViewCostAndMargin },
+    { label: 'Phê duyệt Đơn hàng', ok: rbac.canApproveOrders },
+    { label: 'Khóa / Mở sổ Kỳ KT', ok: rbac.canClosePeriod },
+    { label: 'Xuất dữ liệu Excel', ok: rbac.canExportExcel },
+    { label: 'Quản lý Bảng giá', ok: rbac.canManagePricing },
+    { label: 'Thu hồi Lô hàng FEFO', ok: rbac.canRecallLots },
+    { label: 'Vượt trần Guardrail', ok: rbac.canOverrideGuardrail },
+    { label: 'Phát hành HĐĐT VAT', ok: rbac.canIssueVatInvoice },
+  ];
+
+  const qLower = searchQuery.trim().toLowerCase();
+  const showAppsTile =
+    !qLower || 'ứng dụng app store kho phân hệ cài đặt'.includes(qLower) || 'ung dung'.includes(qLower);
+  const showSettingsTile =
+    !qLower || 'cài đặt cai dat phân quyền rbac hệ thống settings'.includes(qLower);
+
+  // =====================================================================
+  // MINIMALIST ODOO HOME GRID ("Thư mục" — 6-col square white icon tiles)
+  // =====================================================================
+  if (controlledViewMode === 'icons') {
+    return (
+      <div className="mx-auto w-full max-w-5xl py-3 sm:py-6">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-7 md:grid-cols-4 lg:grid-cols-6">
+          {filteredAllowed.map((mod) => {
+            const Icon = mod.icon;
+            const live = mod.liveSummary(state, rbac);
+            return (
+              <button
+                key={mod.id}
+                type="button"
+                title={`${mod.title} — ${mod.tagline}`}
+                onClick={() => onOpenModule(mod.id)}
+                className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
+              >
+                <div className="relative flex h-20 w-20 sm:h-[84px] sm:w-[84px] items-center justify-center rounded-2xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-1 group-hover:border-slate-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-slate-700">
+                  <Icon className={`h-8 w-8 sm:h-9 sm:w-9 ${mod.accentTextClass}`} />
+                  {live.badgeCount > 0 && (
+                    <span className="absolute -right-1.5 -top-1.5 flex min-w-[20px] items-center justify-center rounded-md bg-rose-600 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white tabular-nums shadow-xs">
+                      {live.badgeCount > 99 ? '99+' : live.badgeCount}
+                    </span>
+                  )}
+                </div>
+                <span className="mt-2.5 max-w-[116px] text-[13px] font-medium text-slate-800 transition-colors group-hover:text-indigo-700 dark:text-slate-200 dark:group-hover:text-indigo-400 line-clamp-1">
+                  {mod.shortLabel}
+                </span>
+              </button>
+            );
+          })}
+
+          {/* Pinned at End of Grid: Ứng dụng (App Store) */}
+          {showAppsTile && onOpenAppStore && (
+            <button
+              type="button"
+              title="Kho Ứng dụng — Cài đặt & bật/tắt phân hệ"
+              onClick={onOpenAppStore}
+              className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
+            >
+              <div className="relative flex h-20 w-20 sm:h-[84px] sm:w-[84px] items-center justify-center rounded-2xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-1 group-hover:border-violet-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-violet-700">
+                <Blocks className="h-8 w-8 sm:h-9 sm:w-9 text-violet-600 dark:text-violet-400" />
+              </div>
+              <span className="mt-2.5 max-w-[116px] text-[13px] font-medium text-slate-800 transition-colors group-hover:text-violet-700 dark:text-slate-200 dark:group-hover:text-violet-400 line-clamp-1">
+                Ứng dụng
+              </span>
+            </button>
+          )}
+
+          {/* Pinned at End of Grid: Cài đặt (Settings & RBAC) */}
+          {showSettingsTile && (
+            <button
+              type="button"
+              title="Cài đặt hệ thống & Ma trận phân quyền RBAC"
+              onClick={() => (onOpenSettings ? onOpenSettings() : onOpenModule('enterprise_suite'))}
+              className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
+            >
+              <div className="relative flex h-20 w-20 sm:h-[84px] sm:w-[84px] items-center justify-center rounded-2xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-1 group-hover:border-slate-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-slate-700">
+                <Settings className="h-8 w-8 sm:h-9 sm:w-9 text-slate-700 dark:text-slate-300" />
+              </div>
+              <span className="mt-2.5 max-w-[116px] text-[13px] font-medium text-slate-800 transition-colors group-hover:text-slate-950 dark:text-slate-200 dark:group-hover:text-white line-clamp-1">
+                Cài đặt
+              </span>
+            </button>
+          )}
+        </div>
+
+        {filteredAllowed.length === 0 && !showAppsTile && !showSettingsTile && (
+          <div className="py-16 text-center text-xs text-slate-500 dark:text-slate-400">
+            Không tìm thấy ứng dụng nào khớp từ khóa &ldquo;{searchQuery}&rdquo;.
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* ===================================================================== */}
+      {/* 1. ODOO PERSONALIZED ROLE WELCOME HERO & ROLE SWITCHER                */}
+      {/* ===================================================================== */}
+      <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+          {/* Left: Identity & Clickable Odoo Profile / Manager */}
+          <div className="flex items-start gap-3.5 min-w-0">
+            <button
+              type="button"
+              onClick={() =>
+                openEmployeeProfileModal({
+                  roleId: rbac.roleId,
+                  employeeCode: accountSpec?.employeeCode,
+                  name: displayName,
+                })
+              }
+              title="Bấm để mở Hồ sơ Nhân sự & Sơ đồ Tổ chức"
+              className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold text-white hover:bg-indigo-700 transition-colors cursor-pointer"
+            >
+              {getInitials(displayName)}
+            </button>
+
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                <span className="font-mono font-semibold text-indigo-700 dark:text-indigo-400">
+                  {accountSpec?.employeeCode || 'RBAC'}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{rbac.departmentName}</span>
+                <span aria-hidden="true">·</span>
+                <span>Phạm vi: {rbac.allowedBranchScope}</span>
+                {rbac.isDemoImpersonating && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-semibold text-amber-700 dark:text-amber-400">
+                      Đang xem góc nhìn Demo
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white text-balance">
+                Xin chào,{' '}
+                <button
+                  type="button"
+                  onClick={() =>
+                    openEmployeeProfileModal({
+                      roleId: rbac.roleId,
+                      employeeCode: accountSpec?.employeeCode,
+                      name: displayName,
+                    })
+                  }
+                  className="text-indigo-700 hover:underline dark:text-indigo-400 cursor-pointer"
+                >
+                  {displayName}
+                </button>{' '}
+                <span className="font-medium text-slate-500 dark:text-slate-400 text-base">
+                  — {rbac.roleName}
+                </span>
+              </h2>
+
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-3xl">
+                {profile.subline}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                {accountSpec?.reportsTo && (
+                  <span>
+                    Báo cáo trực tiếp:{' '}
+                    <button
+                      type="button"
+                      onClick={() => openEmployeeProfileModal({ name: accountSpec.reportsTo })}
+                      className="font-semibold text-slate-800 hover:text-indigo-700 hover:underline dark:text-slate-200 dark:hover:text-indigo-400 cursor-pointer"
+                    >
+                      {accountSpec.reportsTo}
+                    </button>
+                  </span>
+                )}
+                <span aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums">
+                  Hạn mức duyệt: <strong className="text-slate-800 dark:text-slate-200">{fmtVndCompact(rbac.approvalLimitVnd)}</strong>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  Giá vốn:{' '}
+                  <strong
+                    className={
+                      rbac.canViewCostAndMargin
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-amber-700 dark:text-amber-400'
+                    }
+                  >
+                    {rbac.canViewCostAndMargin ? 'Được xem' : 'Đang ẩn bảo mật'}
+                  </strong>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Quick My Profile + Org Chart Button */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                openEmployeeProfileModal({
+                  roleId: rbac.roleId,
+                  employeeCode: accountSpec?.employeeCode,
+                  name: displayName,
+                })
+              }
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 whitespace-nowrap cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+            >
+              <Network className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+              Hồ sơ &amp; Sơ đồ cấp trên/dưới
+            </button>
+            {rbac.isDemoImpersonating && (
+              <button
+                type="button"
+                onClick={() => setActiveDemoRoleId(null)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-xs font-semibold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
+              >
+                Về tài khoản gốc
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Interactive 34-Role Preview Switcher Bar (for Admin / Manager Demo) */}
+        {canSwitchRole && (
+          <div className="mt-4 border-t border-slate-100 pt-3.5 dark:border-slate-800">
+            <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0 mr-1">
+                  Đổi góc nhìn 34 vai trò:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDeptFilter('all')}
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    selectedDeptFilter === 'all'
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  Tất cả (34)
+                </button>
+                {COMPANY_DEPARTMENTS.map((dept) => (
+                  <button
+                    key={dept.id}
+                    type="button"
+                    onClick={() => setSelectedDeptFilter(dept.id)}
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                      selectedDeptFilter === dept.id
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                  >
+                    {dept.shortName}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <UserCircle2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <select
+                  aria-label="Chọn vai trò nhân sự để xem Bàn làm việc riêng"
+                  value={rbac.roleId}
+                  onChange={(e) => setActiveDemoRoleId(e.target.value || null)}
+                  className="h-8.5 max-w-[320px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                >
+                  {roleSwitcherOptions.map((acc) => (
+                    <option key={acc.roleId} value={acc.roleId}>
+                      {acc.employeeCode} · {acc.titleVi} — {acc.fullName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* ===================================================================== */}
+      {/* 2. 4-COLUMN ROLE-TAILORED LIVE KPI STRIP                              */}
+      {/* ===================================================================== */}
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {profile.kpis.map((kpi) => {
+          const allowed = isModuleAllowedForRbac(rbac, kpi.targetModule);
+          return (
+            <button
+              key={kpi.label}
+              type="button"
+              onClick={() => {
+                if (allowed) onOpenModule(kpi.targetModule);
+              }}
+              className={`group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors dark:border-slate-800 dark:bg-slate-900 ${
+                allowed ? 'hover:border-indigo-300 dark:hover:border-indigo-700 cursor-pointer' : 'cursor-default'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {kpi.label}
+                </span>
+                {allowed && (
+                  <ArrowRight className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-600 dark:group-hover:text-indigo-400" />
+                )}
+              </div>
+              <div
+                className={`mt-2 font-mono text-2xl font-bold tracking-tight tabular-nums ${
+                  KPI_TONE_CLASS[kpi.tone] || KPI_TONE_CLASS.default
+                }`}
+              >
+                {kpi.value}
+              </div>
+              <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                {kpi.hint}
+              </div>
+            </button>
+          );
+        })}
+      </section>
+
+      {/* ===================================================================== */}
+      {/* 3. ODOO SCREEN SHOWCASE & VISUAL APP ICON LAUNCHER                    */}
+      {/* ===================================================================== */}
+      <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
+          <div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              Màn hình &amp; Ứng dụng được cấp quyền cho {rbac.roleName}
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              {allowedSpecs.length} phân hệ đang mở · {lockedSpecs.length} phân hệ ẩn theo phân quyền · Bấm trực tiếp vào bất kỳ màn hình nào để làm việc ngay
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm màn hình..."
+                className="h-8.5 w-44 rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              />
+            </div>
+
+            <div className="flex items-center rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
+              <button
+                type="button"
+                onClick={() => setViewMode('showcase')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                  viewMode === 'showcase'
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Showcase màn hình
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('icons')}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                  viewMode === 'icons'
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                <Grid3x3 className="h-3.5 w-3.5" />
+                Lưới Biểu tượng
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Section A: Role-Specific Operational Modules */}
+        {filteredCore.length > 0 && (
+          <div className="mt-4">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                Phân hệ Nghiệp vụ theo Vai trò ({filteredCore.length})
+              </div>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Cấp theo chức danh &amp; phòng ban
+              </span>
+            </div>
+
+            {viewMode === 'showcase' ? (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {filteredCore.map((mod) => {
+                  const Icon = mod.icon;
+                  const live = mod.liveSummary(state, rbac);
+                  return (
+                    <button
+                      key={mod.id}
+                      type="button"
+                      onClick={() => onOpenModule(mod.id)}
+                      className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-indigo-400 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900/90 dark:hover:border-indigo-500 cursor-pointer"
+                    >
+                      <div className="space-y-3">
+                        <ScreenMiniShowcase kind={mod.previewKind} />
+                        <div className="flex items-start gap-3">
+                          <div
+                            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-sm transition-transform group-hover:scale-105 ${mod.iconTileClass}`}
+                          >
+                            <Icon className="h-5 w-5" />
+                            {live.badgeCount > 0 && (
+                              <span className="absolute -right-1.5 -top-1.5 flex min-w-[20px] items-center justify-center rounded-md bg-rose-600 px-1 py-0.5 font-mono text-[10px] font-bold leading-none text-white tabular-nums">
+                                {live.badgeCount}
+                              </span>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {mod.categoryLabel}
+                            </div>
+                            <h4 className="text-sm font-bold text-slate-900 group-hover:text-indigo-700 dark:text-white dark:group-hover:text-indigo-400 truncate">
+                              {mod.title}
+                            </h4>
+                            <div
+                              className={`mt-0.5 font-mono text-xs font-semibold tabular-nums ${mod.accentTextClass}`}
+                            >
+                              {live.primary}
+                            </div>
+                          </div>
+                        </div>
+                        <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400 line-clamp-2">
+                          {mod.tagline}
+                        </p>
+                      </div>
+                      <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                        <span className="truncate">{live.secondary}</span>
+                        <span className="inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-400 whitespace-nowrap shrink-0">
+                          Mở màn hình
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                {filteredCore.map((mod) => {
+                  const Icon = mod.icon;
+                  const live = mod.liveSummary(state, rbac);
+                  return (
+                    <button
+                      key={mod.id}
+                      type="button"
+                      onClick={() => onOpenModule(mod.id)}
+                      className="group flex flex-col items-center rounded-xl border border-transparent p-3 text-center transition-all hover:border-slate-200 hover:bg-slate-50 dark:hover:border-slate-800 dark:hover:bg-slate-800/50 cursor-pointer"
+                    >
+                      <div
+                        className={`relative flex h-16 w-16 items-center justify-center rounded-2xl shadow-md transition-transform group-hover:-translate-y-0.5 group-hover:scale-105 ${mod.iconTileClass}`}
+                      >
+                        <Icon className="h-8 w-8" />
+                        {live.badgeCount > 0 && (
+                          <span className="absolute -right-1.5 -top-1.5 flex min-w-[22px] items-center justify-center rounded-md bg-rose-600 px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none text-white tabular-nums shadow-xs">
+                            {live.badgeCount}
+                          </span>
+                        )}
+                      </div>
+                      <span className="mt-2.5 text-xs font-bold text-slate-900 group-hover:text-indigo-700 dark:text-slate-100 dark:group-hover:text-indigo-400 line-clamp-1">
+                        {mod.shortLabel}
+                      </span>
+                      <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 font-mono tabular-nums">
+                        {live.primary}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Section B: Universal Everyday Modules Available to EVERY Employee */}
+        {filteredUniversal.length > 0 && (
+          <div className="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                  Tiện ích Chung Toàn Công ty ({filteredUniversal.length} phân hệ mọi nhân sự đều có)
+                </h4>
+                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  Ngày nghỉ phép, Thảo luận, Phê duyệt, Ký tên điện tử, Kiến thức &amp; Học tập, Sự kiện &amp; Khảo sát, Tài liệu, Ca làm &amp; Chấm công
+                </p>
+              </div>
+            </div>
+
+            {viewMode === 'showcase' ? (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {filteredUniversal.map((mod) => {
+                  const Icon = mod.icon;
+                  const live = mod.liveSummary(state, rbac);
+                  return (
+                    <button
+                      key={mod.id}
+                      type="button"
+                      onClick={() => onOpenModule(mod.id)}
+                      className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/40 p-4 text-left transition-all hover:border-indigo-400 hover:bg-white hover:shadow-sm dark:border-slate-800 dark:bg-slate-950/40 dark:hover:border-indigo-500 dark:hover:bg-slate-900 cursor-pointer"
+                    >
+                      <div className="space-y-3">
+                        <ScreenMiniShowcase kind={mod.previewKind} />
+                        <div className="flex items-start gap-3">
+                          <div
+                            className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-sm transition-transform group-hover:scale-105 ${mod.iconTileClass}`}
+                          >
+                            <Icon className="h-5 w-5" />
+                            {live.badgeCount > 0 && (
+                              <span className="absolute -right-1.5 -top-1.5 flex min-w-[20px] items-center justify-center rounded-md bg-rose-600 px-1 py-0.5 font-mono text-[10px] font-bold leading-none text-white tabular-nums">
+                                {live.badgeCount}
+                              </span>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {mod.categoryLabel}
+                            </div>
+                            <h4 className="text-sm font-bold text-slate-900 group-hover:text-indigo-700 dark:text-white dark:group-hover:text-indigo-400 truncate">
+                              {mod.title}
+                            </h4>
+                            <div
+                              className={`mt-0.5 font-mono text-xs font-semibold tabular-nums ${mod.accentTextClass}`}
+                            >
+                              {live.primary}
+                            </div>
+                          </div>
+                        </div>
+                        <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400 line-clamp-2">
+                          {mod.tagline}
+                        </p>
+                      </div>
+                      <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                        <span className="truncate">{live.secondary}</span>
+                        <span className="inline-flex items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-400 whitespace-nowrap shrink-0">
+                          Mở màn hình
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                {filteredUniversal.map((mod) => {
+                  const Icon = mod.icon;
+                  const live = mod.liveSummary(state, rbac);
+                  return (
+                    <button
+                      key={mod.id}
+                      type="button"
+                      onClick={() => onOpenModule(mod.id)}
+                      className="group flex flex-col items-center rounded-xl border border-transparent p-3 text-center transition-all hover:border-slate-200 hover:bg-slate-50 dark:hover:border-slate-800 dark:hover:bg-slate-800/50 cursor-pointer"
+                    >
+                      <div
+                        className={`relative flex h-16 w-16 items-center justify-center rounded-2xl shadow-md transition-transform group-hover:-translate-y-0.5 group-hover:scale-105 ${mod.iconTileClass}`}
+                      >
+                        <Icon className="h-8 w-8" />
+                        {live.badgeCount > 0 && (
+                          <span className="absolute -right-1.5 -top-1.5 flex min-w-[22px] items-center justify-center rounded-md bg-rose-600 px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none text-white tabular-nums shadow-xs">
+                            {live.badgeCount}
+                          </span>
+                        )}
+                      </div>
+                      <span className="mt-2.5 text-xs font-bold text-slate-900 group-hover:text-indigo-700 dark:text-slate-100 dark:group-hover:text-indigo-400 line-clamp-1">
+                        {mod.shortLabel}
+                      </span>
+                      <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 font-mono tabular-nums">
+                        {live.primary}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {filteredAllowed.length === 0 && (
+          <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+            Không tìm thấy màn hình nào khớp từ khóa &ldquo;{searchQuery}&rdquo; trong phạm vi phân quyền của vai trò này.
+          </div>
+        )}
+
+        {/* Collapsible Locked Modules Transparency Bar */}
+        {lockedSpecs.length > 0 && (
+          <div className="mt-5 border-t border-slate-100 pt-3.5 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setShowLockedModules((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+            >
+              <Lock className="h-3.5 w-3.5" />
+              <span>
+                {showLockedModules ? 'Ẩn' : 'Xem'} {lockedSpecs.length} phân hệ ngoài phạm vi phân quyền của {rbac.roleName}
+              </span>
+              {showLockedModules ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
+
+            {showLockedModules && (
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                {lockedSpecs.map((mod) => {
+                  const Icon = mod.icon;
+                  return (
+                    <div
+                      key={mod.id}
+                      className="flex items-center gap-2 rounded-lg border border-dashed border-slate-200 bg-slate-50/70 px-2.5 py-2 opacity-65 dark:border-slate-800 dark:bg-slate-950/60"
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      <span className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        {mod.shortLabel}
+                      </span>
+                      <Lock className="ml-auto h-3 w-3 shrink-0 text-slate-400" />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* ===================================================================== */}
+      {/* 4. DAILY FOCUS QUEUE + ACTIVE ROLE RBAC CAPABILITY MATRIX             */}
+      {/* ===================================================================== */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Left 7 Cols: Role Priority Actions */}
+        <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-7 dark:border-slate-800 dark:bg-slate-900">
+          <div className="border-b border-slate-100 pb-3 dark:border-slate-800">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Tác vụ trọng tâm hôm nay — {rbac.roleName}
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Danh sách công việc ưu tiên tổng hợp trực tiếp từ dữ liệu vận hành theo đúng phòng ban
+            </p>
+          </div>
+
+          <div className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
+            {profile.focusTasks.map((task) => {
+              const canOpen = isModuleAllowedForRbac(rbac, task.targetModule);
+              return (
+                <div
+                  key={task.title}
+                  className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                        {task.title}
+                      </span>
+                      {task.urgent && (
+                        <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                          · Cần xử lý
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      {task.detail}
+                    </p>
+                  </div>
+
+                  {canOpen && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenModule(task.targetModule)}
+                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 whitespace-nowrap cursor-pointer dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-950"
+                    >
+                      {task.actionLabel}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right 5 Cols: Active RBAC Capability Summary */}
+        <div className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Quyền hạn Thực thi (RBAC)
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                Áp dụng tức thì cho phiên đăng nhập hiện tại
+              </p>
+            </div>
+            <ShieldCheck className="h-4.5 w-4.5 text-indigo-600 dark:text-indigo-400" />
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {permissionItems.map((perm) => (
+              <div
+                key={perm.label}
+                className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950/60"
+              >
+                <span className="truncate font-medium text-slate-700 dark:text-slate-300">
+                  {perm.label}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 text-[11px] font-semibold whitespace-nowrap shrink-0 ${
+                    perm.ok
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-slate-400 dark:text-slate-500'
+                  }`}
+                >
+                  {perm.ok ? (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Được cấp
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-3 w-3" />
+                      Khóa
+                    </>
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+};
+
+/**
+ * Minimalist Odoo 6-Column Square White Icon Grid rendered on the Home Dashboard.
+ * Respects disabledModules from App Store and pins "Ứng dụng" & "Cài đặt" at the end of the grid.
+ */
+interface DashboardOdooRoleStripProps {
+  isManager: boolean;
+  onLaunchErpModule: (moduleId: ErpSubModuleId) => void;
+  onOpenFullRoleDashboard: () => void;
+  disabledModules?: string[];
+  searchQuery?: string;
+  onOpenAppStore?: () => void;
+  onOpenSettings?: () => void;
+}
+
+export const DashboardOdooRoleStrip: React.FC<DashboardOdooRoleStripProps> = ({
+  isManager,
+  onLaunchErpModule,
+  onOpenFullRoleDashboard,
+  disabledModules = [],
+  searchQuery = '',
+  onOpenAppStore,
+  onOpenSettings,
+}) => {
+  const [roleTick, setRoleTick] = useState(0);
+
+  React.useEffect(() => {
+    return subscribeDemoRoleChange(() => {
+      setRoleTick((t) => t + 1);
+    });
+  }, []);
+
+  const effectiveRbac = useMemo(() => {
+    void roleTick;
+    return resolveEffectiveErpRbac(null, isManager);
+  }, [isManager, roleTick]);
+
+  const disabledSet = useMemo(() => new Set(disabledModules), [disabledModules]);
+
+  const allModules = useMemo(() => {
+    const isAll = (effectiveRbac.allowedModules as string[]).includes('ALL');
+    const rawIds: ErpSubModuleId[] = isAll
+      ? EXECUTIVE_PRIORITY_MODULE_ORDER
+      : [
+          ...(effectiveRbac.allowedModules as ErpSubModuleId[]),
+          ...UNIVERSAL_EMPLOYEE_MODULES,
+        ];
+
+    const seen = new Set<ErpSubModuleId>();
+    const list: OdooModuleShowcaseSpec[] = [];
+    for (const id of rawIds) {
+      if (seen.has(id) || disabledSet.has(id)) continue;
+      seen.add(id);
+      const spec = ODOO_MODULE_SHOWCASE[id];
+      if (spec) list.push(spec);
+    }
+
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (m) =>
+        m.shortLabel.toLowerCase().includes(q) ||
+        m.title.toLowerCase().includes(q) ||
+        m.tagline.toLowerCase().includes(q) ||
+        m.categoryLabel.toLowerCase().includes(q)
+    );
+  }, [effectiveRbac, disabledSet, searchQuery]);
+
+  const qLower = searchQuery.trim().toLowerCase();
+  const showAppsTile =
+    !qLower || 'ứng dụng app store kho phân hệ cài đặt'.includes(qLower) || 'ung dung'.includes(qLower);
+  const showSettingsTile =
+    !qLower || 'cài đặt cai dat phân quyền rbac hệ thống settings'.includes(qLower);
+
+  return (
+    <section className="mx-auto w-full max-w-5xl py-3 sm:py-6">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-7 md:grid-cols-4 lg:grid-cols-6">
+        {allModules.map((mod) => {
+          const Icon = mod.icon;
+          return (
+            <button
+              key={mod.id}
+              type="button"
+              title={`${mod.title} — ${mod.tagline}`}
+              onClick={() => onLaunchErpModule(mod.id)}
+              className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
+            >
+              <div className="relative flex h-20 w-20 sm:h-[84px] sm:w-[84px] items-center justify-center rounded-2xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-1 group-hover:border-slate-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-slate-700">
+                <Icon className={`h-8 w-8 sm:h-9 sm:w-9 ${mod.accentTextClass}`} />
+              </div>
+              <span className="mt-2.5 max-w-[116px] text-[13px] font-medium text-slate-800 transition-colors group-hover:text-indigo-700 dark:text-slate-200 dark:group-hover:text-indigo-400 line-clamp-1">
+                {mod.shortLabel}
+              </span>
+            </button>
+          );
+        })}
+
+        {/* Pinned at End of Grid: Ứng dụng (App Store) */}
+        {showAppsTile && (
+          <button
+            type="button"
+            title="Kho Ứng dụng — Cài đặt & bật/tắt phân hệ"
+            onClick={() => (onOpenAppStore ? onOpenAppStore() : onOpenFullRoleDashboard())}
+            className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
+          >
+            <div className="relative flex h-20 w-20 sm:h-[84px] sm:w-[84px] items-center justify-center rounded-2xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-1 group-hover:border-violet-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-violet-700">
+              <Blocks className="h-8 w-8 sm:h-9 sm:w-9 text-violet-600 dark:text-violet-400" />
+            </div>
+            <span className="mt-2.5 max-w-[116px] text-[13px] font-medium text-slate-800 transition-colors group-hover:text-violet-700 dark:text-slate-200 dark:group-hover:text-violet-400 line-clamp-1">
+              Ứng dụng
+            </span>
+          </button>
+        )}
+
+        {/* Pinned at End of Grid: Cài đặt (Settings) */}
+        {showSettingsTile && (
+          <button
+            type="button"
+            title="Cài đặt hệ thống & Phân quyền RBAC"
+            onClick={() => (onOpenSettings ? onOpenSettings() : onLaunchErpModule('enterprise_suite'))}
+            className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
+          >
+            <div className="relative flex h-20 w-20 sm:h-[84px] sm:w-[84px] items-center justify-center rounded-2xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-1 group-hover:border-slate-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-slate-700">
+              <Settings className="h-8 w-8 sm:h-9 sm:w-9 text-slate-700 dark:text-slate-300" />
+            </div>
+            <span className="mt-2.5 max-w-[116px] text-[13px] font-medium text-slate-800 transition-colors group-hover:text-slate-950 dark:text-slate-200 dark:group-hover:text-white line-clamp-1">
+              Cài đặt
+            </span>
+          </button>
+        )}
+      </div>
+
+      {allModules.length === 0 && !showAppsTile && !showSettingsTile && (
+        <div className="py-16 text-center text-xs text-slate-500 dark:text-slate-400">
+          Không tìm thấy ứng dụng nào khớp từ khóa &ldquo;{searchQuery}&rdquo;.
+        </div>
+      )}
+    </section>
+  );
+};

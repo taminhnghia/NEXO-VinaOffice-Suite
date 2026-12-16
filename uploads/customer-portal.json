@@ -1,0 +1,45 @@
+{
+  "0909234891": {
+    "normalizedPhone": "0909234891",
+    "displayPhone": "0909 234 891",
+    "fullName": "Nguyễn Minh Anh",
+    "tier": "gold",
+    "points": 1850,
+    "totalSpentVnd": 18500000,
+    "nextTierTargetVnd": 50000000,
+    "orders": [],
+    "updatedAt": "2026-12-02T14:31:03.140Z"
+  },
+  "0912345678": {
+    "normalizedPhone": "0912345678",
+    "displayPhone": "0912 345 678",
+    "fullName": "Nguyễn Minh Anh",
+    "tier": "bronze",
+    "points": 0,
+    "totalSpentVnd": 0,
+    "nextTierTargetVnd": 5000000,
+    "orders": [],
+    "updatedAt": "2026-12-09T13:03:35.990Z"
+  },
+  "0906311188": {
+    "normalizedPhone": "0906311188",
+    "displayPhone": "0906311188",
+    "fullName": "Mr. TIm",
+    "tier": "bronze",
+    "points": 0,
+    "totalSpentVnd": 0,
+    "nextTierTargetVnd": 5000000,
+    "orders": [
+      {
+        "orderCode": "KV-709181",
+        "itemsSummary": "Cà Phê Hạt Arabica Cầu Đất Rang Mộc (500g) x1",
+        "amount": 245000,
+        "currency": "VND",
+        "paymentStatus": "unpaid",
+        "orderStatus": "confirmed",
+        "createdAtIso": "2026-12-09T12:56:51.441Z"
+      }
+    ],
+    "updatedAt": "2026-12-09T13:03:35.990Z"
+  }
+}

@@ -1,0 +1,4390 @@
+{
+  "schemaVersion": "roar-coffee-catalog-v2",
+  "brand": "ROAR Coffee Vietnam",
+  "gs1CompanyPrefix": "893531280",
+  "exportedAt": "2026-12-14T16:39:36.507Z",
+  "summary": {
+    "totalProducts": 96,
+    "totalSkus": 279,
+    "categoriesCount": 8
+  },
+  "categories": [
+    {
+      "key": "roasted",
+      "labelVi": "Cà Phê Rang Xay",
+      "labelEn": "Roasted Coffee"
+    },
+    {
+      "key": "roasted_beans",
+      "labelVi": "Cà Phê Hạt Rang",
+      "labelEn": "Roasted Coffee Beans"
+    },
+    {
+      "key": "drip_bag",
+      "labelVi": "Cà Phê Phin Giấy",
+      "labelEn": "Drip Bag Coffee"
+    },
+    {
+      "key": "instant",
+      "labelVi": "Cà Phê Hòa Tan",
+      "labelEn": "Instant Coffee"
+    },
+    {
+      "key": "nuts_snacks_cacao",
+      "labelVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "labelEn": "Nuts, Snacks & Cacao"
+    },
+    {
+      "key": "pepper",
+      "labelVi": "Hồ Tiêu Tây Nguyên",
+      "labelEn": "Highland Pepper"
+    },
+    {
+      "key": "gift_voucher",
+      "labelVi": "Quà Tặng, E-Voucher & Phụ Kiện",
+      "labelEn": "Gifts, E-Vouchers & Merch"
+    },
+    {
+      "key": "green_bean",
+      "labelVi": "Cà Phê Nhân Xanh B2B",
+      "labelEn": "B2B Green Coffee Beans"
+    }
+  ],
+  "products": [
+    {
+      "id": 1,
+      "slug": "robusta-house-blend",
+      "sku": "RC-RST-RHB",
+      "barcode": "8935312800012",
+      "category": "roasted",
+      "categoryVi": "Cà Phê Rang Xay",
+      "subCategory": "House Collection",
+      "nameVi": "Cà phê rang xay ROAR Robusta House Blend",
+      "nameEn": "Roasted Coffee ROAR Robusta House Blend",
+      "priceVnd": 185000,
+      "priceUsd": 7.5,
+      "inventory": 119,
+      "status": "active",
+      "originRegion": "Tây Nguyên (Đắk Lắk)",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-ground/robusta-house-blend.jpg",
+      "variants": [
+        {
+          "sku": "RC-RST-RHB-250G-WB",
+          "barcode": "8935312800012",
+          "label": "250g · Whole Bean",
+          "labelEn": "250g · Whole Bean",
+          "priceVnd": 185000,
+          "priceUsd": 7.5,
+          "stock": 119
+        },
+        {
+          "sku": "RC-RST-RHB-250G-PHIN",
+          "barcode": "8935312800029",
+          "label": "250g · Phin Ground",
+          "labelEn": "250g · Phin Ground",
+          "priceVnd": 185000,
+          "priceUsd": 7.5,
+          "stock": 119
+        },
+        {
+          "sku": "RC-RST-RHB-500G-WB",
+          "barcode": "8935312800036",
+          "label": "500g · Whole Bean",
+          "labelEn": "500g · Whole Bean",
+          "priceVnd": 350000,
+          "priceUsd": 14,
+          "stock": 119
+        },
+        {
+          "sku": "RC-RST-RHB-1KG-HRC",
+          "barcode": "8935312800043",
+          "label": "1kg · HORECA Pack",
+          "labelEn": "1kg · HORECA Pack",
+          "priceVnd": 660000,
+          "priceUsd": 26.5,
+          "stock": 119
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "slug": "arabica-selection",
+      "sku": "RC-RST-ARS",
+      "barcode": "8935312800050",
+      "category": "roasted",
+      "categoryVi": "Cà Phê Rang Xay",
+      "subCategory": "Specialty Selection",
+      "nameVi": "Cà phê rang xay ROAR Arabica Selection",
+      "nameEn": "Roasted Coffee ROAR Arabica Selection",
+      "priceVnd": 265000,
+      "priceUsd": 10.8,
+      "inventory": 85,
+      "status": "active",
+      "originRegion": "Lâm Đồng (Cầu Đất)",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-ground/arabica-selection.jpg",
+      "variants": [
+        {
+          "sku": "RC-RST-ARS-250G-WB",
+          "barcode": "8935312800050",
+          "label": "250g · Whole Bean",
+          "labelEn": "250g · Whole Bean",
+          "priceVnd": 265000,
+          "priceUsd": 10.8,
+          "stock": 85
+        },
+        {
+          "sku": "RC-RST-ARS-250G-FLT",
+          "barcode": "8935312800067",
+          "label": "250g · Filter Ground",
+          "labelEn": "250g · Filter Ground",
+          "priceVnd": 265000,
+          "priceUsd": 10.8,
+          "stock": 85
+        },
+        {
+          "sku": "RC-RST-ARS-500G-WB",
+          "barcode": "8935312800074",
+          "label": "500g · Whole Bean",
+          "labelEn": "500g · Whole Bean",
+          "priceVnd": 510000,
+          "priceUsd": 20.5,
+          "stock": 85
+        },
+        {
+          "sku": "RC-RST-ARS-1KG-BRS",
+          "barcode": "8935312800081",
+          "label": "1kg · Barista Pack",
+          "labelEn": "1kg · Barista Pack",
+          "priceVnd": 980000,
+          "priceUsd": 39,
+          "stock": 85
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "slug": "signature-reserve",
+      "sku": "RC-RST-SGR",
+      "barcode": "8935312800098",
+      "category": "roasted",
+      "categoryVi": "Cà Phê Rang Xay",
+      "subCategory": "Reserve Luxury",
+      "nameVi": "Cà phê rang xay ROAR Signature Reserve",
+      "nameEn": "Roasted Coffee ROAR Signature Reserve",
+      "priceVnd": 490000,
+      "priceUsd": 20,
+      "inventory": 48,
+      "status": "active",
+      "originRegion": "Tây Nguyên (Đắk Lắk & Lâm Đồng)",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-ground/signature-reserve.jpg",
+      "variants": [
+        {
+          "sku": "RC-RST-SGR-250G-TIN",
+          "barcode": "8935312800098",
+          "label": "250g · Signature Tin (Whole Bean)",
+          "labelEn": "250g · Signature Tin (Whole Bean)",
+          "priceVnd": 490000,
+          "priceUsd": 20,
+          "stock": 48
+        },
+        {
+          "sku": "RC-RST-SGR-500G-BOX",
+          "barcode": "8935312800104",
+          "label": "500g · Obsidian Gift Box",
+          "labelEn": "500g · Obsidian Gift Box",
+          "priceVnd": 920000,
+          "priceUsd": 37.5,
+          "stock": 48
+        },
+        {
+          "sku": "RC-RST-SGR-GIFT-2X250G",
+          "barcode": "8935312800111",
+          "label": "Corporate Gift Set (2 x 250g)",
+          "labelEn": "Corporate Gift Set (2 x 250g)",
+          "priceVnd": 1150000,
+          "priceUsd": 46.5,
+          "stock": 48
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "slug": "roar-dam-bold",
+      "sku": "RC-RST-DAM",
+      "barcode": "8935312800128",
+      "category": "roasted",
+      "categoryVi": "Cà Phê Rang Xay",
+      "subCategory": "Personality Line",
+      "nameVi": "Cà phê rang xay ROAR Đậm",
+      "nameEn": "Roasted Coffee ROAR Bold (Đậm)",
+      "priceVnd": 195000,
+      "priceUsd": 7.9,
+      "inventory": 90,
+      "status": "active",
+      "originRegion": "Tây Nguyên",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-ground/roar-dam-bold.jpg",
+      "variants": [
+        {
+          "sku": "RC-RST-DAM-250G-WB",
+          "barcode": "8935312800128",
+          "label": "250g · Whole Bean",
+          "labelEn": "250g · Whole Bean",
+          "priceVnd": 195000,
+          "priceUsd": 7.9,
+          "stock": 90
+        },
+        {
+          "sku": "RC-RST-DAM-250G-PHIN",
+          "barcode": "8935312800135",
+          "label": "250g · Phin Ground",
+          "labelEn": "250g · Phin Ground",
+          "priceVnd": 195000,
+          "priceUsd": 7.9,
+          "stock": 90
+        },
+        {
+          "sku": "RC-RST-DAM-500G-PHIN",
+          "barcode": "8935312800142",
+          "label": "500g · Phin Ground",
+          "labelEn": "500g · Phin Ground",
+          "priceVnd": 370000,
+          "priceUsd": 15,
+          "stock": 90
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "slug": "roar-phin-heritage",
+      "sku": "RC-RST-PHN",
+      "barcode": "8935312800159",
+      "category": "roasted",
+      "categoryVi": "Cà Phê Rang Xay",
+      "subCategory": "Personality Line",
+      "nameVi": "Cà phê rang xay ROAR Phin",
+      "nameEn": "Roasted Coffee ROAR Phin",
+      "priceVnd": 210000,
+      "priceUsd": 8.5,
+      "inventory": 75,
+      "status": "active",
+      "originRegion": "Tây Nguyên",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-ground/roar-phin-heritage.jpg",
+      "variants": [
+        {
+          "sku": "RC-RST-PHN-250G-PHIN",
+          "barcode": "8935312800159",
+          "label": "250g · Phin Ground",
+          "labelEn": "250g · Phin Ground",
+          "priceVnd": 210000,
+          "priceUsd": 8.5,
+          "stock": 75
+        },
+        {
+          "sku": "RC-RST-PHN-500G-PHIN",
+          "barcode": "8935312800166",
+          "label": "500g · Phin Ground",
+          "labelEn": "500g · Phin Ground",
+          "priceVnd": 395000,
+          "priceUsd": 16,
+          "stock": 75
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "slug": "roar-espresso",
+      "sku": "RC-RST-ESP",
+      "barcode": "8935312800173",
+      "category": "roasted",
+      "categoryVi": "Cà Phê Rang Xay",
+      "subCategory": "Personality Line",
+      "nameVi": "Cà phê rang xay ROAR Espresso",
+      "nameEn": "Roasted Coffee ROAR Espresso",
+      "priceVnd": 195000,
+      "priceUsd": 7.9,
+      "inventory": 88,
+      "status": "active",
+      "originRegion": "Tây Nguyên (Đắk Lắk & Lâm Đồng)",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-ground/roar-espresso.jpg",
+      "variants": [
+        {
+          "sku": "RC-RST-ESP-250G-WB",
+          "barcode": "8935312800173",
+          "label": "250g · Whole Bean",
+          "labelEn": "250g · Whole Bean",
+          "priceVnd": 195000,
+          "priceUsd": 7.9,
+          "stock": 88
+        },
+        {
+          "sku": "RC-RST-ESP-250G-ESP",
+          "barcode": "8935312800180",
+          "label": "250g · Espresso Fine Ground",
+          "labelEn": "250g · Espresso Fine Ground",
+          "priceVnd": 195000,
+          "priceUsd": 7.9,
+          "stock": 88
+        },
+        {
+          "sku": "RC-RST-ESP-500G-WB",
+          "barcode": "8935312800197",
+          "label": "500g · Whole Bean",
+          "labelEn": "500g · Whole Bean",
+          "priceVnd": 380000,
+          "priceUsd": 15.5,
+          "stock": 88
+        },
+        {
+          "sku": "RC-RST-ESP-1KG-BRS",
+          "barcode": "8935312800203",
+          "label": "1kg · Barista Pack",
+          "labelEn": "1kg · Barista Pack",
+          "priceVnd": 720000,
+          "priceUsd": 29,
+          "stock": 88
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "slug": "roar-espresso-gold",
+      "sku": "RC-RST-ESG",
+      "barcode": "8935312800210",
+      "category": "roasted",
+      "categoryVi": "Cà Phê Rang Xay",
+      "subCategory": "Personality Line",
+      "nameVi": "Cà phê rang xay ROAR Espresso Gold",
+      "nameEn": "Roasted Coffee ROAR Espresso Gold",
+      "priceVnd": 235000,
+      "priceUsd": 9.5,
+      "inventory": 64,
+      "status": "active",
+      "originRegion": "Lâm Đồng & Đắk Lắk",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-ground/roar-espresso-gold.jpg",
+      "variants": [
+        {
+          "sku": "RC-RST-ESG-250G-WB",
+          "barcode": "8935312800210",
+          "label": "250g · Whole Bean (Gold)",
+          "labelEn": "250g · Whole Bean (Gold)",
+          "priceVnd": 235000,
+          "priceUsd": 9.5,
+          "stock": 64
+        },
+        {
+          "sku": "RC-RST-ESG-500G-WB",
+          "barcode": "8935312800227",
+          "label": "500g · Whole Bean (Gold)",
+          "labelEn": "500g · Whole Bean (Gold)",
+          "priceVnd": 440000,
+          "priceUsd": 17.8,
+          "stock": 64
+        },
+        {
+          "sku": "RC-RST-ESG-1KG-HRC",
+          "barcode": "8935312800234",
+          "label": "1kg · HORECA Gold Pack",
+          "labelEn": "1kg · HORECA Gold Pack",
+          "priceVnd": 840000,
+          "priceUsd": 34,
+          "stock": 64
+        }
+      ]
+    },
+    {
+      "id": 59,
+      "slug": "ca-phe-rang-xay-dam-500g",
+      "sku": "RC-RX-DAM-500G",
+      "barcode": "8935312800241",
+      "category": "roasted",
+      "categoryVi": "Cà Phê Rang Xay",
+      "subCategory": "Rang xay 500g",
+      "nameVi": "Cà phê rang xay ROAR Đậm gói 500g",
+      "nameEn": "Roasted Coffee ROAR Bold 500g Pack",
+      "priceVnd": 139000,
+      "priceUsd": 5.35,
+      "inventory": 160,
+      "status": "active",
+      "originRegion": "Đắk Lắk – Tây Nguyên",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-ground/roar-dam-bold.jpg",
+      "variants": [
+        {
+          "sku": "RC-RX-DAM-500G",
+          "barcode": "8935312800241",
+          "label": "Gói 500g",
+          "labelEn": "Gói 500g",
+          "priceVnd": 139000,
+          "priceUsd": 5.35,
+          "stock": 160
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "slug": "ca-phe-rang-xay-hai-hoa-500g",
+      "sku": "RC-RX-HH-500G",
+      "barcode": "8935312800258",
+      "category": "roasted",
+      "categoryVi": "Cà Phê Rang Xay",
+      "subCategory": "Rang xay 500g",
+      "nameVi": "Cà phê rang xay ROAR Hài Hòa gói 500g",
+      "nameEn": "Roasted Coffee ROAR Balanced 500g Pack",
+      "priceVnd": 149000,
+      "priceUsd": 5.74,
+      "inventory": 150,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Lâm Đồng",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-ground/robusta-house-blend.jpg",
+      "variants": [
+        {
+          "sku": "RC-RX-HH-500G",
+          "barcode": "8935312800258",
+          "label": "Gói 500g",
+          "labelEn": "Gói 500g",
+          "priceVnd": 149000,
+          "priceUsd": 5.74,
+          "stock": 150
+        }
+      ]
+    },
+    {
+      "id": 61,
+      "slug": "ca-phe-rang-xay-thom-500g",
+      "sku": "RC-RX-THM-500G",
+      "barcode": "8935312800265",
+      "category": "roasted",
+      "categoryVi": "Cà Phê Rang Xay",
+      "subCategory": "Rang xay 500g",
+      "nameVi": "Cà phê rang xay ROAR Thơm gói 500g",
+      "nameEn": "Roasted Coffee ROAR Aromatic 500g Pack",
+      "priceVnd": 159000,
+      "priceUsd": 6.12,
+      "inventory": 140,
+      "status": "active",
+      "originRegion": "Cầu Đất – Lâm Đồng",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-ground/arabica-selection.jpg",
+      "variants": [
+        {
+          "sku": "RC-RX-THM-500G",
+          "barcode": "8935312800265",
+          "label": "Gói 500g",
+          "labelEn": "Gói 500g",
+          "priceVnd": 159000,
+          "priceUsd": 6.12,
+          "stock": 140
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "slug": "ca-phe-rang-xay-espresso-500g",
+      "sku": "RC-RX-ESP-500G",
+      "barcode": "8935312800272",
+      "category": "roasted",
+      "categoryVi": "Cà Phê Rang Xay",
+      "subCategory": "Rang xay 500g",
+      "nameVi": "Cà phê rang xay ROAR Espresso gói 500g",
+      "nameEn": "Roasted Coffee ROAR Espresso 500g Pack",
+      "priceVnd": 199000,
+      "priceUsd": 7.66,
+      "inventory": 130,
+      "status": "active",
+      "originRegion": "Lâm Đồng & Đắk Lắk",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-ground/roar-espresso.jpg",
+      "variants": [
+        {
+          "sku": "RC-RX-ESP-500G",
+          "barcode": "8935312800272",
+          "label": "Gói 500g (Xay Espresso)",
+          "labelEn": "Gói 500g (Xay Espresso)",
+          "priceVnd": 199000,
+          "priceUsd": 7.66,
+          "stock": 130
+        }
+      ]
+    },
+    {
+      "id": 557,
+      "slug": "roar-soi-ben-bi",
+      "sku": "RC-RX-WOLF-500G",
+      "barcode": "8935312800289",
+      "category": "roasted",
+      "categoryVi": "Cà Phê Rang Xay",
+      "subCategory": "Rang xay Linh Vật 500g",
+      "nameVi": "Cà phê rang xay ROAR Sói Bền Bỉ gói 500g",
+      "nameEn": "Roasted Coffee ROAR Steadfast Wolf 500g",
+      "priceVnd": 169000,
+      "priceUsd": 6.49,
+      "inventory": 150,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Lâm Đồng",
+      "imageUrl": "https://www.roarcoffee.vn/product_wolf_roast",
+      "variants": [
+        {
+          "sku": "RC-RX-WOLF-500G",
+          "barcode": "8935312800289",
+          "label": "Gói 500g (Xay chuẩn Phin)",
+          "labelEn": "Gói 500g (Xay chuẩn Phin)",
+          "priceVnd": 169000,
+          "priceUsd": 6.49,
+          "stock": 150
+        }
+      ]
+    },
+    {
+      "id": 558,
+      "slug": "roar-cu-meo-thanh-tao",
+      "sku": "RC-RX-OWL-500G",
+      "barcode": "8935312800296",
+      "category": "roasted",
+      "categoryVi": "Cà Phê Rang Xay",
+      "subCategory": "Rang xay Linh Vật 500g",
+      "nameVi": "Cà phê rang xay ROAR Cú Mèo Thanh Tao gói 500g",
+      "nameEn": "Roasted Coffee ROAR Scholar Owl 500g",
+      "priceVnd": 219000,
+      "priceUsd": 8.41,
+      "inventory": 120,
+      "status": "active",
+      "originRegion": "Cầu Đất – Đà Lạt (1.500m)",
+      "imageUrl": "https://www.roarcoffee.vn/product_owl_roast",
+      "variants": [
+        {
+          "sku": "RC-RX-OWL-500G",
+          "barcode": "8935312800296",
+          "label": "Gói 500g (Xay vừa Pour-Over/Cold Brew)",
+          "labelEn": "Gói 500g (Xay vừa Pour-Over/Cold Brew)",
+          "priceVnd": 219000,
+          "priceUsd": 8.41,
+          "stock": 120
+        }
+      ]
+    },
+    {
+      "id": 559,
+      "slug": "roar-rong-thang-long",
+      "sku": "RC-RX-DRG-500G",
+      "barcode": "8935312800302",
+      "category": "roasted",
+      "categoryVi": "Cà Phê Rang Xay",
+      "subCategory": "Rang xay Linh Vật 500g",
+      "nameVi": "Cà phê rang xay ROAR Rồng Thăng Long gói 500g",
+      "nameEn": "Roasted Coffee ROAR Imperial Dragon 500g",
+      "priceVnd": 249000,
+      "priceUsd": 9.57,
+      "inventory": 110,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Cầu Đất – Lâm Đồng",
+      "imageUrl": "https://www.roarcoffee.vn/product_dragon_roast",
+      "variants": [
+        {
+          "sku": "RC-RX-DRG-500G",
+          "barcode": "8935312800302",
+          "label": "Gói 500g (Tuyển Chọn Bản Rồng)",
+          "labelEn": "Gói 500g (Tuyển Chọn Bản Rồng)",
+          "priceVnd": 249000,
+          "priceUsd": 9.57,
+          "stock": 110
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "slug": "roasted-beans-robusta-s18",
+      "sku": "RC-RBN-ROS18",
+      "barcode": "8935312801019",
+      "category": "roasted_beans",
+      "categoryVi": "Cà Phê Hạt Rang",
+      "subCategory": "RO-S18",
+      "nameVi": "Cà phê hạt rang ROAR Robusta S18",
+      "nameEn": "Roasted Coffee Beans ROAR Robusta S18",
+      "priceVnd": 240000,
+      "priceUsd": 9.26,
+      "inventory": 1534,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Gia Lai",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-beans/robusta-s18.jpg",
+      "variants": [
+        {
+          "sku": "RC-RBN-ROS18-1KG",
+          "barcode": "8935312801019",
+          "label": "1 kg",
+          "labelEn": "1 kg",
+          "priceVnd": 240000,
+          "priceUsd": 9.26,
+          "stock": 1534
+        },
+        {
+          "sku": "RC-RBN-ROS18-5-19KG",
+          "barcode": "8935312801026",
+          "label": "5–19 kg",
+          "labelEn": "5–19 kg",
+          "priceVnd": 225000,
+          "priceUsd": 8.68,
+          "stock": 1534
+        },
+        {
+          "sku": "RC-RBN-ROS18-20-49KG",
+          "barcode": "8935312801033",
+          "label": "20–49 kg",
+          "labelEn": "20–49 kg",
+          "priceVnd": 210000,
+          "priceUsd": 8.1,
+          "stock": 1534
+        },
+        {
+          "sku": "RC-RBN-ROS18-50-99KG",
+          "barcode": "8935312801040",
+          "label": "50–99 kg",
+          "labelEn": "50–99 kg",
+          "priceVnd": 195000,
+          "priceUsd": 7.52,
+          "stock": 1534
+        },
+        {
+          "sku": "RC-RBN-ROS18-100KG",
+          "barcode": "8935312801057",
+          "label": "Sỉ: ≥100 kg",
+          "labelEn": "Sỉ: ≥100 kg",
+          "priceVnd": 180000,
+          "priceUsd": 6.94,
+          "stock": 1534
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "slug": "roasted-beans-culi-s18",
+      "sku": "RC-RBN-CUS18",
+      "barcode": "8935312801064",
+      "category": "roasted_beans",
+      "categoryVi": "Cà Phê Hạt Rang",
+      "subCategory": "CU-S18",
+      "nameVi": "Cà phê hạt rang ROAR Culi S18",
+      "nameEn": "Roasted Coffee Beans ROAR Culi S18",
+      "priceVnd": 275000,
+      "priceUsd": 10.61,
+      "inventory": 1200,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Đắk Nông",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-beans/culi-s18.jpg",
+      "variants": [
+        {
+          "sku": "RC-RBN-CUS18-1KG",
+          "barcode": "8935312801064",
+          "label": "1 kg",
+          "labelEn": "1 kg",
+          "priceVnd": 275000,
+          "priceUsd": 10.61,
+          "stock": 1200
+        },
+        {
+          "sku": "RC-RBN-CUS18-5-19KG",
+          "barcode": "8935312801071",
+          "label": "5–19 kg",
+          "labelEn": "5–19 kg",
+          "priceVnd": 255000,
+          "priceUsd": 9.83,
+          "stock": 1200
+        },
+        {
+          "sku": "RC-RBN-CUS18-20-49KG",
+          "barcode": "8935312801088",
+          "label": "20–49 kg",
+          "labelEn": "20–49 kg",
+          "priceVnd": 240000,
+          "priceUsd": 9.26,
+          "stock": 1200
+        },
+        {
+          "sku": "RC-RBN-CUS18-50-99KG",
+          "barcode": "8935312801095",
+          "label": "50–99 kg",
+          "labelEn": "50–99 kg",
+          "priceVnd": 225000,
+          "priceUsd": 8.68,
+          "stock": 1200
+        },
+        {
+          "sku": "RC-RBN-CUS18-100KG",
+          "barcode": "8935312801101",
+          "label": "Sỉ: ≥100 kg",
+          "labelEn": "Sỉ: ≥100 kg",
+          "priceVnd": 210000,
+          "priceUsd": 8.1,
+          "stock": 1200
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "slug": "roasted-beans-arabica-s18",
+      "sku": "RC-RBN-ARS18",
+      "barcode": "8935312801118",
+      "category": "roasted_beans",
+      "categoryVi": "Cà Phê Hạt Rang",
+      "subCategory": "AR-S18",
+      "nameVi": "Cà phê hạt rang ROAR Arabica S18",
+      "nameEn": "Roasted Coffee Beans ROAR Arabica S18",
+      "priceVnd": 360000,
+      "priceUsd": 13.88,
+      "inventory": 950,
+      "status": "active",
+      "originRegion": "Cầu Đất – Lâm Đồng",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-beans/arabica-s18.jpg",
+      "variants": [
+        {
+          "sku": "RC-RBN-ARS18-1KG",
+          "barcode": "8935312801118",
+          "label": "1 kg",
+          "labelEn": "1 kg",
+          "priceVnd": 360000,
+          "priceUsd": 13.88,
+          "stock": 950
+        },
+        {
+          "sku": "RC-RBN-ARS18-5-19KG",
+          "barcode": "8935312801125",
+          "label": "5–19 kg",
+          "labelEn": "5–19 kg",
+          "priceVnd": 335000,
+          "priceUsd": 12.92,
+          "stock": 950
+        },
+        {
+          "sku": "RC-RBN-ARS18-20-49KG",
+          "barcode": "8935312801132",
+          "label": "20–49 kg",
+          "labelEn": "20–49 kg",
+          "priceVnd": 315000,
+          "priceUsd": 12.15,
+          "stock": 950
+        },
+        {
+          "sku": "RC-RBN-ARS18-50-99KG",
+          "barcode": "8935312801149",
+          "label": "50–99 kg",
+          "labelEn": "50–99 kg",
+          "priceVnd": 295000,
+          "priceUsd": 11.38,
+          "stock": 950
+        },
+        {
+          "sku": "RC-RBN-ARS18-100KG",
+          "barcode": "8935312801156",
+          "label": "Sỉ: ≥100 kg",
+          "labelEn": "Sỉ: ≥100 kg",
+          "priceVnd": 275000,
+          "priceUsd": 10.61,
+          "stock": 950
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "slug": "roasted-beans-arabica-s18-cbu",
+      "sku": "RC-RBN-ARS18CBU",
+      "barcode": "8935312801163",
+      "category": "roasted_beans",
+      "categoryVi": "Cà Phê Hạt Rang",
+      "subCategory": "AR-S18-CBU",
+      "nameVi": "Cà phê hạt rang ROAR Arabica S18 CBU",
+      "nameEn": "Roasted Coffee Beans ROAR Arabica S18 CBU",
+      "priceVnd": 390000,
+      "priceUsd": 15.04,
+      "inventory": 720,
+      "status": "active",
+      "originRegion": "Cầu Đất – Lạc Dương (Lâm Đồng)",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-beans/arabica-s18-cbu.jpg",
+      "variants": [
+        {
+          "sku": "RC-RBN-ARS18CBU-1KG",
+          "barcode": "8935312801163",
+          "label": "1 kg",
+          "labelEn": "1 kg",
+          "priceVnd": 390000,
+          "priceUsd": 15.04,
+          "stock": 720
+        },
+        {
+          "sku": "RC-RBN-ARS18CBU-5-19KG",
+          "barcode": "8935312801170",
+          "label": "5–19 kg",
+          "labelEn": "5–19 kg",
+          "priceVnd": 365000,
+          "priceUsd": 14.08,
+          "stock": 720
+        },
+        {
+          "sku": "RC-RBN-ARS18CBU-20-49KG",
+          "barcode": "8935312801187",
+          "label": "20–49 kg",
+          "labelEn": "20–49 kg",
+          "priceVnd": 345000,
+          "priceUsd": 13.31,
+          "stock": 720
+        },
+        {
+          "sku": "RC-RBN-ARS18CBU-50-99KG",
+          "barcode": "8935312801194",
+          "label": "50–99 kg",
+          "labelEn": "50–99 kg",
+          "priceVnd": 325000,
+          "priceUsd": 12.53,
+          "stock": 720
+        },
+        {
+          "sku": "RC-RBN-ARS18CBU-100KG",
+          "barcode": "8935312801200",
+          "label": "Sỉ: ≥100 kg",
+          "labelEn": "Sỉ: ≥100 kg",
+          "priceVnd": 305000,
+          "priceUsd": 11.76,
+          "stock": 720
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "slug": "roasted-beans-robusta-s18-cbu",
+      "sku": "RC-RBN-ROS18CBU",
+      "barcode": "8935312801217",
+      "category": "roasted_beans",
+      "categoryVi": "Cà Phê Hạt Rang",
+      "subCategory": "RO-S18-CBU",
+      "nameVi": "Cà phê hạt rang ROAR Robusta S18 CBU",
+      "nameEn": "Roasted Coffee Beans ROAR Robusta S18 CBU",
+      "priceVnd": 265000,
+      "priceUsd": 10.22,
+      "inventory": 1500,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Lâm Đồng",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-beans/robusta-s18-cbu.jpg",
+      "variants": [
+        {
+          "sku": "RC-RBN-ROS18CBU-1KG",
+          "barcode": "8935312801217",
+          "label": "1 kg",
+          "labelEn": "1 kg",
+          "priceVnd": 265000,
+          "priceUsd": 10.22,
+          "stock": 1500
+        },
+        {
+          "sku": "RC-RBN-ROS18CBU-5-19KG",
+          "barcode": "8935312801224",
+          "label": "5–19 kg",
+          "labelEn": "5–19 kg",
+          "priceVnd": 248000,
+          "priceUsd": 9.56,
+          "stock": 1500
+        },
+        {
+          "sku": "RC-RBN-ROS18CBU-20-49KG",
+          "barcode": "8935312801231",
+          "label": "20–49 kg",
+          "labelEn": "20–49 kg",
+          "priceVnd": 232000,
+          "priceUsd": 8.95,
+          "stock": 1500
+        },
+        {
+          "sku": "RC-RBN-ROS18CBU-50-99KG",
+          "barcode": "8935312801248",
+          "label": "50–99 kg",
+          "labelEn": "50–99 kg",
+          "priceVnd": 218000,
+          "priceUsd": 8.41,
+          "stock": 1500
+        },
+        {
+          "sku": "RC-RBN-ROS18CBU-100KG",
+          "barcode": "8935312801255",
+          "label": "Sỉ: ≥100 kg",
+          "labelEn": "Sỉ: ≥100 kg",
+          "priceVnd": 202000,
+          "priceUsd": 7.79,
+          "stock": 1500
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "slug": "roasted-beans-robusta-s18-honey",
+      "sku": "RC-RBN-ROS18HON",
+      "barcode": "8935312801262",
+      "category": "roasted_beans",
+      "categoryVi": "Cà Phê Hạt Rang",
+      "subCategory": "RO-S18-HONEY",
+      "nameVi": "Cà phê hạt rang ROAR Robusta S18 Honey",
+      "nameEn": "Roasted Coffee Beans ROAR Robusta S18 Honey",
+      "priceVnd": 285000,
+      "priceUsd": 10.99,
+      "inventory": 1350,
+      "status": "active",
+      "originRegion": "Krông Năng – Đắk Lắk",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-beans/robusta-s18-honey.jpg",
+      "variants": [
+        {
+          "sku": "RC-RBN-ROS18HON-1KG",
+          "barcode": "8935312801262",
+          "label": "1 kg",
+          "labelEn": "1 kg",
+          "priceVnd": 285000,
+          "priceUsd": 10.99,
+          "stock": 1350
+        },
+        {
+          "sku": "RC-RBN-ROS18HON-5-19KG",
+          "barcode": "8935312801279",
+          "label": "5–19 kg",
+          "labelEn": "5–19 kg",
+          "priceVnd": 268000,
+          "priceUsd": 10.34,
+          "stock": 1350
+        },
+        {
+          "sku": "RC-RBN-ROS18HON-20-49KG",
+          "barcode": "8935312801286",
+          "label": "20–49 kg",
+          "labelEn": "20–49 kg",
+          "priceVnd": 252000,
+          "priceUsd": 9.72,
+          "stock": 1350
+        },
+        {
+          "sku": "RC-RBN-ROS18HON-50-99KG",
+          "barcode": "8935312801293",
+          "label": "50–99 kg",
+          "labelEn": "50–99 kg",
+          "priceVnd": 236000,
+          "priceUsd": 9.1,
+          "stock": 1350
+        },
+        {
+          "sku": "RC-RBN-ROS18HON-100KG",
+          "barcode": "8935312801309",
+          "label": "Sỉ: ≥100 kg",
+          "labelEn": "Sỉ: ≥100 kg",
+          "priceVnd": 220000,
+          "priceUsd": 8.48,
+          "stock": 1350
+        }
+      ]
+    },
+    {
+      "id": 63,
+      "slug": "ca-phe-hat-arabica-200g",
+      "sku": "RC-HAT-AR-200G",
+      "barcode": "8935312801316",
+      "category": "roasted_beans",
+      "categoryVi": "Cà Phê Hạt Rang",
+      "subCategory": "Hạt rang 200g",
+      "nameVi": "Cà phê hạt rang ROAR Arabica túi 200g",
+      "nameEn": "Roasted Coffee Beans ROAR Arabica 200g Pouch",
+      "priceVnd": 119000,
+      "priceUsd": 4.58,
+      "inventory": 180,
+      "status": "active",
+      "originRegion": "Cầu Đất – Lâm Đồng",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-beans/arabica-s18.jpg",
+      "variants": [
+        {
+          "sku": "RC-HAT-AR-200G",
+          "barcode": "8935312801316",
+          "label": "Túi 200g (Hạt nguyên chất)",
+          "labelEn": "Túi 200g (Hạt nguyên chất)",
+          "priceVnd": 119000,
+          "priceUsd": 4.58,
+          "stock": 180
+        }
+      ]
+    },
+    {
+      "id": 64,
+      "slug": "ca-phe-hat-robusta-200g",
+      "sku": "RC-HAT-RO-200G",
+      "barcode": "8935312801323",
+      "category": "roasted_beans",
+      "categoryVi": "Cà Phê Hạt Rang",
+      "subCategory": "Hạt rang 200g",
+      "nameVi": "Cà phê hạt rang ROAR Robusta túi 200g",
+      "nameEn": "Roasted Coffee Beans ROAR Robusta 200g Pouch",
+      "priceVnd": 109000,
+      "priceUsd": 4.2,
+      "inventory": 200,
+      "status": "active",
+      "originRegion": "Đắk Lắk – Tây Nguyên",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-beans/robusta-s18.jpg",
+      "variants": [
+        {
+          "sku": "RC-HAT-RO-200G",
+          "barcode": "8935312801323",
+          "label": "Túi 200g (Hạt nguyên chất)",
+          "labelEn": "Túi 200g (Hạt nguyên chất)",
+          "priceVnd": 109000,
+          "priceUsd": 4.2,
+          "stock": 200
+        }
+      ]
+    },
+    {
+      "id": 65,
+      "slug": "ca-phe-hat-culi-200g",
+      "sku": "RC-HAT-CU-200G",
+      "barcode": "8935312801330",
+      "category": "roasted_beans",
+      "categoryVi": "Cà Phê Hạt Rang",
+      "subCategory": "Hạt rang 200g",
+      "nameVi": "Cà phê hạt rang ROAR Culi gói 200g",
+      "nameEn": "Roasted Coffee Beans ROAR Culi 200g Pack",
+      "priceVnd": 99000,
+      "priceUsd": 3.81,
+      "inventory": 190,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Đắk Nông",
+      "imageUrl": "https://www.roarcoffee.vn/assets/roasted-beans/culi-s18.jpg",
+      "variants": [
+        {
+          "sku": "RC-HAT-CU-200G",
+          "barcode": "8935312801330",
+          "label": "Gói 200g (Hạt Culi nguyên chất)",
+          "labelEn": "Gói 200g (Hạt Culi nguyên chất)",
+          "priceVnd": 99000,
+          "priceUsd": 3.81,
+          "stock": 190
+        }
+      ]
+    },
+    {
+      "id": 97,
+      "slug": "phin-giay-dam-vi",
+      "sku": "ROAR-PG-DV-10",
+      "barcode": "8935312802016",
+      "category": "drip_bag",
+      "categoryVi": "Cà Phê Phin Giấy",
+      "subCategory": "Cà phê phin giấy",
+      "nameVi": "Cà phê phin giấy ROAR Đậm Vị",
+      "nameEn": "Drip Bag Coffee ROAR Đậm Vị",
+      "priceVnd": 119000,
+      "priceUsd": 4.58,
+      "inventory": 200,
+      "status": "active",
+      "originRegion": "Đắk Lắk, Tây Nguyên",
+      "imageUrl": "https://www.roarcoffee.vn/drip_dam_vi_box10",
+      "variants": [
+        {
+          "sku": "ROAR-PG-DV-10",
+          "barcode": "8935312802016",
+          "label": "Hộp 10 phin · 100 g",
+          "labelEn": "Box of 10 · 100 g",
+          "priceVnd": 119000,
+          "priceUsd": 4.58,
+          "stock": 200
+        },
+        {
+          "sku": "ROAR-PG-DV-30",
+          "barcode": "8935312802023",
+          "label": "Túi zip 30 phin · 300 g",
+          "labelEn": "Zip pouch of 30 · 300 g",
+          "priceVnd": 299000,
+          "priceUsd": 11.51,
+          "stock": 200
+        }
+      ]
+    },
+    {
+      "id": 98,
+      "slug": "phin-giay-gu-viet",
+      "sku": "ROAR-PG-GV-10",
+      "barcode": "8935312802030",
+      "category": "drip_bag",
+      "categoryVi": "Cà Phê Phin Giấy",
+      "subCategory": "Cà phê phin giấy",
+      "nameVi": "Cà phê phin giấy ROAR Gu Việt",
+      "nameEn": "Drip Bag Coffee ROAR Gu Việt",
+      "priceVnd": 139000,
+      "priceUsd": 5.35,
+      "inventory": 200,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Lâm Đồng",
+      "imageUrl": "https://www.roarcoffee.vn/drip_gu_viet_box10",
+      "variants": [
+        {
+          "sku": "ROAR-PG-GV-10",
+          "barcode": "8935312802030",
+          "label": "Hộp 10 phin · 100 g",
+          "labelEn": "Box of 10 · 100 g",
+          "priceVnd": 139000,
+          "priceUsd": 5.35,
+          "stock": 200
+        },
+        {
+          "sku": "ROAR-PG-GV-30",
+          "barcode": "8935312802047",
+          "label": "Túi zip 30 phin · 300 g",
+          "labelEn": "Zip pouch of 30 · 300 g",
+          "priceVnd": 349000,
+          "priceUsd": 13.43,
+          "stock": 200
+        }
+      ]
+    },
+    {
+      "id": 99,
+      "slug": "phin-giay-vi-thanh",
+      "sku": "ROAR-PG-VT-10",
+      "barcode": "8935312802054",
+      "category": "drip_bag",
+      "categoryVi": "Cà Phê Phin Giấy",
+      "subCategory": "Cà phê phin giấy",
+      "nameVi": "Cà phê phin giấy ROAR Vị Thanh",
+      "nameEn": "Drip Bag Coffee ROAR Vị Thanh",
+      "priceVnd": 159000,
+      "priceUsd": 6.12,
+      "inventory": 200,
+      "status": "active",
+      "originRegion": "Cầu Đất, Lâm Đồng",
+      "imageUrl": "https://www.roarcoffee.vn/drip_vi_thanh_box10",
+      "variants": [
+        {
+          "sku": "ROAR-PG-VT-10",
+          "barcode": "8935312802054",
+          "label": "Hộp 10 phin · 100 g",
+          "labelEn": "Box of 10 · 100 g",
+          "priceVnd": 159000,
+          "priceUsd": 6.12,
+          "stock": 200
+        },
+        {
+          "sku": "ROAR-PG-VT-30",
+          "barcode": "8935312802061",
+          "label": "Túi zip 30 phin · 300 g",
+          "labelEn": "Zip pouch of 30 · 300 g",
+          "priceVnd": 399000,
+          "priceUsd": 15.36,
+          "stock": 200
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "slug": "instant-silver-collection",
+      "sku": "RC-INS-SLV",
+      "barcode": "8935312802511",
+      "category": "instant",
+      "categoryVi": "Cà Phê Hòa Tan",
+      "subCategory": "Instant Collection",
+      "nameVi": "Cà phê hòa tan ROAR Silver",
+      "nameEn": "Instant Coffee ROAR Silver Collection",
+      "priceVnd": 95000,
+      "priceUsd": 3.9,
+      "inventory": 140,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Cầu Đất (Lâm Đồng), Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/instant_silver_chill",
+      "variants": [
+        {
+          "sku": "RC-INS-SLV-10X18G",
+          "barcode": "8935312802511",
+          "label": "Hộp 10 gói × 18g (180g)",
+          "labelEn": "Silver Box · 10 Sticks × 18g (180g)",
+          "priceVnd": 95000,
+          "priceUsd": 3.9,
+          "stock": 140
+        },
+        {
+          "sku": "RC-INS-SLV-20X18G",
+          "barcode": "8935312802528",
+          "label": "Hộp 20 gói × 18g (360g)",
+          "labelEn": "Silver Box · 20 Sticks × 18g (360g)",
+          "priceVnd": 175000,
+          "priceUsd": 7.2,
+          "stock": 140
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "slug": "instant-gold-collection",
+      "sku": "RC-INS-GLD",
+      "barcode": "8935312802535",
+      "category": "instant",
+      "categoryVi": "Cà Phê Hòa Tan",
+      "subCategory": "Instant Collection",
+      "nameVi": "Cà phê hòa tan ROAR Gold",
+      "nameEn": "Instant Coffee ROAR Gold Collection",
+      "priceVnd": 135000,
+      "priceUsd": 5.5,
+      "inventory": 110,
+      "status": "active",
+      "originRegion": "Cầu Đất (Lâm Đồng) & Đắk Lắk, Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/instant_gold_chill",
+      "variants": [
+        {
+          "sku": "RC-INS-GLD-10X20G",
+          "barcode": "8935312802535",
+          "label": "Hộp Gold 10 gói × 20g (200g)",
+          "labelEn": "Gold Box · 10 Sticks × 20g (200g)",
+          "priceVnd": 135000,
+          "priceUsd": 5.5,
+          "stock": 110
+        },
+        {
+          "sku": "RC-INS-GLD-20X20G",
+          "barcode": "8935312802542",
+          "label": "Hộp Gold 20 gói × 20g (400g)",
+          "labelEn": "Gold Box · 20 Sticks × 20g (400g)",
+          "priceVnd": 245000,
+          "priceUsd": 9.9,
+          "stock": 110
+        }
+      ]
+    },
+    {
+      "id": 66,
+      "slug": "ca-phe-hoa-tan-3in1-hop-10-goi",
+      "sku": "RC-HT-3IN1-10X17G",
+      "barcode": "8935312802559",
+      "category": "instant",
+      "categoryVi": "Cà Phê Hòa Tan",
+      "subCategory": "Hòa tan 3in1",
+      "nameVi": "Cà phê hòa tan ROAR 3 in 1 hộp 10 gói x 17g",
+      "nameEn": "Instant Coffee ROAR 3 in 1 Box 10 Sticks x 17g",
+      "priceVnd": 59000,
+      "priceUsd": 2.27,
+      "inventory": 240,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Lâm Đồng, Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/instant_3in1_box_chill",
+      "variants": [
+        {
+          "sku": "RC-HT-3IN1-10X17G",
+          "barcode": "8935312802559",
+          "label": "Hộp 10 gói × 17g",
+          "labelEn": "Hộp 10 gói × 17g",
+          "priceVnd": 59000,
+          "priceUsd": 2.27,
+          "stock": 240
+        }
+      ]
+    },
+    {
+      "id": 67,
+      "slug": "ca-phe-hoa-tan-3in1-tui-45-goi",
+      "sku": "RC-HT-3IN1-45X17G",
+      "barcode": "8935312802566",
+      "category": "instant",
+      "categoryVi": "Cà Phê Hòa Tan",
+      "subCategory": "Hòa tan 3in1",
+      "nameVi": "Cà phê hòa tan ROAR 3 in 1 túi 45 gói x 17g",
+      "nameEn": "Instant Coffee ROAR 3 in 1 Pouch 45 Sticks x 17g",
+      "priceVnd": 239000,
+      "priceUsd": 9.2,
+      "inventory": 150,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Lâm Đồng, Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/instant_3in1_pouch_45_chill",
+      "variants": [
+        {
+          "sku": "RC-HT-3IN1-45X17G",
+          "barcode": "8935312802566",
+          "label": "Túi 45 gói × 17g",
+          "labelEn": "Túi 45 gói × 17g",
+          "priceVnd": 239000,
+          "priceUsd": 9.2,
+          "stock": 150
+        }
+      ]
+    },
+    {
+      "id": 68,
+      "slug": "ca-phe-muoi-hop-10-goi",
+      "sku": "RC-HT-MUOI-10X18G",
+      "barcode": "8935312802573",
+      "category": "instant",
+      "categoryVi": "Cà Phê Hòa Tan",
+      "subCategory": "Cà phê Muối",
+      "nameVi": "Cà phê hòa tan ROAR Muối hộp 10 gói x 18g",
+      "nameEn": "Instant Coffee ROAR Salted Box 10 Sticks x 18g",
+      "priceVnd": 59000,
+      "priceUsd": 2.27,
+      "inventory": 220,
+      "status": "active",
+      "originRegion": "Tây Nguyên, Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/instant_salted_coffee_chill",
+      "variants": [
+        {
+          "sku": "RC-HT-MUOI-10X18G",
+          "barcode": "8935312802573",
+          "label": "Hộp 10 gói × 18g",
+          "labelEn": "Hộp 10 gói × 18g",
+          "priceVnd": 59000,
+          "priceUsd": 2.27,
+          "stock": 220
+        }
+      ]
+    },
+    {
+      "id": 609,
+      "slug": "dieu-rang-muoi-vo-lua",
+      "sku": "ROAR-HT-DM",
+      "barcode": "8935312803013",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Điều rang muối vỏ lụa",
+      "nameEn": "Salted Skin-on Cashews",
+      "priceVnd": 105000,
+      "priceUsd": 4.2,
+      "inventory": 60,
+      "status": "active",
+      "originRegion": "Bình Phước & Tây Nguyên, Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_cashew_salted_roar",
+      "variants": [
+        {
+          "sku": "ROAR-HT-DM-250G",
+          "barcode": "8935312803013",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 105000,
+          "priceUsd": 4.2,
+          "stock": 36
+        },
+        {
+          "sku": "ROAR-HT-DM-500G",
+          "barcode": "8935312803020",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 185000,
+          "priceUsd": 7.4,
+          "stock": 24
+        }
+      ]
+    },
+    {
+      "id": 610,
+      "slug": "dieu-nguyen-vi-tach-vo",
+      "sku": "ROAR-HT-DN",
+      "barcode": "8935312803037",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Điều nguyên vị tách vỏ",
+      "nameEn": "Plain Cashew Kernels",
+      "priceVnd": 109000,
+      "priceUsd": 4.36,
+      "inventory": 52,
+      "status": "active",
+      "originRegion": "Bình Phước, Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_cashew_salted_roar",
+      "variants": [
+        {
+          "sku": "ROAR-HT-DN-250G",
+          "barcode": "8935312803037",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 109000,
+          "priceUsd": 4.36,
+          "stock": 32
+        },
+        {
+          "sku": "ROAR-HT-DN-500G",
+          "barcode": "8935312803044",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 199000,
+          "priceUsd": 7.96,
+          "stock": 20
+        }
+      ]
+    },
+    {
+      "id": 611,
+      "slug": "mac-ca-nut-vo-size-23-26",
+      "sku": "ROAR-HT-MV23",
+      "barcode": "8935312803051",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Mắc ca nứt vỏ size 23–26",
+      "nameEn": "Cracked In-shell Macadamias, Size 23–26",
+      "priceVnd": 79000,
+      "priceUsd": 3.16,
+      "inventory": 46,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Lâm Đồng, Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_macadamia_roar",
+      "variants": [
+        {
+          "sku": "ROAR-HT-MV23-250G",
+          "barcode": "8935312803051",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 79000,
+          "priceUsd": 3.16,
+          "stock": 28
+        },
+        {
+          "sku": "ROAR-HT-MV23-500G",
+          "barcode": "8935312803068",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 149000,
+          "priceUsd": 5.96,
+          "stock": 18
+        }
+      ]
+    },
+    {
+      "id": 612,
+      "slug": "hat-hon-hop-5-loai",
+      "sku": "ROAR-HT-MX5",
+      "barcode": "8935312803075",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Hạt hỗn hợp 5 loại",
+      "nameEn": "Five-Nut & Seed Mix",
+      "priceVnd": 119000,
+      "priceUsd": 4.76,
+      "inventory": 52,
+      "status": "active",
+      "originRegion": "Việt Nam & Tuyển chọn nhập khẩu",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_pistachio_pumpkin_mix_roar",
+      "variants": [
+        {
+          "sku": "ROAR-HT-MX5-250G",
+          "barcode": "8935312803075",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 119000,
+          "priceUsd": 4.76,
+          "stock": 30
+        },
+        {
+          "sku": "ROAR-HT-MX5-500G",
+          "barcode": "8935312803082",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 219000,
+          "priceUsd": 8.76,
+          "stock": 22
+        }
+      ]
+    },
+    {
+      "id": 613,
+      "slug": "dieu-nhan-be-nguyen-vi",
+      "sku": "ROAR-HT-DB",
+      "barcode": "8935312803099",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Điều nhân bể nguyên vị",
+      "nameEn": "Plain Cashew Pieces",
+      "priceVnd": 79000,
+      "priceUsd": 3.16,
+      "inventory": 40,
+      "status": "active",
+      "originRegion": "Bình Phước, Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_cashew_salted_roar",
+      "variants": [
+        {
+          "sku": "ROAR-HT-DB-250G",
+          "barcode": "8935312803099",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 79000,
+          "priceUsd": 3.16,
+          "stock": 24
+        },
+        {
+          "sku": "ROAR-HT-DB-500G",
+          "barcode": "8935312803105",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 139000,
+          "priceUsd": 5.56,
+          "stock": 16
+        }
+      ]
+    },
+    {
+      "id": 614,
+      "slug": "mac-ca-nut-vo-size-28-32",
+      "sku": "ROAR-HT-MV28",
+      "barcode": "8935312803112",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Mắc ca nứt vỏ size 28–32",
+      "nameEn": "Cracked In-shell Macadamias, Size 28–32",
+      "priceVnd": 99000,
+      "priceUsd": 3.96,
+      "inventory": 32,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Lâm Đồng, Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_macadamia_roar",
+      "variants": [
+        {
+          "sku": "ROAR-HT-MV28-250G",
+          "barcode": "8935312803112",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 99000,
+          "priceUsd": 3.96,
+          "stock": 18
+        },
+        {
+          "sku": "ROAR-HT-MV28-500G",
+          "barcode": "8935312803129",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 179000,
+          "priceUsd": 7.16,
+          "stock": 14
+        }
+      ]
+    },
+    {
+      "id": 615,
+      "slug": "nhan-mac-ca-size-23-26",
+      "sku": "ROAR-HT-MN23",
+      "barcode": "8935312803136",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Nhân mắc ca size 23–26",
+      "nameEn": "Macadamia Kernels, Size 23–26",
+      "priceVnd": 109000,
+      "priceUsd": 4.36,
+      "inventory": 36,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Lâm Đồng, Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_macadamia_roar",
+      "variants": [
+        {
+          "sku": "ROAR-HT-MN23-150G",
+          "barcode": "8935312803136",
+          "label": "Túi 150 g",
+          "labelEn": "150 g Bag",
+          "priceVnd": 109000,
+          "priceUsd": 4.36,
+          "stock": 22
+        },
+        {
+          "sku": "ROAR-HT-MN23-300G",
+          "barcode": "8935312803143",
+          "label": "Túi 300 g",
+          "labelEn": "300 g Bag",
+          "priceVnd": 199000,
+          "priceUsd": 7.96,
+          "stock": 14
+        }
+      ]
+    },
+    {
+      "id": 616,
+      "slug": "nhan-mac-ca-size-28-32",
+      "sku": "ROAR-HT-MN28",
+      "barcode": "8935312803150",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Nhân mắc ca size 28–32",
+      "nameEn": "Macadamia Kernels, Size 28–32",
+      "priceVnd": 129000,
+      "priceUsd": 5.16,
+      "inventory": 30,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Lâm Đồng, Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_macadamia_roar",
+      "variants": [
+        {
+          "sku": "ROAR-HT-MN28-150G",
+          "barcode": "8935312803150",
+          "label": "Túi 150 g",
+          "labelEn": "150 g Bag",
+          "priceVnd": 129000,
+          "priceUsd": 5.16,
+          "stock": 18
+        },
+        {
+          "sku": "ROAR-HT-MN28-300G",
+          "barcode": "8935312803167",
+          "label": "Túi 300 g",
+          "labelEn": "300 g Bag",
+          "priceVnd": 239000,
+          "priceUsd": 9.56,
+          "stock": 12
+        }
+      ]
+    },
+    {
+      "id": 617,
+      "slug": "hanh-nhan-say-moc-tach-vo",
+      "sku": "ROAR-HT-HS",
+      "barcode": "8935312803174",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Hạnh nhân sấy mộc tách vỏ",
+      "nameEn": "Plain Dried Almond Kernels",
+      "priceVnd": 109000,
+      "priceUsd": 4.36,
+      "inventory": 50,
+      "status": "active",
+      "originRegion": "California, Hoa Kỳ (Đóng gói tại Việt Nam)",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_almonds_real",
+      "variants": [
+        {
+          "sku": "ROAR-HT-HS-250G",
+          "barcode": "8935312803174",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 109000,
+          "priceUsd": 4.36,
+          "stock": 30
+        },
+        {
+          "sku": "ROAR-HT-HS-500G",
+          "barcode": "8935312803181",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 199000,
+          "priceUsd": 7.96,
+          "stock": 20
+        }
+      ]
+    },
+    {
+      "id": 618,
+      "slug": "hanh-nhan-rang-bo-con-vo",
+      "sku": "ROAR-HT-HB",
+      "barcode": "8935312803198",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Hạnh nhân rang bơ còn vỏ",
+      "nameEn": "Butter-Roasted In-shell Almonds",
+      "priceVnd": 75000,
+      "priceUsd": 3,
+      "inventory": 46,
+      "status": "active",
+      "originRegion": "California, Hoa Kỳ (Rang đóng gói tại Việt Nam)",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_almonds_real",
+      "variants": [
+        {
+          "sku": "ROAR-HT-HB-250G",
+          "barcode": "8935312803198",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 75000,
+          "priceUsd": 3,
+          "stock": 28
+        },
+        {
+          "sku": "ROAR-HT-HB-500G",
+          "barcode": "8935312803204",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 135000,
+          "priceUsd": 5.4,
+          "stock": 18
+        }
+      ]
+    },
+    {
+      "id": 619,
+      "slug": "nhan-oc-cho-vang",
+      "sku": "ROAR-HT-ONV",
+      "barcode": "8935312803211",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Nhân óc chó vàng",
+      "nameEn": "Golden Walnut Kernels",
+      "priceVnd": 95000,
+      "priceUsd": 3.8,
+      "inventory": 42,
+      "status": "active",
+      "originRegion": "California, Hoa Kỳ (Đóng gói tại Việt Nam)",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_walnuts_real",
+      "variants": [
+        {
+          "sku": "ROAR-HT-ONV-250G",
+          "barcode": "8935312803211",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 95000,
+          "priceUsd": 3.8,
+          "stock": 26
+        },
+        {
+          "sku": "ROAR-HT-ONV-500G",
+          "barcode": "8935312803228",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 169000,
+          "priceUsd": 6.76,
+          "stock": 16
+        }
+      ]
+    },
+    {
+      "id": 620,
+      "slug": "nhan-oc-cho-do",
+      "sku": "ROAR-HT-OND",
+      "barcode": "8935312803235",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Nhân óc chó đỏ",
+      "nameEn": "Red Walnut Kernels",
+      "priceVnd": 119000,
+      "priceUsd": 4.76,
+      "inventory": 38,
+      "status": "active",
+      "originRegion": "California, Hoa Kỳ (Đóng gói tại Việt Nam)",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_walnuts_real",
+      "variants": [
+        {
+          "sku": "ROAR-HT-OND-250G",
+          "barcode": "8935312803235",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 119000,
+          "priceUsd": 4.76,
+          "stock": 24
+        },
+        {
+          "sku": "ROAR-HT-OND-500G",
+          "barcode": "8935312803242",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 219000,
+          "priceUsd": 8.76,
+          "stock": 14
+        }
+      ]
+    },
+    {
+      "id": 621,
+      "slug": "oc-cho-vang-nguyen-vo",
+      "sku": "ROAR-HT-OVV",
+      "barcode": "8935312803259",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Óc chó vàng nguyên vỏ",
+      "nameEn": "In-shell Golden Walnuts",
+      "priceVnd": 59000,
+      "priceUsd": 2.36,
+      "inventory": 40,
+      "status": "active",
+      "originRegion": "California, Hoa Kỳ (Đóng gói tại Việt Nam)",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_walnuts_real",
+      "variants": [
+        {
+          "sku": "ROAR-HT-OVV-250G",
+          "barcode": "8935312803259",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 59000,
+          "priceUsd": 2.36,
+          "stock": 25
+        },
+        {
+          "sku": "ROAR-HT-OVV-500G",
+          "barcode": "8935312803266",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 99000,
+          "priceUsd": 3.96,
+          "stock": 15
+        }
+      ]
+    },
+    {
+      "id": 622,
+      "slug": "oc-cho-do-nguyen-vo",
+      "sku": "ROAR-HT-OVD",
+      "barcode": "8935312803273",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Óc chó đỏ nguyên vỏ",
+      "nameEn": "In-shell Red Walnuts",
+      "priceVnd": 75000,
+      "priceUsd": 3,
+      "inventory": 36,
+      "status": "active",
+      "originRegion": "California, Hoa Kỳ (Đóng gói tại Việt Nam)",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_walnuts_real",
+      "variants": [
+        {
+          "sku": "ROAR-HT-OVD-250G",
+          "barcode": "8935312803273",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 75000,
+          "priceUsd": 3,
+          "stock": 22
+        },
+        {
+          "sku": "ROAR-HT-OVD-500G",
+          "barcode": "8935312803280",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 129000,
+          "priceUsd": 5.16,
+          "stock": 14
+        }
+      ]
+    },
+    {
+      "id": 623,
+      "slug": "nhan-bi-xanh",
+      "sku": "ROAR-HT-BX",
+      "barcode": "8935312803297",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Nhân bí xanh",
+      "nameEn": "Pumpkin Seed Kernels",
+      "priceVnd": 69000,
+      "priceUsd": 2.76,
+      "inventory": 52,
+      "status": "active",
+      "originRegion": "Vùng nguyên liệu chọn lọc chuẩn xuất khẩu",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_pistachio_pumpkin_mix_roar",
+      "variants": [
+        {
+          "sku": "ROAR-HT-BX-250G",
+          "barcode": "8935312803297",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 69000,
+          "priceUsd": 2.76,
+          "stock": 32
+        },
+        {
+          "sku": "ROAR-HT-BX-500G",
+          "barcode": "8935312803303",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 129000,
+          "priceUsd": 5.16,
+          "stock": 20
+        }
+      ]
+    },
+    {
+      "id": 624,
+      "slug": "hat-de-cuoi-con-vo",
+      "sku": "ROAR-HT-DC",
+      "barcode": "8935312803310",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Hạt dẻ cười còn vỏ",
+      "nameEn": "In-shell Pistachios",
+      "priceVnd": 169000,
+      "priceUsd": 6.76,
+      "inventory": 40,
+      "status": "active",
+      "originRegion": "California, Hoa Kỳ (Đóng gói tại Việt Nam)",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_pistachio_pumpkin_mix_roar",
+      "variants": [
+        {
+          "sku": "ROAR-HT-DC-250G",
+          "barcode": "8935312803310",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 169000,
+          "priceUsd": 6.76,
+          "stock": 24
+        },
+        {
+          "sku": "ROAR-HT-DC-500G",
+          "barcode": "8935312803327",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 329000,
+          "priceUsd": 13.16,
+          "stock": 16
+        }
+      ]
+    },
+    {
+      "id": 625,
+      "slug": "hat-ko-nia",
+      "sku": "ROAR-HT-KN",
+      "barcode": "8935312803334",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Hạt",
+      "nameVi": "Hạt Kơ nia",
+      "nameEn": "Kơ Nia Nuts",
+      "priceVnd": 79000,
+      "priceUsd": 3.16,
+      "inventory": 32,
+      "status": "active",
+      "originRegion": "Gia Lai & Đắk Lắk, Tây Nguyên",
+      "imageUrl": "https://www.roarcoffee.vn/nuts_pistachio_pumpkin_mix_roar",
+      "variants": [
+        {
+          "sku": "ROAR-HT-KN-250G",
+          "barcode": "8935312803334",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 79000,
+          "priceUsd": 3.16,
+          "stock": 20
+        },
+        {
+          "sku": "ROAR-HT-KN-500G",
+          "barcode": "8935312803341",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 149000,
+          "priceUsd": 5.96,
+          "stock": 12
+        }
+      ]
+    },
+    {
+      "id": 626,
+      "slug": "xoai-say-deo",
+      "sku": "ROAR-TS-XD",
+      "barcode": "8935312803358",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Trái cây sấy",
+      "nameVi": "Xoài sấy dẻo",
+      "nameEn": "Soft Dried Mango",
+      "priceVnd": 49000,
+      "priceUsd": 1.96,
+      "inventory": 40,
+      "status": "active",
+      "originRegion": "Đồng bằng sông Cửu Long & Khánh Hòa",
+      "imageUrl": "https://www.roarcoffee.vn/snacks_dried_mango",
+      "variants": [
+        {
+          "sku": "ROAR-TS-XD-150G",
+          "barcode": "8935312803358",
+          "label": "Túi 150 g",
+          "labelEn": "150 g Bag",
+          "priceVnd": 49000,
+          "priceUsd": 1.96,
+          "stock": 25
+        },
+        {
+          "sku": "ROAR-TS-XD-500G",
+          "barcode": "8935312803365",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 139000,
+          "priceUsd": 5.56,
+          "stock": 15
+        }
+      ]
+    },
+    {
+      "id": 627,
+      "slug": "nho-vang-say-kho",
+      "sku": "ROAR-TS-NV",
+      "barcode": "8935312803372",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Trái cây sấy",
+      "nameVi": "Nho vàng sấy khô",
+      "nameEn": "Golden Raisins",
+      "priceVnd": 35000,
+      "priceUsd": 1.4,
+      "inventory": 46,
+      "status": "active",
+      "originRegion": "Tuyển chọn nhập khẩu chuẩn sạch",
+      "imageUrl": "https://www.roarcoffee.vn/snacks_golden_raisins",
+      "variants": [
+        {
+          "sku": "ROAR-TS-NV-200G",
+          "barcode": "8935312803372",
+          "label": "Túi 200 g",
+          "labelEn": "200 g Bag",
+          "priceVnd": 35000,
+          "priceUsd": 1.4,
+          "stock": 28
+        },
+        {
+          "sku": "ROAR-TS-NV-500G",
+          "barcode": "8935312803389",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 69000,
+          "priceUsd": 2.76,
+          "stock": 18
+        }
+      ]
+    },
+    {
+      "id": 628,
+      "slug": "granola",
+      "sku": "ROAR-GR-GN",
+      "barcode": "8935312803396",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Granola & Bánh hạt",
+      "nameVi": "Granola",
+      "nameEn": "Granola",
+      "priceVnd": 79000,
+      "priceUsd": 3.16,
+      "inventory": 34,
+      "status": "active",
+      "originRegion": "Sản xuất thủ công từng mẻ nhỏ tại Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/snacks_granola_bars",
+      "variants": [
+        {
+          "sku": "ROAR-GR-GN-250G",
+          "barcode": "8935312803396",
+          "label": "Túi 250 g",
+          "labelEn": "250 g Bag",
+          "priceVnd": 79000,
+          "priceUsd": 3.16,
+          "stock": 20
+        },
+        {
+          "sku": "ROAR-GR-GN-500G",
+          "barcode": "8935312803402",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 149000,
+          "priceUsd": 5.96,
+          "stock": 14
+        }
+      ]
+    },
+    {
+      "id": 629,
+      "slug": "banh-hat-dinh-duong",
+      "sku": "ROAR-GR-BH",
+      "barcode": "8935312803419",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Granola & Bánh hạt",
+      "nameVi": "Bánh hạt dinh dưỡng",
+      "nameEn": "Nut & Seed Snack Bites",
+      "priceVnd": 79000,
+      "priceUsd": 3.16,
+      "inventory": 42,
+      "status": "active",
+      "originRegion": "Sản xuất thủ công tại Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/snacks_granola_bars",
+      "variants": [
+        {
+          "sku": "ROAR-GR-BH-10X20G",
+          "barcode": "8935312803419",
+          "label": "Hộp 10 gói × 20 g",
+          "labelEn": "Box of 10 × 20 g",
+          "priceVnd": 79000,
+          "priceUsd": 3.16,
+          "stock": 26
+        },
+        {
+          "sku": "ROAR-GR-BH-500G",
+          "barcode": "8935312803426",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 169000,
+          "priceUsd": 6.76,
+          "stock": 16
+        }
+      ]
+    },
+    {
+      "id": 630,
+      "slug": "bot-cacao",
+      "sku": "ROAR-CA-BC",
+      "barcode": "8935312803433",
+      "category": "nuts_snacks_cacao",
+      "categoryVi": "Hạt Dinh Dưỡng, Đồ Ăn Nhẹ & Cacao",
+      "subCategory": "Cacao pha chế",
+      "nameVi": "Bột cacao",
+      "nameEn": "Cacao Powder",
+      "priceVnd": 119000,
+      "priceUsd": 4.76,
+      "inventory": 36,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Bến Tre, Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/cacao_pure_powder",
+      "variants": [
+        {
+          "sku": "ROAR-CA-BC-200G",
+          "barcode": "8935312803433",
+          "label": "Túi 200 g",
+          "labelEn": "200 g Bag",
+          "priceVnd": 119000,
+          "priceUsd": 4.76,
+          "stock": 22
+        },
+        {
+          "sku": "ROAR-CA-BC-500G",
+          "barcode": "8935312803440",
+          "label": "Túi 500 g",
+          "labelEn": "500 g Bag",
+          "priceVnd": 269000,
+          "priceUsd": 10.76,
+          "stock": 14
+        }
+      ]
+    },
+    {
+      "id": 69,
+      "slug": "tieu-den-xay-45g",
+      "sku": "RC-TIEU-DX-45G",
+      "barcode": "8935312805017",
+      "category": "pepper",
+      "categoryVi": "Hồ Tiêu Tây Nguyên",
+      "subCategory": "Tiêu Đen Xay",
+      "nameVi": "Tiêu Đen Xay 45 G",
+      "nameEn": "Highland Ground Black Pepper 45g Jar",
+      "priceVnd": 29000,
+      "priceUsd": 1.12,
+      "inventory": 300,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Gia Lai",
+      "imageUrl": "https://www.roarcoffee.vn/pepper_ground_black_jar",
+      "variants": [
+        {
+          "sku": "RC-TIEU-DX-45G",
+          "barcode": "8935312805017",
+          "label": "Hũ 45g",
+          "labelEn": "Hũ 45g",
+          "priceVnd": 29000,
+          "priceUsd": 1.12,
+          "stock": 300
+        }
+      ]
+    },
+    {
+      "id": 70,
+      "slug": "tieu-den-xay-90g",
+      "sku": "RC-TIEU-DX-90G",
+      "barcode": "8935312805024",
+      "category": "pepper",
+      "categoryVi": "Hồ Tiêu Tây Nguyên",
+      "subCategory": "Tiêu Đen Xay",
+      "nameVi": "Tiêu Đen Xay 90 G",
+      "nameEn": "Highland Ground Black Pepper 90g Jar",
+      "priceVnd": 58000,
+      "priceUsd": 2.23,
+      "inventory": 240,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Gia Lai",
+      "imageUrl": "https://www.roarcoffee.vn/pepper_ground_black_jar",
+      "variants": [
+        {
+          "sku": "RC-TIEU-DX-90G",
+          "barcode": "8935312805024",
+          "label": "Hũ 90g",
+          "labelEn": "Hũ 90g",
+          "priceVnd": 58000,
+          "priceUsd": 2.23,
+          "stock": 240
+        }
+      ]
+    },
+    {
+      "id": 71,
+      "slug": "tieu-den-so-45g",
+      "sku": "RC-TIEU-SO-45G",
+      "barcode": "8935312805031",
+      "category": "pepper",
+      "categoryVi": "Hồ Tiêu Tây Nguyên",
+      "subCategory": "Tiêu Sọ",
+      "nameVi": "Tiêu Đen Sọ 45 G",
+      "nameEn": "Highland White / Hulled Black Pepper 45g Jar",
+      "priceVnd": 35000,
+      "priceUsd": 1.35,
+      "inventory": 220,
+      "status": "active",
+      "originRegion": "Tây Nguyên Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/pepper_hulled_white_jar",
+      "variants": [
+        {
+          "sku": "RC-TIEU-SO-45G",
+          "barcode": "8935312805031",
+          "label": "Hũ 45g",
+          "labelEn": "Hũ 45g",
+          "priceVnd": 35000,
+          "priceUsd": 1.35,
+          "stock": 220
+        }
+      ]
+    },
+    {
+      "id": 72,
+      "slug": "tieu-den-so-90g",
+      "sku": "RC-TIEU-SO-90G",
+      "barcode": "8935312805048",
+      "category": "pepper",
+      "categoryVi": "Hồ Tiêu Tây Nguyên",
+      "subCategory": "Tiêu Sọ",
+      "nameVi": "Tiêu Đen Sọ 90 G",
+      "nameEn": "Highland White / Hulled Black Pepper 90g Jar",
+      "priceVnd": 69000,
+      "priceUsd": 2.66,
+      "inventory": 190,
+      "status": "active",
+      "originRegion": "Tây Nguyên Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/pepper_hulled_white_jar",
+      "variants": [
+        {
+          "sku": "RC-TIEU-SO-90G",
+          "barcode": "8935312805048",
+          "label": "Hũ 90g",
+          "labelEn": "Hũ 90g",
+          "priceVnd": 69000,
+          "priceUsd": 2.66,
+          "stock": 190
+        }
+      ]
+    },
+    {
+      "id": 73,
+      "slug": "tieu-den-hat-coi-xay-70g",
+      "sku": "RC-TIEU-DCX-70G",
+      "barcode": "8935312805055",
+      "category": "pepper",
+      "categoryVi": "Hồ Tiêu Tây Nguyên",
+      "subCategory": "Tiêu Cối Xay",
+      "nameVi": "Tiêu Đen Hạt Cối Xay 70 G",
+      "nameEn": "Whole Black Peppercorns Grinder Jar 70g",
+      "priceVnd": 79000,
+      "priceUsd": 3.04,
+      "inventory": 170,
+      "status": "active",
+      "originRegion": "Đắk Lắk & Gia Lai",
+      "imageUrl": "https://www.roarcoffee.vn/pepper_black_grinder_jar",
+      "variants": [
+        {
+          "sku": "RC-TIEU-DCX-70G",
+          "barcode": "8935312805055",
+          "label": "Hũ Cối Xay 70g",
+          "labelEn": "Hũ Cối Xay 70g",
+          "priceVnd": 79000,
+          "priceUsd": 3.04,
+          "stock": 170
+        }
+      ]
+    },
+    {
+      "id": 74,
+      "slug": "tieu-so-hat-coi-xay-70g",
+      "sku": "RC-TIEU-SCX-70G",
+      "barcode": "8935312805062",
+      "category": "pepper",
+      "categoryVi": "Hồ Tiêu Tây Nguyên",
+      "subCategory": "Tiêu Cối Xay",
+      "nameVi": "Tiêu Sọ Hạt Cối Xay 70 G",
+      "nameEn": "Whole White Peppercorns Grinder Jar 70g",
+      "priceVnd": 89000,
+      "priceUsd": 3.43,
+      "inventory": 160,
+      "status": "active",
+      "originRegion": "Tây Nguyên Việt Nam",
+      "imageUrl": "https://www.roarcoffee.vn/pepper_white_grinder_jar",
+      "variants": [
+        {
+          "sku": "RC-TIEU-SCX-70G",
+          "barcode": "8935312805062",
+          "label": "Hũ Cối Xay 70g",
+          "labelEn": "Hũ Cối Xay 70g",
+          "priceVnd": 89000,
+          "priceUsd": 3.43,
+          "stock": 160
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "slug": "gift-voucher-50k",
+      "sku": "RC-GIFT-50K",
+      "barcode": "8935312805512",
+      "category": "gift_voucher",
+      "categoryVi": "Quà Tặng, E-Voucher & Phụ Kiện",
+      "subCategory": "Gift Voucher",
+      "nameVi": "Thẻ Quà Tặng ROAR Gift Voucher 50.000₫",
+      "nameEn": "ROAR Coffee Gift Voucher 50,000 VND",
+      "priceVnd": 50000,
+      "priceUsd": 2,
+      "inventory": 999,
+      "status": "active",
+      "originRegion": "",
+      "imageUrl": "https://www.roarcoffee.vn/assets/vouchers/gift-voucher-50k.jpg",
+      "variants": [
+        {
+          "sku": "RC-GIFT-50K-EV",
+          "barcode": "8935312805512",
+          "label": "E-Voucher (50.000₫)",
+          "labelEn": "E-Voucher (50.000₫)",
+          "priceVnd": 50000,
+          "priceUsd": 2,
+          "stock": 999
+        },
+        {
+          "sku": "RC-GIFT-50K-CARD",
+          "barcode": "8935312805529",
+          "label": "Thẻ cứng + Hộp quà (50.000₫)",
+          "labelEn": "Thẻ cứng + Hộp quà (50.000₫)",
+          "priceVnd": 50000,
+          "priceUsd": 2,
+          "stock": 999
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "slug": "gift-voucher-100k",
+      "sku": "RC-GIFT-100K",
+      "barcode": "8935312805536",
+      "category": "gift_voucher",
+      "categoryVi": "Quà Tặng, E-Voucher & Phụ Kiện",
+      "subCategory": "Gift Voucher",
+      "nameVi": "Thẻ Quà Tặng ROAR Gift Voucher 100.000₫",
+      "nameEn": "ROAR Coffee Gift Voucher 100,000 VND",
+      "priceVnd": 100000,
+      "priceUsd": 4,
+      "inventory": 999,
+      "status": "active",
+      "originRegion": "",
+      "imageUrl": "https://www.roarcoffee.vn/assets/vouchers/gift-voucher-100k.jpg",
+      "variants": [
+        {
+          "sku": "RC-GIFT-100K-EV",
+          "barcode": "8935312805536",
+          "label": "E-Voucher (100.000₫)",
+          "labelEn": "E-Voucher (100.000₫)",
+          "priceVnd": 100000,
+          "priceUsd": 4,
+          "stock": 999
+        },
+        {
+          "sku": "RC-GIFT-100K-CARD",
+          "barcode": "8935312805543",
+          "label": "Thẻ cứng + Hộp quà (100.000₫)",
+          "labelEn": "Thẻ cứng + Hộp quà (100.000₫)",
+          "priceVnd": 100000,
+          "priceUsd": 4,
+          "stock": 999
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "slug": "gift-voucher-500k",
+      "sku": "RC-GIFT-500K",
+      "barcode": "8935312805550",
+      "category": "gift_voucher",
+      "categoryVi": "Quà Tặng, E-Voucher & Phụ Kiện",
+      "subCategory": "Gift Voucher",
+      "nameVi": "Thẻ Quà Tặng ROAR Gift Voucher 500.000₫",
+      "nameEn": "ROAR Coffee Gift Voucher 500,000 VND",
+      "priceVnd": 500000,
+      "priceUsd": 20,
+      "inventory": 999,
+      "status": "active",
+      "originRegion": "",
+      "imageUrl": "https://www.roarcoffee.vn/assets/vouchers/gift-voucher-500k.jpg",
+      "variants": [
+        {
+          "sku": "RC-GIFT-500K-EV",
+          "barcode": "8935312805550",
+          "label": "E-Voucher (500.000₫)",
+          "labelEn": "E-Voucher (500.000₫)",
+          "priceVnd": 500000,
+          "priceUsd": 20,
+          "stock": 999
+        },
+        {
+          "sku": "RC-GIFT-500K-CARD",
+          "barcode": "8935312805567",
+          "label": "Thẻ cứng + Hộp quà (500.000₫)",
+          "labelEn": "Thẻ cứng + Hộp quà (500.000₫)",
+          "priceVnd": 500000,
+          "priceUsd": 20,
+          "stock": 999
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "slug": "gift-voucher-1m",
+      "sku": "RC-GIFT-1M",
+      "barcode": "8935312805574",
+      "category": "gift_voucher",
+      "categoryVi": "Quà Tặng, E-Voucher & Phụ Kiện",
+      "subCategory": "Gift Voucher",
+      "nameVi": "Thẻ Quà Tặng ROAR Gift Voucher 1.000.000₫",
+      "nameEn": "ROAR Coffee Gift Voucher 1,000,000 VND",
+      "priceVnd": 1000000,
+      "priceUsd": 40,
+      "inventory": 999,
+      "status": "active",
+      "originRegion": "",
+      "imageUrl": "https://www.roarcoffee.vn/assets/vouchers/gift-voucher-1m.jpg",
+      "variants": [
+        {
+          "sku": "RC-GIFT-1M-EV",
+          "barcode": "8935312805574",
+          "label": "E-Voucher (1.000.000₫)",
+          "labelEn": "E-Voucher (1.000.000₫)",
+          "priceVnd": 1000000,
+          "priceUsd": 40,
+          "stock": 999
+        },
+        {
+          "sku": "RC-GIFT-1M-CARD",
+          "barcode": "8935312805581",
+          "label": "Thẻ cứng + Hộp quà (1.000.000₫)",
+          "labelEn": "Thẻ cứng + Hộp quà (1.000.000₫)",
+          "priceVnd": 1000000,
+          "priceUsd": 40,
+          "stock": 999
+        }
+      ]
+    },
+    {
+      "id": 575,
+      "slug": "merch-ly-su-roar",
+      "sku": "RC-MERCH-MUG-350",
+      "barcode": "8935312805598",
+      "category": "gift_voucher",
+      "categoryVi": "Quà Tặng, E-Voucher & Phụ Kiện",
+      "subCategory": "Quà Tặng Merchandise",
+      "nameVi": "Ly Sứ ROAR Heritage 350ml (Viền Vàng Kim)",
+      "nameEn": "ROAR Heritage Matte Ceramic Mug 350ml",
+      "priceVnd": 185000,
+      "priceUsd": 7.5,
+      "inventory": 180,
+      "status": "active",
+      "originRegion": "",
+      "imageUrl": "https://www.roarcoffee.vn/merch_roar_mug",
+      "variants": [
+        {
+          "sku": "RC-MERCH-MUG-350-SINGLE",
+          "barcode": "8935312805598",
+          "label": "Ly Sứ Đơn 350ml (Kèm hộp quà)",
+          "labelEn": "Ly Sứ Đơn 350ml (Kèm hộp quà)",
+          "priceVnd": 185000,
+          "priceUsd": 7.5,
+          "stock": 180
+        },
+        {
+          "sku": "RC-MERCH-MUG-350-DUO",
+          "barcode": "8935312805604",
+          "label": "Bộ 2 Ly Sứ Heritage + Hộp Quà Đôi",
+          "labelEn": "Bộ 2 Ly Sứ Heritage + Hộp Quà Đôi",
+          "priceVnd": 349000,
+          "priceUsd": 14,
+          "stock": 180
+        }
+      ]
+    },
+    {
+      "id": 576,
+      "slug": "merch-phin-ca-phe-roar",
+      "sku": "RC-MERCH-PHIN-01",
+      "barcode": "8935312805611",
+      "category": "gift_voucher",
+      "categoryVi": "Quà Tặng, E-Voucher & Phụ Kiện",
+      "subCategory": "Quà Tặng Merchandise",
+      "nameVi": "Phin Cà Phê Nhôm Anodized Cao Cấp ROAR",
+      "nameEn": "ROAR Anodized Aluminum Vietnamese Phin Filter",
+      "priceVnd": 149000,
+      "priceUsd": 6,
+      "inventory": 180,
+      "status": "active",
+      "originRegion": "",
+      "imageUrl": "https://www.roarcoffee.vn/merch_roar_phin",
+      "variants": [
+        {
+          "sku": "RC-MERCH-PHIN-01-STD",
+          "barcode": "8935312805611",
+          "label": "Phin Tiêu Chuẩn 25g (Xanh Rừng · Vàng)",
+          "labelEn": "Phin Tiêu Chuẩn 25g (Xanh Rừng · Vàng)",
+          "priceVnd": 149000,
+          "priceUsd": 6,
+          "stock": 180
+        },
+        {
+          "sku": "RC-MERCH-PHIN-01-SET",
+          "barcode": "8935312805628",
+          "label": "Bộ Phin + Ly Thủy Tinh Sọc + Hộp Quà",
+          "labelEn": "Bộ Phin + Ly Thủy Tinh Sọc + Hộp Quà",
+          "priceVnd": 219000,
+          "priceUsd": 8.8,
+          "stock": 180
+        }
+      ]
+    },
+    {
+      "id": 577,
+      "slug": "merch-binh-giu-nhiet-roar",
+      "sku": "RC-MERCH-TRM-500",
+      "barcode": "8935312805635",
+      "category": "gift_voucher",
+      "categoryVi": "Quà Tặng, E-Voucher & Phụ Kiện",
+      "subCategory": "Quà Tặng Merchandise",
+      "nameVi": "Bình Giữ Nhiệt ROAR Inox 304 Cao Cấp 500ml",
+      "nameEn": "ROAR 304 Stainless Insulated Vacuum Bottle 500ml",
+      "priceVnd": 349000,
+      "priceUsd": 14,
+      "inventory": 180,
+      "status": "active",
+      "originRegion": "",
+      "imageUrl": "https://www.roarcoffee.vn/merch_roar_thermos",
+      "variants": [
+        {
+          "sku": "RC-MERCH-TRM-500-STD",
+          "barcode": "8935312805635",
+          "label": "Bình Giữ Nhiệt 500ml (Xanh Rừng · Viền Vàng)",
+          "labelEn": "Bình Giữ Nhiệt 500ml (Xanh Rừng · Viền Vàng)",
+          "priceVnd": 349000,
+          "priceUsd": 14,
+          "stock": 180
+        },
+        {
+          "sku": "RC-MERCH-TRM-500-ENGRAVED",
+          "barcode": "8935312805642",
+          "label": "Bản Khắc Tên Cá Nhân + Hộp Quà Doanh Nghiệp",
+          "labelEn": "Bản Khắc Tên Cá Nhân + Hộp Quà Doanh Nghiệp",
+          "priceVnd": 389000,
+          "priceUsd": 15.6,
+          "stock": 180
+        }
+      ]
+    },
+    {
+      "id": 578,
+      "slug": "merch-non-luoi-trai-roar",
+      "sku": "RC-MERCH-CAP-01",
+      "barcode": "8935312805659",
+      "category": "gift_voucher",
+      "categoryVi": "Quà Tặng, E-Voucher & Phụ Kiện",
+      "subCategory": "Quà Tặng Merchandise",
+      "nameVi": "Nón Lưỡi Trai ROAR COFFEE® Cotton Thêu Nổi",
+      "nameEn": "ROAR COFFEE® Embroidered Cotton Twill Cap",
+      "priceVnd": 229000,
+      "priceUsd": 9.2,
+      "inventory": 180,
+      "status": "active",
+      "originRegion": "",
+      "imageUrl": "https://www.roarcoffee.vn/merch_roar_cap",
+      "variants": [
+        {
+          "sku": "RC-MERCH-CAP-01",
+          "barcode": "8935312805659",
+          "label": "Xanh Rừng Thêu Chỉ Vàng (Freesize)",
+          "labelEn": "Xanh Rừng Thêu Chỉ Vàng (Freesize)",
+          "priceVnd": 229000,
+          "priceUsd": 9.2,
+          "stock": 180
+        }
+      ]
+    },
+    {
+      "id": 579,
+      "slug": "merch-du-gap-tu-dong-roar",
+      "sku": "RC-MERCH-UMB-UV",
+      "barcode": "8935312805666",
+      "category": "gift_voucher",
+      "categoryVi": "Quà Tặng, E-Voucher & Phụ Kiện",
+      "subCategory": "Quà Tặng Merchandise",
+      "nameVi": "Dù Gập Tự Động 2 Chiều ROAR Chống Tia UV 50+",
+      "nameEn": "ROAR Auto-Open/Close UV50+ Folding Umbrella",
+      "priceVnd": 289000,
+      "priceUsd": 11.5,
+      "inventory": 180,
+      "status": "active",
+      "originRegion": "",
+      "imageUrl": "https://www.roarcoffee.vn/merch_roar_umbrella",
+      "variants": [
+        {
+          "sku": "RC-MERCH-UMB-UV",
+          "barcode": "8935312805666",
+          "label": "Xanh Rừng Cán Gỗ Óc Chó (Tự động 2 chiều)",
+          "labelEn": "Xanh Rừng Cán Gỗ Óc Chó (Tự động 2 chiều)",
+          "priceVnd": 289000,
+          "priceUsd": 11.5,
+          "stock": 180
+        }
+      ]
+    },
+    {
+      "id": 580,
+      "slug": "merch-tui-tote-canvas-roar",
+      "sku": "RC-MERCH-TOTE-SET",
+      "barcode": "8935312805673",
+      "category": "gift_voucher",
+      "categoryVi": "Quà Tặng, E-Voucher & Phụ Kiện",
+      "subCategory": "Quà Tặng Merchandise",
+      "nameVi": "Túi Tote Canvas ROAR & Bộ Sổ Tay Thưởng Vị",
+      "nameEn": "ROAR Heavyweight Canvas Tote & Tasting Notebook Set",
+      "priceVnd": 259000,
+      "priceUsd": 10.4,
+      "inventory": 180,
+      "status": "active",
+      "originRegion": "",
+      "imageUrl": "https://www.roarcoffee.vn/merch_roar_tote",
+      "variants": [
+        {
+          "sku": "RC-MERCH-TOTE-SET-SINGLE",
+          "barcode": "8935312805673",
+          "label": "Túi Tote Canvas 12oz (Bản lẻ)",
+          "labelEn": "Túi Tote Canvas 12oz (Bản lẻ)",
+          "priceVnd": 169000,
+          "priceUsd": 6.8,
+          "stock": 180
+        },
+        {
+          "sku": "RC-MERCH-TOTE-SET-COMBO",
+          "barcode": "8935312805680",
+          "label": "Combo Quà Tặng (Túi Tote + Sổ Tay + Bút Đồng)",
+          "labelEn": "Combo Quà Tặng (Túi Tote + Sổ Tay + Bút Đồng)",
+          "priceVnd": 259000,
+          "priceUsd": 10.4,
+          "stock": 180
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "slug": "green-ro-s14-nat",
+      "sku": "RO-S14-NAT",
+      "barcode": "8935312806014",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Robusta",
+      "nameVi": "Cà phê nhân xanh ROAR Robusta S14 — Chế biến khô (Natural)",
+      "nameEn": "Green Coffee Beans ROAR Robusta S14 — Natural Process",
+      "priceVnd": 115000,
+      "priceUsd": 4.6,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Đắk Lắk / Gia Lai / Đắk Nông",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/robusta-natural.jpg",
+      "variants": [
+        {
+          "sku": "RO-S14-NAT-SMP-1KG",
+          "barcode": "8935312806014",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 230000,
+          "priceUsd": 9.2,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S14-NAT-BAG-30KG",
+          "barcode": "8935312806021",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 115000,
+          "priceUsd": 4.6,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S14-NAT-BAG-60KG",
+          "barcode": "8935312806038",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 115000,
+          "priceUsd": 4.6,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S14-NAT-BAG-69KG",
+          "barcode": "8935312806045",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 115000,
+          "priceUsd": 4.6,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S14-NAT-BIGBAG-1000KG",
+          "barcode": "8935312806052",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 115000,
+          "priceUsd": 4.6,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "slug": "green-ro-s14-hon",
+      "sku": "RO-S14-HON",
+      "barcode": "8935312806069",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Robusta",
+      "nameVi": "Cà phê nhân xanh ROAR Robusta S14 — Chế biến Honey",
+      "nameEn": "Green Coffee Beans ROAR Robusta S14 — Honey Process",
+      "priceVnd": 123000,
+      "priceUsd": 4.92,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Đắk Lắk / Gia Lai / Đắk Nông",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/robusta-honey.jpg",
+      "variants": [
+        {
+          "sku": "RO-S14-HON-SMP-1KG",
+          "barcode": "8935312806069",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 246000,
+          "priceUsd": 9.84,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S14-HON-BAG-30KG",
+          "barcode": "8935312806076",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 123000,
+          "priceUsd": 4.92,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S14-HON-BAG-60KG",
+          "barcode": "8935312806083",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 123000,
+          "priceUsd": 4.92,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S14-HON-BAG-69KG",
+          "barcode": "8935312806090",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 123000,
+          "priceUsd": 4.92,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S14-HON-BIGBAG-1000KG",
+          "barcode": "8935312806106",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 123000,
+          "priceUsd": 4.92,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "slug": "green-ro-s14-cbu",
+      "sku": "RO-S14-CBU",
+      "barcode": "8935312806113",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Robusta",
+      "nameVi": "Cà phê nhân xanh ROAR Robusta S14 — Chế biến ướt (CBU)",
+      "nameEn": "Green Coffee Beans ROAR Robusta S14 — Washed Process (CBU)",
+      "priceVnd": 127000,
+      "priceUsd": 5.08,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Đắk Lắk / Gia Lai / Đắk Nông",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/robusta-cbu.jpg",
+      "variants": [
+        {
+          "sku": "RO-S14-CBU-SMP-1KG",
+          "barcode": "8935312806113",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 254000,
+          "priceUsd": 10.16,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S14-CBU-BAG-30KG",
+          "barcode": "8935312806120",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 127000,
+          "priceUsd": 5.08,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S14-CBU-BAG-60KG",
+          "barcode": "8935312806137",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 127000,
+          "priceUsd": 5.08,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S14-CBU-BAG-69KG",
+          "barcode": "8935312806144",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 127000,
+          "priceUsd": 5.08,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S14-CBU-BIGBAG-1000KG",
+          "barcode": "8935312806151",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 127000,
+          "priceUsd": 5.08,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "slug": "green-ro-s16-nat",
+      "sku": "RO-S16-NAT",
+      "barcode": "8935312806168",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Robusta",
+      "nameVi": "Cà phê nhân xanh ROAR Robusta S16 — Chế biến khô (Natural)",
+      "nameEn": "Green Coffee Beans ROAR Robusta S16 — Natural Process",
+      "priceVnd": 123000,
+      "priceUsd": 4.92,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Đắk Lắk / Gia Lai / Đắk Nông",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/robusta-natural.jpg",
+      "variants": [
+        {
+          "sku": "RO-S16-NAT-SMP-1KG",
+          "barcode": "8935312806168",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 246000,
+          "priceUsd": 9.84,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S16-NAT-BAG-30KG",
+          "barcode": "8935312806175",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 123000,
+          "priceUsd": 4.92,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S16-NAT-BAG-60KG",
+          "barcode": "8935312806182",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 123000,
+          "priceUsd": 4.92,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S16-NAT-BAG-69KG",
+          "barcode": "8935312806199",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 123000,
+          "priceUsd": 4.92,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S16-NAT-BIGBAG-1000KG",
+          "barcode": "8935312806205",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 123000,
+          "priceUsd": 4.92,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "slug": "green-ro-s16-hon",
+      "sku": "RO-S16-HON",
+      "barcode": "8935312806212",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Robusta",
+      "nameVi": "Cà phê nhân xanh ROAR Robusta S16 — Chế biến Honey",
+      "nameEn": "Green Coffee Beans ROAR Robusta S16 — Honey Process",
+      "priceVnd": 131000,
+      "priceUsd": 5.24,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Đắk Lắk / Gia Lai / Đắk Nông",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/robusta-honey.jpg",
+      "variants": [
+        {
+          "sku": "RO-S16-HON-SMP-1KG",
+          "barcode": "8935312806212",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 262000,
+          "priceUsd": 10.48,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S16-HON-BAG-30KG",
+          "barcode": "8935312806229",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 131000,
+          "priceUsd": 5.24,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S16-HON-BAG-60KG",
+          "barcode": "8935312806236",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 131000,
+          "priceUsd": 5.24,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S16-HON-BAG-69KG",
+          "barcode": "8935312806243",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 131000,
+          "priceUsd": 5.24,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S16-HON-BIGBAG-1000KG",
+          "barcode": "8935312806250",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 131000,
+          "priceUsd": 5.24,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "slug": "green-ro-s16-cbu",
+      "sku": "RO-S16-CBU",
+      "barcode": "8935312806267",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Robusta",
+      "nameVi": "Cà phê nhân xanh ROAR Robusta S16 — Chế biến ướt (CBU)",
+      "nameEn": "Green Coffee Beans ROAR Robusta S16 — Washed Process (CBU)",
+      "priceVnd": 135000,
+      "priceUsd": 5.4,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Đắk Lắk / Gia Lai / Đắk Nông",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/robusta-cbu.jpg",
+      "variants": [
+        {
+          "sku": "RO-S16-CBU-SMP-1KG",
+          "barcode": "8935312806267",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 270000,
+          "priceUsd": 10.8,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S16-CBU-BAG-30KG",
+          "barcode": "8935312806274",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 135000,
+          "priceUsd": 5.4,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S16-CBU-BAG-60KG",
+          "barcode": "8935312806281",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 135000,
+          "priceUsd": 5.4,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S16-CBU-BAG-69KG",
+          "barcode": "8935312806298",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 135000,
+          "priceUsd": 5.4,
+          "stock": 0
+        },
+        {
+          "sku": "RO-S16-CBU-BIGBAG-1000KG",
+          "barcode": "8935312806304",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 135000,
+          "priceUsd": 5.4,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "slug": "green-ro-s18-nat",
+      "sku": "RO-S18-NAT",
+      "barcode": "8935312806311",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Robusta",
+      "nameVi": "Cà phê nhân xanh ROAR Robusta S18 — Chế biến khô (Natural)",
+      "nameEn": "Green Coffee Beans ROAR Robusta S18 — Natural Process",
+      "priceVnd": 130000,
+      "priceUsd": 5.2,
+      "inventory": 2500,
+      "status": "active",
+      "originRegion": "Đắk Lắk / Gia Lai / Đắk Nông",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/robusta-natural.jpg",
+      "variants": [
+        {
+          "sku": "RO-S18-NAT-SMP-1KG",
+          "barcode": "8935312806311",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 260000,
+          "priceUsd": 10.4,
+          "stock": 2500
+        },
+        {
+          "sku": "RO-S18-NAT-BAG-30KG",
+          "barcode": "8935312806328",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 130000,
+          "priceUsd": 5.2,
+          "stock": 2500
+        },
+        {
+          "sku": "RO-S18-NAT-BAG-60KG",
+          "barcode": "8935312806335",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 130000,
+          "priceUsd": 5.2,
+          "stock": 2500
+        },
+        {
+          "sku": "RO-S18-NAT-BAG-69KG",
+          "barcode": "8935312806342",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 130000,
+          "priceUsd": 5.2,
+          "stock": 2500
+        },
+        {
+          "sku": "RO-S18-NAT-BIGBAG-1000KG",
+          "barcode": "8935312806359",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 130000,
+          "priceUsd": 5.2,
+          "stock": 2500
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "slug": "green-ro-s18-hon",
+      "sku": "RO-S18-HON",
+      "barcode": "8935312806366",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Robusta",
+      "nameVi": "Cà phê nhân xanh ROAR Robusta S18 — Chế biến Honey",
+      "nameEn": "Green Coffee Beans ROAR Robusta S18 — Honey Process",
+      "priceVnd": 138000,
+      "priceUsd": 5.52,
+      "inventory": 2500,
+      "status": "active",
+      "originRegion": "Đắk Lắk / Gia Lai / Đắk Nông",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/robusta-honey.jpg",
+      "variants": [
+        {
+          "sku": "RO-S18-HON-SMP-1KG",
+          "barcode": "8935312806366",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 276000,
+          "priceUsd": 11.04,
+          "stock": 2500
+        },
+        {
+          "sku": "RO-S18-HON-BAG-30KG",
+          "barcode": "8935312806373",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 138000,
+          "priceUsd": 5.52,
+          "stock": 2500
+        },
+        {
+          "sku": "RO-S18-HON-BAG-60KG",
+          "barcode": "8935312806380",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 138000,
+          "priceUsd": 5.52,
+          "stock": 2500
+        },
+        {
+          "sku": "RO-S18-HON-BAG-69KG",
+          "barcode": "8935312806397",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 138000,
+          "priceUsd": 5.52,
+          "stock": 2500
+        },
+        {
+          "sku": "RO-S18-HON-BIGBAG-1000KG",
+          "barcode": "8935312806403",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 138000,
+          "priceUsd": 5.52,
+          "stock": 2500
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "slug": "green-ro-s18-cbu",
+      "sku": "RO-S18-CBU",
+      "barcode": "8935312806410",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Robusta",
+      "nameVi": "Cà phê nhân xanh ROAR Robusta S18 — Chế biến ướt (CBU)",
+      "nameEn": "Green Coffee Beans ROAR Robusta S18 — Washed Process (CBU)",
+      "priceVnd": 142000,
+      "priceUsd": 5.68,
+      "inventory": 2500,
+      "status": "active",
+      "originRegion": "Đắk Lắk / Gia Lai / Đắk Nông",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/robusta-cbu.jpg",
+      "variants": [
+        {
+          "sku": "RO-S18-CBU-SMP-1KG",
+          "barcode": "8935312806410",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 284000,
+          "priceUsd": 11.36,
+          "stock": 2500
+        },
+        {
+          "sku": "RO-S18-CBU-BAG-30KG",
+          "barcode": "8935312806427",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 142000,
+          "priceUsd": 5.68,
+          "stock": 2500
+        },
+        {
+          "sku": "RO-S18-CBU-BAG-60KG",
+          "barcode": "8935312806434",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 142000,
+          "priceUsd": 5.68,
+          "stock": 2500
+        },
+        {
+          "sku": "RO-S18-CBU-BAG-69KG",
+          "barcode": "8935312806441",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 142000,
+          "priceUsd": 5.68,
+          "stock": 2500
+        },
+        {
+          "sku": "RO-S18-CBU-BIGBAG-1000KG",
+          "barcode": "8935312806458",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 142000,
+          "priceUsd": 5.68,
+          "stock": 2500
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "slug": "green-ar-s14-nat",
+      "sku": "AR-S14-NAT",
+      "barcode": "8935312806465",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Arabica",
+      "nameVi": "Cà phê nhân xanh ROAR Arabica S14 — Chế biến khô (Natural)",
+      "nameEn": "Green Coffee Beans ROAR Arabica S14 — Natural Process",
+      "priceVnd": 185000,
+      "priceUsd": 7.4,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Lâm Đồng (Cầu Đất / Đà Lạt) / Sơn La",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/arabica-natural.jpg",
+      "variants": [
+        {
+          "sku": "AR-S14-NAT-SMP-1KG",
+          "barcode": "8935312806465",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 370000,
+          "priceUsd": 14.8,
+          "stock": 0
+        },
+        {
+          "sku": "AR-S14-NAT-BAG-30KG",
+          "barcode": "8935312806472",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 185000,
+          "priceUsd": 7.4,
+          "stock": 0
+        },
+        {
+          "sku": "AR-S14-NAT-BAG-60KG",
+          "barcode": "8935312806489",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 185000,
+          "priceUsd": 7.4,
+          "stock": 0
+        },
+        {
+          "sku": "AR-S14-NAT-BAG-69KG",
+          "barcode": "8935312806496",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 185000,
+          "priceUsd": 7.4,
+          "stock": 0
+        },
+        {
+          "sku": "AR-S14-NAT-BIGBAG-1000KG",
+          "barcode": "8935312806502",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 185000,
+          "priceUsd": 7.4,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "slug": "green-ar-s14-hon",
+      "sku": "AR-S14-HON",
+      "barcode": "8935312806519",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Arabica",
+      "nameVi": "Cà phê nhân xanh ROAR Arabica S14 — Chế biến Honey",
+      "nameEn": "Green Coffee Beans ROAR Arabica S14 — Honey Process",
+      "priceVnd": 193000,
+      "priceUsd": 7.72,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Lâm Đồng (Cầu Đất / Đà Lạt) / Sơn La",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/arabica-honey.jpg",
+      "variants": [
+        {
+          "sku": "AR-S14-HON-SMP-1KG",
+          "barcode": "8935312806519",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 386000,
+          "priceUsd": 15.44,
+          "stock": 0
+        },
+        {
+          "sku": "AR-S14-HON-BAG-30KG",
+          "barcode": "8935312806526",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 193000,
+          "priceUsd": 7.72,
+          "stock": 0
+        },
+        {
+          "sku": "AR-S14-HON-BAG-60KG",
+          "barcode": "8935312806533",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 193000,
+          "priceUsd": 7.72,
+          "stock": 0
+        },
+        {
+          "sku": "AR-S14-HON-BAG-69KG",
+          "barcode": "8935312806540",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 193000,
+          "priceUsd": 7.72,
+          "stock": 0
+        },
+        {
+          "sku": "AR-S14-HON-BIGBAG-1000KG",
+          "barcode": "8935312806557",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 193000,
+          "priceUsd": 7.72,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "slug": "green-ar-s14-cbu",
+      "sku": "AR-S14-CBU",
+      "barcode": "8935312806564",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Arabica",
+      "nameVi": "Cà phê nhân xanh ROAR Arabica S14 — Chế biến ướt (CBU)",
+      "nameEn": "Green Coffee Beans ROAR Arabica S14 — Washed Process (CBU)",
+      "priceVnd": 197000,
+      "priceUsd": 7.88,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Lâm Đồng (Cầu Đất / Đà Lạt) / Sơn La",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/arabica-cbu.jpg",
+      "variants": [
+        {
+          "sku": "AR-S14-CBU-SMP-1KG",
+          "barcode": "8935312806564",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 394000,
+          "priceUsd": 15.76,
+          "stock": 0
+        },
+        {
+          "sku": "AR-S14-CBU-BAG-30KG",
+          "barcode": "8935312806571",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 197000,
+          "priceUsd": 7.88,
+          "stock": 0
+        },
+        {
+          "sku": "AR-S14-CBU-BAG-60KG",
+          "barcode": "8935312806588",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 197000,
+          "priceUsd": 7.88,
+          "stock": 0
+        },
+        {
+          "sku": "AR-S14-CBU-BAG-69KG",
+          "barcode": "8935312806595",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 197000,
+          "priceUsd": 7.88,
+          "stock": 0
+        },
+        {
+          "sku": "AR-S14-CBU-BIGBAG-1000KG",
+          "barcode": "8935312806601",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 197000,
+          "priceUsd": 7.88,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "slug": "green-ar-s16-nat",
+      "sku": "AR-S16-NAT",
+      "barcode": "8935312806618",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Arabica",
+      "nameVi": "Cà phê nhân xanh ROAR Arabica S16 — Chế biến khô (Natural)",
+      "nameEn": "Green Coffee Beans ROAR Arabica S16 — Natural Process",
+      "priceVnd": 193000,
+      "priceUsd": 7.72,
+      "inventory": 2500,
+      "status": "active",
+      "originRegion": "Lâm Đồng (Cầu Đất / Đà Lạt) / Sơn La",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/arabica-natural.jpg",
+      "variants": [
+        {
+          "sku": "AR-S16-NAT-SMP-1KG",
+          "barcode": "8935312806618",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 386000,
+          "priceUsd": 15.44,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S16-NAT-BAG-30KG",
+          "barcode": "8935312806625",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 193000,
+          "priceUsd": 7.72,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S16-NAT-BAG-60KG",
+          "barcode": "8935312806632",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 193000,
+          "priceUsd": 7.72,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S16-NAT-BAG-69KG",
+          "barcode": "8935312806649",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 193000,
+          "priceUsd": 7.72,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S16-NAT-BIGBAG-1000KG",
+          "barcode": "8935312806656",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 193000,
+          "priceUsd": 7.72,
+          "stock": 2500
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "slug": "green-ar-s16-hon",
+      "sku": "AR-S16-HON",
+      "barcode": "8935312806663",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Arabica",
+      "nameVi": "Cà phê nhân xanh ROAR Arabica S16 — Chế biến Honey",
+      "nameEn": "Green Coffee Beans ROAR Arabica S16 — Honey Process",
+      "priceVnd": 201000,
+      "priceUsd": 8.04,
+      "inventory": 2500,
+      "status": "active",
+      "originRegion": "Lâm Đồng (Cầu Đất / Đà Lạt) / Sơn La",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/arabica-honey.jpg",
+      "variants": [
+        {
+          "sku": "AR-S16-HON-SMP-1KG",
+          "barcode": "8935312806663",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 402000,
+          "priceUsd": 16.08,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S16-HON-BAG-30KG",
+          "barcode": "8935312806670",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 201000,
+          "priceUsd": 8.04,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S16-HON-BAG-60KG",
+          "barcode": "8935312806687",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 201000,
+          "priceUsd": 8.04,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S16-HON-BAG-69KG",
+          "barcode": "8935312806694",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 201000,
+          "priceUsd": 8.04,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S16-HON-BIGBAG-1000KG",
+          "barcode": "8935312806700",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 201000,
+          "priceUsd": 8.04,
+          "stock": 2500
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "slug": "green-ar-s16-cbu",
+      "sku": "AR-S16-CBU",
+      "barcode": "8935312806717",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Arabica",
+      "nameVi": "Cà phê nhân xanh ROAR Arabica S16 — Chế biến ướt (CBU)",
+      "nameEn": "Green Coffee Beans ROAR Arabica S16 — Washed Process (CBU)",
+      "priceVnd": 205000,
+      "priceUsd": 8.2,
+      "inventory": 2500,
+      "status": "active",
+      "originRegion": "Lâm Đồng (Cầu Đất / Đà Lạt) / Sơn La",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/arabica-cbu.jpg",
+      "variants": [
+        {
+          "sku": "AR-S16-CBU-SMP-1KG",
+          "barcode": "8935312806717",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 410000,
+          "priceUsd": 16.4,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S16-CBU-BAG-30KG",
+          "barcode": "8935312806724",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 205000,
+          "priceUsd": 8.2,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S16-CBU-BAG-60KG",
+          "barcode": "8935312806731",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 205000,
+          "priceUsd": 8.2,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S16-CBU-BAG-69KG",
+          "barcode": "8935312806748",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 205000,
+          "priceUsd": 8.2,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S16-CBU-BIGBAG-1000KG",
+          "barcode": "8935312806755",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 205000,
+          "priceUsd": 8.2,
+          "stock": 2500
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "slug": "green-ar-s18-nat",
+      "sku": "AR-S18-NAT",
+      "barcode": "8935312806762",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Arabica",
+      "nameVi": "Cà phê nhân xanh ROAR Arabica S18 — Chế biến khô (Natural)",
+      "nameEn": "Green Coffee Beans ROAR Arabica S18 — Natural Process",
+      "priceVnd": 200000,
+      "priceUsd": 8,
+      "inventory": 2500,
+      "status": "active",
+      "originRegion": "Lâm Đồng (Cầu Đất / Đà Lạt) / Sơn La",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/arabica-natural.jpg",
+      "variants": [
+        {
+          "sku": "AR-S18-NAT-SMP-1KG",
+          "barcode": "8935312806762",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 400000,
+          "priceUsd": 16,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S18-NAT-BAG-30KG",
+          "barcode": "8935312806779",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 200000,
+          "priceUsd": 8,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S18-NAT-BAG-60KG",
+          "barcode": "8935312806786",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 200000,
+          "priceUsd": 8,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S18-NAT-BAG-69KG",
+          "barcode": "8935312806793",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 200000,
+          "priceUsd": 8,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S18-NAT-BIGBAG-1000KG",
+          "barcode": "8935312806809",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 200000,
+          "priceUsd": 8,
+          "stock": 2500
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "slug": "green-ar-s18-hon",
+      "sku": "AR-S18-HON",
+      "barcode": "8935312806816",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Arabica",
+      "nameVi": "Cà phê nhân xanh ROAR Arabica S18 — Chế biến Honey",
+      "nameEn": "Green Coffee Beans ROAR Arabica S18 — Honey Process",
+      "priceVnd": 208000,
+      "priceUsd": 8.32,
+      "inventory": 2500,
+      "status": "active",
+      "originRegion": "Lâm Đồng (Cầu Đất / Đà Lạt) / Sơn La",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/arabica-honey.jpg",
+      "variants": [
+        {
+          "sku": "AR-S18-HON-SMP-1KG",
+          "barcode": "8935312806816",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 416000,
+          "priceUsd": 16.64,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S18-HON-BAG-30KG",
+          "barcode": "8935312806823",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 208000,
+          "priceUsd": 8.32,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S18-HON-BAG-60KG",
+          "barcode": "8935312806830",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 208000,
+          "priceUsd": 8.32,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S18-HON-BAG-69KG",
+          "barcode": "8935312806847",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 208000,
+          "priceUsd": 8.32,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S18-HON-BIGBAG-1000KG",
+          "barcode": "8935312806854",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 208000,
+          "priceUsd": 8.32,
+          "stock": 2500
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "slug": "green-ar-s18-cbu",
+      "sku": "AR-S18-CBU",
+      "barcode": "8935312806861",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Arabica",
+      "nameVi": "Cà phê nhân xanh ROAR Arabica S18 — Chế biến ướt (CBU)",
+      "nameEn": "Green Coffee Beans ROAR Arabica S18 — Washed Process (CBU)",
+      "priceVnd": 212000,
+      "priceUsd": 8.48,
+      "inventory": 2500,
+      "status": "active",
+      "originRegion": "Lâm Đồng (Cầu Đất / Đà Lạt) / Sơn La",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/arabica-cbu.jpg",
+      "variants": [
+        {
+          "sku": "AR-S18-CBU-SMP-1KG",
+          "barcode": "8935312806861",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 424000,
+          "priceUsd": 16.96,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S18-CBU-BAG-30KG",
+          "barcode": "8935312806878",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 212000,
+          "priceUsd": 8.48,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S18-CBU-BAG-60KG",
+          "barcode": "8935312806885",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 212000,
+          "priceUsd": 8.48,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S18-CBU-BAG-69KG",
+          "barcode": "8935312806892",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 212000,
+          "priceUsd": 8.48,
+          "stock": 2500
+        },
+        {
+          "sku": "AR-S18-CBU-BIGBAG-1000KG",
+          "barcode": "8935312806908",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 212000,
+          "priceUsd": 8.48,
+          "stock": 2500
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "slug": "green-cu-s14-nat",
+      "sku": "CU-S14-NAT",
+      "barcode": "8935312806915",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Culi / Peaberry",
+      "nameVi": "Cà phê nhân xanh ROAR Culi / Peaberry S14 — Chế biến khô (Natural)",
+      "nameEn": "Green Coffee Beans ROAR Culi / Peaberry S14 — Natural Process",
+      "priceVnd": 145000,
+      "priceUsd": 5.8,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Tây Nguyên (Chọn lọc hạt tròn)",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/culi-natural.jpg",
+      "variants": [
+        {
+          "sku": "CU-S14-NAT-SMP-1KG",
+          "barcode": "8935312806915",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 290000,
+          "priceUsd": 11.6,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S14-NAT-BAG-30KG",
+          "barcode": "8935312806922",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 145000,
+          "priceUsd": 5.8,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S14-NAT-BAG-60KG",
+          "barcode": "8935312806939",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 145000,
+          "priceUsd": 5.8,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S14-NAT-BAG-69KG",
+          "barcode": "8935312806946",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 145000,
+          "priceUsd": 5.8,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S14-NAT-BIGBAG-1000KG",
+          "barcode": "8935312806953",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 145000,
+          "priceUsd": 5.8,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "slug": "green-cu-s14-hon",
+      "sku": "CU-S14-HON",
+      "barcode": "8935312806960",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Culi / Peaberry",
+      "nameVi": "Cà phê nhân xanh ROAR Culi / Peaberry S14 — Chế biến Honey",
+      "nameEn": "Green Coffee Beans ROAR Culi / Peaberry S14 — Honey Process",
+      "priceVnd": 153000,
+      "priceUsd": 6.12,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Tây Nguyên (Chọn lọc hạt tròn)",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/culi-honey.jpg",
+      "variants": [
+        {
+          "sku": "CU-S14-HON-SMP-1KG",
+          "barcode": "8935312806960",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 306000,
+          "priceUsd": 12.24,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S14-HON-BAG-30KG",
+          "barcode": "8935312806977",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 153000,
+          "priceUsd": 6.12,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S14-HON-BAG-60KG",
+          "barcode": "8935312806984",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 153000,
+          "priceUsd": 6.12,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S14-HON-BAG-69KG",
+          "barcode": "8935312806991",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 153000,
+          "priceUsd": 6.12,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S14-HON-BIGBAG-1000KG",
+          "barcode": "8935312807004",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 153000,
+          "priceUsd": 6.12,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "slug": "green-cu-s14-cbu",
+      "sku": "CU-S14-CBU",
+      "barcode": "8935312807011",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Culi / Peaberry",
+      "nameVi": "Cà phê nhân xanh ROAR Culi / Peaberry S14 — Chế biến ướt (CBU)",
+      "nameEn": "Green Coffee Beans ROAR Culi / Peaberry S14 — Washed Process (CBU)",
+      "priceVnd": 157000,
+      "priceUsd": 6.28,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Tây Nguyên (Chọn lọc hạt tròn)",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/culi-cbu.jpg",
+      "variants": [
+        {
+          "sku": "CU-S14-CBU-SMP-1KG",
+          "barcode": "8935312807011",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 314000,
+          "priceUsd": 12.56,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S14-CBU-BAG-30KG",
+          "barcode": "8935312807028",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 157000,
+          "priceUsd": 6.28,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S14-CBU-BAG-60KG",
+          "barcode": "8935312807035",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 157000,
+          "priceUsd": 6.28,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S14-CBU-BAG-69KG",
+          "barcode": "8935312807042",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 157000,
+          "priceUsd": 6.28,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S14-CBU-BIGBAG-1000KG",
+          "barcode": "8935312807059",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 157000,
+          "priceUsd": 6.28,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "slug": "green-cu-s16-nat",
+      "sku": "CU-S16-NAT",
+      "barcode": "8935312807066",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Culi / Peaberry",
+      "nameVi": "Cà phê nhân xanh ROAR Culi / Peaberry S16 — Chế biến khô (Natural)",
+      "nameEn": "Green Coffee Beans ROAR Culi / Peaberry S16 — Natural Process",
+      "priceVnd": 153000,
+      "priceUsd": 6.12,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Tây Nguyên (Chọn lọc hạt tròn)",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/culi-natural.jpg",
+      "variants": [
+        {
+          "sku": "CU-S16-NAT-SMP-1KG",
+          "barcode": "8935312807066",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 306000,
+          "priceUsd": 12.24,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S16-NAT-BAG-30KG",
+          "barcode": "8935312807073",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 153000,
+          "priceUsd": 6.12,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S16-NAT-BAG-60KG",
+          "barcode": "8935312807080",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 153000,
+          "priceUsd": 6.12,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S16-NAT-BAG-69KG",
+          "barcode": "8935312807097",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 153000,
+          "priceUsd": 6.12,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S16-NAT-BIGBAG-1000KG",
+          "barcode": "8935312807103",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 153000,
+          "priceUsd": 6.12,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "slug": "green-cu-s16-hon",
+      "sku": "CU-S16-HON",
+      "barcode": "8935312807110",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Culi / Peaberry",
+      "nameVi": "Cà phê nhân xanh ROAR Culi / Peaberry S16 — Chế biến Honey",
+      "nameEn": "Green Coffee Beans ROAR Culi / Peaberry S16 — Honey Process",
+      "priceVnd": 161000,
+      "priceUsd": 6.44,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Tây Nguyên (Chọn lọc hạt tròn)",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/culi-honey.jpg",
+      "variants": [
+        {
+          "sku": "CU-S16-HON-SMP-1KG",
+          "barcode": "8935312807110",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 322000,
+          "priceUsd": 12.88,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S16-HON-BAG-30KG",
+          "barcode": "8935312807127",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 161000,
+          "priceUsd": 6.44,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S16-HON-BAG-60KG",
+          "barcode": "8935312807134",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 161000,
+          "priceUsd": 6.44,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S16-HON-BAG-69KG",
+          "barcode": "8935312807141",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 161000,
+          "priceUsd": 6.44,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S16-HON-BIGBAG-1000KG",
+          "barcode": "8935312807158",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 161000,
+          "priceUsd": 6.44,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "slug": "green-cu-s16-cbu",
+      "sku": "CU-S16-CBU",
+      "barcode": "8935312807165",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Culi / Peaberry",
+      "nameVi": "Cà phê nhân xanh ROAR Culi / Peaberry S16 — Chế biến ướt (CBU)",
+      "nameEn": "Green Coffee Beans ROAR Culi / Peaberry S16 — Washed Process (CBU)",
+      "priceVnd": 165000,
+      "priceUsd": 6.6,
+      "inventory": 0,
+      "status": "configurable_on_request",
+      "originRegion": "Tây Nguyên (Chọn lọc hạt tròn)",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/culi-cbu.jpg",
+      "variants": [
+        {
+          "sku": "CU-S16-CBU-SMP-1KG",
+          "barcode": "8935312807165",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 330000,
+          "priceUsd": 13.2,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S16-CBU-BAG-30KG",
+          "barcode": "8935312807172",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 165000,
+          "priceUsd": 6.6,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S16-CBU-BAG-60KG",
+          "barcode": "8935312807189",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 165000,
+          "priceUsd": 6.6,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S16-CBU-BAG-69KG",
+          "barcode": "8935312807196",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 165000,
+          "priceUsd": 6.6,
+          "stock": 0
+        },
+        {
+          "sku": "CU-S16-CBU-BIGBAG-1000KG",
+          "barcode": "8935312807202",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 165000,
+          "priceUsd": 6.6,
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "slug": "green-cu-s18-nat",
+      "sku": "CU-S18-NAT",
+      "barcode": "8935312807219",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Culi / Peaberry",
+      "nameVi": "Cà phê nhân xanh ROAR Culi / Peaberry S18 — Chế biến khô (Natural)",
+      "nameEn": "Green Coffee Beans ROAR Culi / Peaberry S18 — Natural Process",
+      "priceVnd": 160000,
+      "priceUsd": 6.4,
+      "inventory": 2500,
+      "status": "active",
+      "originRegion": "Tây Nguyên (Chọn lọc hạt tròn)",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/culi-natural.jpg",
+      "variants": [
+        {
+          "sku": "CU-S18-NAT-SMP-1KG",
+          "barcode": "8935312807219",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 320000,
+          "priceUsd": 12.8,
+          "stock": 2500
+        },
+        {
+          "sku": "CU-S18-NAT-BAG-30KG",
+          "barcode": "8935312807226",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 160000,
+          "priceUsd": 6.4,
+          "stock": 2500
+        },
+        {
+          "sku": "CU-S18-NAT-BAG-60KG",
+          "barcode": "8935312807233",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 160000,
+          "priceUsd": 6.4,
+          "stock": 2500
+        },
+        {
+          "sku": "CU-S18-NAT-BAG-69KG",
+          "barcode": "8935312807240",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 160000,
+          "priceUsd": 6.4,
+          "stock": 2500
+        },
+        {
+          "sku": "CU-S18-NAT-BIGBAG-1000KG",
+          "barcode": "8935312807257",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 160000,
+          "priceUsd": 6.4,
+          "stock": 2500
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "slug": "green-cu-s18-hon",
+      "sku": "CU-S18-HON",
+      "barcode": "8935312807264",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Culi / Peaberry",
+      "nameVi": "Cà phê nhân xanh ROAR Culi / Peaberry S18 — Chế biến Honey",
+      "nameEn": "Green Coffee Beans ROAR Culi / Peaberry S18 — Honey Process",
+      "priceVnd": 168000,
+      "priceUsd": 6.72,
+      "inventory": 2500,
+      "status": "active",
+      "originRegion": "Tây Nguyên (Chọn lọc hạt tròn)",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/culi-honey.jpg",
+      "variants": [
+        {
+          "sku": "CU-S18-HON-SMP-1KG",
+          "barcode": "8935312807264",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 336000,
+          "priceUsd": 13.44,
+          "stock": 2500
+        },
+        {
+          "sku": "CU-S18-HON-BAG-30KG",
+          "barcode": "8935312807271",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 168000,
+          "priceUsd": 6.72,
+          "stock": 2500
+        },
+        {
+          "sku": "CU-S18-HON-BAG-60KG",
+          "barcode": "8935312807288",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 168000,
+          "priceUsd": 6.72,
+          "stock": 2500
+        },
+        {
+          "sku": "CU-S18-HON-BAG-69KG",
+          "barcode": "8935312807295",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 168000,
+          "priceUsd": 6.72,
+          "stock": 2500
+        },
+        {
+          "sku": "CU-S18-HON-BIGBAG-1000KG",
+          "barcode": "8935312807301",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 168000,
+          "priceUsd": 6.72,
+          "stock": 2500
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "slug": "green-cu-s18-cbu",
+      "sku": "CU-S18-CBU",
+      "barcode": "8935312807318",
+      "category": "green_bean",
+      "categoryVi": "Cà Phê Nhân Xanh B2B",
+      "subCategory": "Culi / Peaberry",
+      "nameVi": "Cà phê nhân xanh ROAR Culi / Peaberry S18 — Chế biến ướt (CBU)",
+      "nameEn": "Green Coffee Beans ROAR Culi / Peaberry S18 — Washed Process (CBU)",
+      "priceVnd": 172000,
+      "priceUsd": 6.88,
+      "inventory": 2500,
+      "status": "active",
+      "originRegion": "Tây Nguyên (Chọn lọc hạt tròn)",
+      "imageUrl": "https://www.roarcoffee.vn/assets/green-beans/culi-cbu.jpg",
+      "variants": [
+        {
+          "sku": "CU-S18-CBU-SMP-1KG",
+          "barcode": "8935312807318",
+          "label": "Sample 1kg (Đánh giá mẫu)",
+          "labelEn": "Sample 1kg (Đánh giá mẫu)",
+          "priceVnd": 344000,
+          "priceUsd": 13.76,
+          "stock": 2500
+        },
+        {
+          "sku": "CU-S18-CBU-BAG-30KG",
+          "barcode": "8935312807325",
+          "label": "30kg Bag (Báo giá theo kg)",
+          "labelEn": "30kg Bag (Báo giá theo kg)",
+          "priceVnd": 172000,
+          "priceUsd": 6.88,
+          "stock": 2500
+        },
+        {
+          "sku": "CU-S18-CBU-BAG-60KG",
+          "barcode": "8935312807332",
+          "label": "60kg Jute / PP Bag",
+          "labelEn": "60kg Jute / PP Bag",
+          "priceVnd": 172000,
+          "priceUsd": 6.88,
+          "stock": 2500
+        },
+        {
+          "sku": "CU-S18-CBU-BAG-69KG",
+          "barcode": "8935312807349",
+          "label": "69kg Export Bag",
+          "labelEn": "69kg Export Bag",
+          "priceVnd": 172000,
+          "priceUsd": 6.88,
+          "stock": 2500
+        },
+        {
+          "sku": "CU-S18-CBU-BIGBAG-1000KG",
+          "barcode": "8935312807356",
+          "label": "1,000kg Big Bag (Container / Contract)",
+          "labelEn": "1,000kg Big Bag (Container / Contract)",
+          "priceVnd": 172000,
+          "priceUsd": 6.88,
+          "stock": 2500
+        }
+      ]
+    }
+  ]
+}

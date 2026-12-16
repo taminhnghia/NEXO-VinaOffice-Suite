@@ -1,0 +1,6 @@
+{
+  "name": "NEXO — Nền tảng Quản lý Bán hàng & ERP Toàn diện",
+  "description": "Nền tảng quản lý bán hàng POS, kho vận WMS 3PL, CRM, DMS, kế toán sổ kép, ký điện tử SHA-256 và AI điều hành chuỗi toàn diện cho doanh nghiệp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /
+Allow: /gioi-thieu
+Allow: /huong-dan
+Allow: /dieu-khoan
+Allow: /bao-mat
+Allow: /sla
+
+# Disallow private APIs, authenticated workspace, and tokenized portals
+Disallow: /api/
+Disallow: /*?app=1
+Disallow: /*?login=1
+Disallow: /*?investor=
+Disallow: /*?econtract=
+Disallow: /*?quote=
+Disallow: /*?portal=
+Disallow: /*?repair=
+Disallow: /*?checkin=
+Disallow: /*?display=
+Disallow: /*?meet=
+
+Sitemap: https://nexoerp.asia/sitemap.xml

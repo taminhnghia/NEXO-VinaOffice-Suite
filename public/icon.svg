@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="nexoBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D192B"/>
+      <stop offset="100%" stop-color="#09111F"/>
+    </linearGradient>
+    <linearGradient id="nexoBridge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#nexoBg)"/>
+  <!-- Left vertical pillar -->
+  <rect x="132" y="124" width="54" height="264" rx="8" fill="#FFFFFF"/>
+  <!-- Right vertical pillar -->
+  <rect x="326" y="176" width="54" height="212" rx="8" fill="#FFFFFF"/>
+  <!-- Diagonal Nexus bridge -->
+  <path d="M136 124 L190 124 L376 388 L322 388 Z" fill="url(#nexoBridge)"/>
+  <!-- Emerald precision cap on top-right pillar -->
+  <path d="M326 132 Q326 124 334 124 L372 124 Q380 124 380 132 L380 166 L326 166 Z" fill="#05A66B"/>
+  <path d="M358 124 L372 124 Q380 124 380 132 L380 166 L358 166 Z" fill="#047857"/>
+</svg>

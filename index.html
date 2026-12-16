@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      (function () {
+        function isExternalExtensionError(msg, stack, filename) {
+          var text = String(msg || '') + '\n' + String(stack || '') + '\n' + String(filename || '');
+          return (
+            text.indexOf('chrome-extension://') !== -1 ||
+            text.indexOf('moz-extension://') !== -1 ||
+            text.indexOf('safari-extension://') !== -1 ||
+            text.indexOf('Failed to connect to MetaMask') !== -1
+          );
+        }
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (
+              isExternalExtensionError(
+                event.message,
+                event.error && event.error.stack,
+                event.filename
+              )
+            ) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+        window.addEventListener(
+          'unhandledrejection',
+          function (event) {
+            var reason = event.reason;
+            var msg = typeof reason === 'string' ? reason : reason && reason.message;
+            var stack = reason && reason.stack;
+            if (isExternalExtensionError(msg, stack, '')) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <title>NEXO — Nền tảng Quản lý Bán hàng &amp; ERP Toàn diện</title>
+    <meta
+      name="description"
+      content="NEXO ERP — Quản lý bán hàng POS, kho vận WMS, CRM, DMS, kế toán và vận hành chuỗi trên một nền tảng duy nhất. Dùng thử miễn phí ngay hôm nay."
+    />
+    <meta
+      name="keywords"
+      content="NEXO, NEXO ERP, phần mềm quản lý bán hàng, phần mềm ERP, quản lý kho WMS, CRM, DMS, POS đa chi nhánh, kế toán doanh nghiệp, ký điện tử, nexoerp.asia"
+    />
+    <meta name="author" content="NEXO Enterprise Operating System" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <link rel="canonical" href="https://nexoerp.asia/" />
+    <link rel="alternate" hreflang="vi" href="https://nexoerp.asia/" />
+    <link rel="alternate" hreflang="en" href="https://nexoerp.asia/?lang=en" />
+    <link rel="alternate" hreflang="x-default" href="https://nexoerp.asia/" />
+    <meta property="og:site_name" content="NEXO" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://nexoerp.asia/" />
+    <meta property="og:title" content="NEXO — Nền tảng Quản lý Bán hàng &amp; ERP Toàn diện" />
+    <meta
+      property="og:description"
+      content="Quản lý bán hàng POS, kho vận WMS 3PL, CRM, DMS, công nợ, sổ quỹ, kế toán và AI điều hành chuỗi trên một nền tảng NEXO duy nhất."
+    />
+    <meta property="og:image" content="https://nexoerp.asia/nexo-og-share.jpg?v=20261213" />
+    <meta property="og:image:secure_url" content="https://nexoerp.asia/nexo-og-share.jpg?v=20261213" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="NEXO — Nền tảng Quản lý Bán hàng &amp; ERP Toàn diện (nexoerp.asia)" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="NEXO — Nền tảng Quản lý Bán hàng &amp; ERP Toàn diện" />
+    <meta
+      name="twitter:description"
+      content="Quản lý bán hàng đa kênh, kho vận WMS, CRM, DMS, kế toán và vận hành chuỗi đồng bộ trên mọi thiết bị với NEXO."
+    />
+    <meta name="twitter:image" content="https://nexoerp.asia/nexo-og-share.jpg?v=20261213" />
+    <meta name="twitter:image:alt" content="NEXO — Nền tảng Quản lý Bán hàng &amp; ERP Toàn diện (nexoerp.asia)" />
+    <meta name="theme-color" content="#060B14" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="NEXO" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="/nexo-logo.png" />
+    <link rel="shortcut icon" type="image/png" href="/nexo-logo.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://nexoerp.asia/#organization",
+            "name": "NEXO",
+            "url": "https://nexoerp.asia/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://nexoerp.asia/nexo-logo.png"
+            },
+            "contactPoint": {
+              "@type": "ContactPoint",
+              "contactType": "sales",
+              "email": "sales@nexoerp.asia",
+              "availableLanguage": ["Vietnamese", "English"]
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://nexoerp.asia/#website",
+            "url": "https://nexoerp.asia/",
+            "name": "NEXO",
+            "publisher": { "@id": "https://nexoerp.asia/#organization" },
+            "inLanguage": ["vi", "en"],
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://nexoerp.asia/huong-dan?q={search_term_string}",
+              "query-input": "required name=search_term_string"
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://nexoerp.asia/#webapp",
+            "name": "NEXO ERP",
+            "url": "https://nexoerp.asia/",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "All",
+            "browserRequirements": "Requires JavaScript",
+            "inLanguage": ["vi", "en"],
+            "description": "Nền tảng quản lý bán hàng POS, kho vận WMS 3PL, CRM, DMS, kế toán sổ kép, ký điện tử SHA-256 và AI điều hành chuỗi toàn diện cho doanh nghiệp.",
+            "image": "https://nexoerp.asia/nexo-og-share.jpg?v=20261213",
+            "publisher": { "@id": "https://nexoerp.asia/#organization" },
+            "offers": {
+              "@type": "AggregateOffer",
+              "priceCurrency": "VND",
+              "lowPrice": "0",
+              "highPrice": "4900000",
+              "offerCount": "3"
+            },
+            "featureList": [
+              "Bán hàng POS đa chi nhánh & ngoại tuyến",
+              "Kho vận WMS 3PL, quản lý Lô & HSD FEFO",
+              "CRM đa kênh, Zalo & tự động hóa chăm sóc khách hàng",
+              "DMS tuyến bán hàng & nhượng quyền tự động",
+              "Kế toán bút toán kép TT200/TT133, công nợ & sổ quỹ",
+              "Ký điện tử xác thực toàn vẹn SHA-256",
+              "Trợ lý AI điều hành, dự báo dòng tiền & tối ưu đội xe VRP"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://nexoerp.asia/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "NEXO ERP phù hợp với mô hình doanh nghiệp nào?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "NEXO ERP được thiết kế cho chuỗi bán lẻ, F&B, phân phối FMCG/DMS, kho vận 3PL, sản xuất và doanh nghiệp dịch vụ cần hợp nhất POS, kho WMS, CRM, kế toán và phê duyệt nội bộ trên một nền tảng duy nhất."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "NEXO có hỗ trợ quản lý đa chi nhánh, kho theo Lô/HSD và nhượng quyền không?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Có. NEXO hỗ trợ phân quyền theo chi nhánh, xuất kho tự động theo FEFO (hạn sử dụng), kiểm kê mã vạch, đối soát công nợ và tự động tách phí nhượng quyền kèm VietQR."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Chứng từ ký điện tử và dữ liệu tài chính trên NEXO được bảo vệ như thế nào?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Mỗi văn bản ký điện tử trên NEXO được cấp mã băm toàn vẹn SHA-256, hỗ trợ phê duyệt đa cấp, khóa sổ kỳ kế toán và nhật ký kiểm toán minh bạch."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Doanh nghiệp có thể dùng thử NEXO miễn phí không?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Có. Bạn có thể đăng ký dùng thử ngay tại nexoerp.asia để trải nghiệm đầy đủ phân hệ bán hàng, kho vận, CRM và ERP trên máy tính lẫn điện thoại."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+    <div id="root"></div>
+    <noscript>
+      <main style="max-width:760px;margin:40px auto;padding:24px;font-family:sans-serif;line-height:1.6;">
+        <h1>NEXO — Nền tảng Quản lý Bán hàng &amp; ERP Toàn diện</h1>
+        <p>
+          NEXO hợp nhất POS đa chi nhánh, kho vận WMS 3PL theo Lô/HSD, CRM &amp; DMS, kế toán sổ kép,
+          ký điện tử SHA-256 và AI điều hành chuỗi trên một nền tảng duy nhất tại nexoerp.asia.
+        </p>
+        <nav>
+          <a href="/gioi-thieu">Giới thiệu NEXO</a> ·
+          <a href="/huong-dan">Hướng dẫn sử dụng (Wiki)</a> ·
+          <a href="/dieu-khoan">Điều khoản dịch vụ</a> ·
+          <a href="/bao-mat">Chính sách bảo mật</a> ·
+          <a href="/sla">Cam kết SLA</a>
+        </nav>
+      </main>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
