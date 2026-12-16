@@ -3,6 +3,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   query,
   serverTimestamp,
@@ -1131,4 +1132,39 @@ export async function seedSampleWorkspace(uid: string) {
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, 'seedSampleWorkspace');
   }
+}
+
+/**
+ * Deletes all CRM operational records (leads, campaigns, orders, tasks, notifications)
+ * owned by `uid` in Production Firestore. Strictly refuses to run in Demo mode.
+ */
+export async function clearOwnerFirestoreCrmData(uid: string): Promise<number> {
+  if (!uid || isDemoMode() || isMemberOnlyMode()) return 0;
+
+  const collections = ['leads', 'campaigns', 'orders', 'tasks', 'notifications'] as const;
+  let totalDeleted = 0;
+
+  for (const colName of collections) {
+    try {
+      const q = query(collection(db, colName), where('ownerId', '==', uid));
+      const snap = await getDocs(q);
+      if (snap.empty) continue;
+
+      const docs = snap.docs;
+      for (let i = 0; i < docs.length; i += 400) {
+        const chunk = docs.slice(i, i + 400);
+        const batch = writeBatch(db);
+        for (const d of chunk) {
+          batch.delete(d.ref);
+        }
+        await batch.commit();
+        totalDeleted += chunk.length;
+      }
+    } catch (err) {
+      // Non-fatal: continue remaining collections even if e.g. non-admin cannot delete orders
+      console.warn(`Firestore Production Zero cleanup skipped for ${colName}:`, err);
+    }
+  }
+
+  return totalDeleted;
 }

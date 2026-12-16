@@ -65,6 +65,7 @@ import type {
   UserRole,
 } from './types';
 import {
+  clearOwnerFirestoreCrmData,
   createLead,
   createOrder,
   ensureUserDocuments,
@@ -1004,6 +1005,37 @@ function KovaCRMWorkspace() {
       await signOut(auth).catch(() => {});
     }
   };
+
+  // One-time automatic Production Zero v2 sweep: wipe legacy pre-cutover demo CRM records in Firestore ONCE
+  useEffect(() => {
+    if (!authReady || !twoFactorVerified || !user || !user.emailVerified) return;
+    if (isDemoMode() || isMemberOnlyMode()) return;
+
+    const zeroFlagKey = `nexo_prod_zero_firestore_v2_${user.uid}`;
+    let alreadyZeroed = false;
+    try {
+      alreadyZeroed = Boolean(window.localStorage.getItem(zeroFlagKey));
+    } catch {
+      alreadyZeroed = false;
+    }
+    if (alreadyZeroed) return;
+
+    let cancelled = false;
+    void clearOwnerFirestoreCrmData(user.uid)
+      .then(() => {
+        if (cancelled) return;
+        try {
+          window.localStorage.setItem(zeroFlagKey, new Date().toISOString());
+        } catch {
+          // ignore storage restrictions
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, twoFactorVerified, user]);
 
   // Real-time CRM subscriptions (Firestore for Google Auth OR Server Workspace Store for Member Auth)
   useEffect(() => {

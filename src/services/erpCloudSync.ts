@@ -1,4 +1,5 @@
 import {
+  deleteDoc,
   doc,
   getDoc,
   serverTimestamp,
@@ -7,6 +8,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, OperationType } from '../firebase';
 import type { ErpSuiteState } from '../types/erpTypes';
+import { isDemoMode } from '../utils/workspaceMode';
 
 const ERP_SHARDS_COLLECTION = 'erp_shards';
 
@@ -214,11 +216,14 @@ function restoreFromFirestore(value: unknown, depth = 0): unknown {
 }
 
 function getShardDocId(uid: string, shard: ShardName): string {
-  const safeOwner = sanitizeId(uid).slice(0, 36);
-  return `${shard}_${safeOwner}`;
+  // Production Zero v2 namespace (max 51 chars, ^[a-zA-Z0-9_-]+$) — bypasses pre-zero legacy demo shards
+  const safeOwner = sanitizeId(uid).slice(0, 32);
+  return `pz2_${shard}_${safeOwner}`;
 }
 
 export async function fetchErpCloudSnapshot(): Promise<Partial<ErpSuiteState> | null> {
+  // Never hydrate Firestore Production shards into Demo sandbox
+  if (isDemoMode()) return null;
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return null;
 
@@ -250,6 +255,8 @@ export async function saveErpCloudSnapshot(
   state: ErpSuiteState,
   actorName: string
 ): Promise<boolean> {
+  // Never persist Demo sandbox data into Production Firestore
+  if (isDemoMode()) return false;
   const user = auth.currentUser;
   if (!user || !user.emailVerified) return false;
 
@@ -305,4 +312,22 @@ export async function saveErpCloudSnapshot(
   }
 
   return savedCount > 0;
+}
+
+export async function clearProductionErpCloudShards(): Promise<number> {
+  if (isDemoMode()) return 0;
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified) return 0;
+
+  let deletedCount = 0;
+  for (const shard of Object.keys(SHARD_KEYS) as ShardName[]) {
+    const shardId = getShardDocId(user.uid, shard);
+    try {
+      await deleteDoc(doc(db, ERP_SHARDS_COLLECTION, shardId));
+      deletedCount += 1;
+    } catch {
+      // Non-fatal if shard does not exist or offline
+    }
+  }
+  return deletedCount;
 }

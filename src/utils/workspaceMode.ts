@@ -25,10 +25,18 @@ function detectInitialMode(): WorkspaceMode {
       queryMode === 'demo'
     ) {
       window.sessionStorage.setItem(SESSION_MODE_KEY, 'demo');
+      if (pathname !== '/demo' && !pathname.startsWith('/demo/')) {
+        params.delete('mode');
+        const nextSearch = params.toString();
+        window.history.replaceState({}, '', `/demo${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`);
+      }
       return 'demo';
     }
 
     if (window.sessionStorage.getItem(SESSION_MODE_KEY) === 'demo') {
+      if (pathname !== '/demo' && !pathname.startsWith('/demo/')) {
+        window.history.replaceState({}, '', `/demo${window.location.search}${window.location.hash}`);
+      }
       return 'demo';
     }
   } catch {
@@ -85,33 +93,55 @@ export function installWorkspaceModeFetchInterceptor(): void {
   if (win.__nexoWorkspaceFetchPatched) return;
   win.__nexoWorkspaceFetchPatched = true;
 
-  const originalFetch = window.fetch.bind(window);
-  window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-    if (!isDemoMode()) {
-      return originalFetch(input, init);
-    }
-    const urlStr =
-      typeof input === 'string'
-        ? input
-        : input instanceof URL
-          ? input.toString()
-          : input.url;
-
-    const isSameOriginApi =
-      urlStr.startsWith('/api/') ||
-      urlStr.startsWith(`${window.location.origin}/api/`);
-
-    if (!isSameOriginApi) {
-      return originalFetch(input, init);
+  try {
+    const desc = Object.getOwnPropertyDescriptor(window, 'fetch');
+    if (desc && !desc.writable && !desc.configurable) {
+      // Getter-only non-configurable window.fetch in sandboxed runtime:
+      // memberAuthFetch header + /demo Referer middleware handle mode isolation seamlessly.
+      return;
     }
 
-    const baseHeaders =
-      init?.headers ??
-      (typeof input !== 'string' && !(input instanceof URL) ? input.headers : undefined);
-    const headers = new Headers(baseHeaders);
-    if (!headers.has('X-Nexo-Workspace-Mode')) {
-      headers.set('X-Nexo-Workspace-Mode', 'demo');
+    const originalFetch = window.fetch.bind(window);
+    const wrappedFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      if (!isDemoMode()) {
+        return originalFetch(input, init);
+      }
+      const urlStr =
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+
+      const isSameOriginApi =
+        urlStr.startsWith('/api/') ||
+        urlStr.startsWith(`${window.location.origin}/api/`);
+
+      if (!isSameOriginApi) {
+        return originalFetch(input, init);
+      }
+
+      const baseHeaders =
+        init?.headers ??
+        (typeof input !== 'string' && !(input instanceof URL) ? input.headers : undefined);
+      const headers = new Headers(baseHeaders);
+      if (!headers.has('X-Nexo-Workspace-Mode')) {
+        headers.set('X-Nexo-Workspace-Mode', 'demo');
+      }
+      return originalFetch(input, { ...init, headers });
+    };
+
+    if (desc && !desc.writable && desc.configurable) {
+      Object.defineProperty(window, 'fetch', {
+        configurable: true,
+        enumerable: desc.enumerable ?? true,
+        writable: true,
+        value: wrappedFetch,
+      });
+    } else {
+      window.fetch = wrappedFetch;
     }
-    return originalFetch(input, { ...init, headers });
-  };
+  } catch {
+    // Fallback cleanly to memberAuthFetch header + server /demo Referer detection
+  }
 }

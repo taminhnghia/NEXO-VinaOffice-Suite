@@ -57,7 +57,25 @@ app.use(express.json({ limit: '45mb' }));
 app.use((req, _res, next) => {
   const headerMode = String(req.headers['x-nexo-workspace-mode'] || '').trim().toLowerCase();
   const queryMode = typeof req.query.mode === 'string' ? req.query.mode.trim().toLowerCase() : '';
-  const mode = headerMode === 'demo' || queryMode === 'demo' ? 'demo' : 'production';
+  let refererIsDemo = false;
+  if (!headerMode && !queryMode && typeof req.headers.referer === 'string') {
+    try {
+      const refUrl = new URL(req.headers.referer);
+      const refPath = refUrl.pathname.toLowerCase();
+      refererIsDemo =
+        refPath === '/demo' ||
+        refPath.startsWith('/demo/') ||
+        refUrl.searchParams.get('mode')?.toLowerCase() === 'demo';
+    } catch {
+      // ignore malformed referer
+    }
+  }
+  const mode =
+    headerMode === 'production' || queryMode === 'production'
+      ? 'production'
+      : headerMode === 'demo' || queryMode === 'demo' || refererIsDemo
+        ? 'demo'
+        : 'production';
   workspaceModeStorage.run(mode, () => next());
 });
 
@@ -437,6 +455,16 @@ function getActiveSnapshotsDir(): string {
 
 function readJsonFile<T>(filePath: string, fallback: T): T {
   const effectivePath = resolveModeFilePath(filePath);
+  const productionSafeFallback = (): T => {
+    if (
+      !isDemoWorkspaceMode() &&
+      Array.isArray(fallback) &&
+      !SHARED_AUTH_FILES.has(path.basename(filePath))
+    ) {
+      return [] as unknown as T;
+    }
+    return fallback;
+  };
   try {
     if (fs.existsSync(effectivePath)) {
       const raw = fs.readFileSync(effectivePath, 'utf8');
@@ -447,7 +475,7 @@ function readJsonFile<T>(filePath: string, fallback: T): T {
     if (cached) {
       return JSON.parse(cached) as T;
     }
-    return fallback;
+    return productionSafeFallback();
   } catch {
     const cached = memoryFileCache.get(effectivePath);
     if (cached) {
@@ -457,7 +485,7 @@ function readJsonFile<T>(filePath: string, fallback: T): T {
         // ignore corrupted cache
       }
     }
-    return fallback;
+    return productionSafeFallback();
   }
 }
 
@@ -3003,7 +3031,12 @@ app.post('/api/bookings/config', (req, res) => {
     slotDurationMinutes: Math.min(180, Math.max(15, Number(body.slotDurationMinutes) || 60)),
     workStartHour: Math.min(20, Math.max(6, Math.floor(Number(body.workStartHour) || 9))),
     workEndHour: Math.min(22, Math.max(8, Math.floor(Number(body.workEndHour) || 18))),
-    services: rawServices.length > 0 ? rawServices : DEFAULT_BOOKING_CONFIG.services,
+    services:
+      rawServices.length > 0
+        ? rawServices
+        : isDemoWorkspaceMode()
+          ? DEFAULT_BOOKING_CONFIG.services
+          : [],
   };
   writeJsonFile(BOOKING_CONFIG_FILE, next);
   res.json({ config: next });
@@ -9668,22 +9701,27 @@ function restoreWorkspaceFromSnapshot(body: Record<string, unknown>): string[] {
   return restoredKeys;
 }
 
-function ensureProductionZeroBaseline(): void {
-  const markerFile = path.join(UPLOADS_DIR, '.production-zero-v1.json');
-  if (fs.existsSync(markerFile)) return;
+function ensureProductionZeroBaseline(force = false): void {
+  const markerFile = path.join(UPLOADS_DIR, '.production-zero-v2.json');
+  if (!force && fs.existsSync(markerFile)) return;
 
   runWithWorkspaceMode('production', () => {
     try {
       if (!fs.existsSync(UPLOADS_DIR)) {
         fs.mkdirSync(UPLOADS_DIR, { recursive: true });
       }
-      // Remove legacy auto-seed marker so demo seed never pollutes Production
-      const oldSeedMarker = path.join(UPLOADS_DIR, '.initial-backup-seeded-2026-12-16.json');
-      if (fs.existsSync(oldSeedMarker)) {
-        try {
-          fs.unlinkSync(oldSeedMarker);
-        } catch {
-          // ignore
+      // Remove legacy markers so old baselines / demo seeds never pollute Production
+      for (const oldMarkerName of [
+        '.initial-backup-seeded-2026-12-16.json',
+        '.production-zero-v1.json',
+      ]) {
+        const oldMarkerPath = path.join(UPLOADS_DIR, oldMarkerName);
+        if (fs.existsSync(oldMarkerPath)) {
+          try {
+            fs.unlinkSync(oldMarkerPath);
+          } catch {
+            // ignore
+          }
         }
       }
 
@@ -9780,6 +9818,7 @@ function ensureProductionZeroBaseline(): void {
         writeJsonFile(fp, []);
       }
 
+      const nowIso = new Date().toISOString();
       writeJsonFile(SHIPMENTS_FILE, {});
       writeJsonFile(DELIVERY_ADDRESSES_FILE, {});
       writeJsonFile(PORTAL_PROFILES_FILE, {});
@@ -9791,18 +9830,58 @@ function ensureProductionZeroBaseline(): void {
         notifications: [],
       });
       writeJsonFile(TARGETS_FILE, {
-        month: new Date().toISOString().slice(0, 7),
+        month: nowIso.slice(0, 7),
         teamTargetVnd: 0,
         defaultCogsPercent: 50,
         repTargets: {},
       });
       writeJsonFile(PUBLIC_CATALOG_FILE, {
         storeName: 'NEXO Store',
-        tagline: 'Đặt hàng nhanh & kết nối trực tiếp',
+        tagline: '',
         bankCode: '',
         accountNumber: '',
         accountName: '',
         items: [],
+      });
+      writeJsonFile(BOOKING_CONFIG_FILE, {
+        title: 'Đặt lịch hẹn',
+        subtitle: '',
+        location: '',
+        slotDurationMinutes: 60,
+        workStartHour: 9,
+        workEndHour: 18,
+        services: [],
+      });
+      writeJsonFile(PRICELISTS_FILE, {
+        tierDiscounts: { retail: 0, vip: 0, agent_2: 0, agent_1: 0 },
+        volumeBreaks: [],
+        skuOverrides: {},
+        updatedAt: nowIso,
+      });
+      writeJsonFile(COMMISSION_CONFIG_FILE, {
+        stageProbabilities: {
+          new: 0,
+          friend_sent: 0,
+          connected: 0,
+          pitched: 0,
+          replied: 0,
+          closed: 100,
+        },
+        brackets: [],
+        recurringBonusPct: 0,
+        quarterlyMultiplier: 0,
+        updatedAt: nowIso,
+      });
+      writeJsonFile(LEAD_SCORING_FILE, {
+        pointsHasPhone: 0,
+        pointsVipOrHot: 0,
+        pointsHighValue: 0,
+        highValueThresholdVnd: 0,
+        pointsMultiChannel: 0,
+        autoAssignEnabled: false,
+        repPool: [],
+        lastAssignedIndex: 0,
+        updatedAt: nowIso,
       });
       writeJsonFile(BRANCHES_STATE_FILE, {
         branches: [],
@@ -9831,11 +9910,11 @@ function ensureProductionZeroBaseline(): void {
       }
 
       writeJsonFile(markerFile, {
-        initializedAt: new Date().toISOString(),
-        mode: 'production-zero',
-        clearedStores: zeroArrayFiles.length + 8,
+        initializedAt: nowIso,
+        mode: 'production-zero-v2',
+        clearedStores: zeroArrayFiles.length + 12,
       });
-      console.log('[NEXO] Production workspace initialized cleanly at ZERO baseline.');
+      console.log('[NEXO] Production workspace initialized cleanly at ZERO v2 baseline.');
     } catch (err) {
       console.error('[NEXO] Failed to initialize Production zero baseline:', err);
     }
@@ -9958,6 +10037,21 @@ app.post('/api/demo/reset', (req, res) => {
     ok: true,
     mode: 'demo',
     restoredKeys: result.restoredKeys,
+    resetAt: new Date().toISOString(),
+  });
+});
+
+app.post('/api/admin/production-zero', (req, res) => {
+  if (isDemoWorkspaceMode()) {
+    res.status(400).json({ error: 'Không thể chạy thao tác đưa Production về 0 từ môi trường Demo.' });
+    return;
+  }
+  const session = requireAdminCapability(req, res, 'backup_restore');
+  if (!session) return;
+  ensureProductionZeroBaseline(true);
+  res.json({
+    ok: true,
+    mode: 'production',
     resetAt: new Date().toISOString(),
   });
 });
@@ -17331,6 +17425,7 @@ function maskPhoneForPublic(phone: string): string {
 
 function readRepairTickets(): StoredRepairTicket[] {
   const saved = readJsonFile<StoredRepairTicket[]>(REPAIR_TICKETS_FILE, []);
+  if (!isDemoWorkspaceMode()) return saved;
   if (saved.length > 0) return saved;
   const now = new Date().toISOString();
   const tomorrow = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
@@ -17856,6 +17951,7 @@ interface StoredServicePackage {
 
 function getServicePackages(): StoredServicePackage[] {
   const list = readJsonFile<StoredServicePackage[]>(SERVICE_PACKAGES_FILE, []);
+  if (!isDemoWorkspaceMode()) return list;
   if (list.length > 0) return list;
   const now = new Date();
   const exp = new Date(now.getTime() + 180 * 86_400_000).toISOString().slice(0, 10);
@@ -18041,6 +18137,7 @@ interface StoredDispatchSlot {
 
 function getDispatchSlots(): StoredDispatchSlot[] {
   const list = readJsonFile<StoredDispatchSlot[]>(DISPATCH_SLOTS_FILE, []);
+  if (!isDemoWorkspaceMode()) return list;
   if (list.length > 0) return list;
   const today = new Date().toISOString().slice(0, 10);
   const now = new Date().toISOString();
@@ -18192,6 +18289,7 @@ function addMonthsIsoDate(baseDateStr: string, months: number): string {
 
 function getMaintenanceCycles(): StoredMaintenanceCycle[] {
   const list = readJsonFile<StoredMaintenanceCycle[]>(MAINTENANCE_CYCLES_FILE, []);
+  if (!isDemoWorkspaceMode()) return list;
   if (list.length > 0) return list;
   const now = new Date();
   const overdueDue = new Date(now.getTime() - 4 * 86_400_000).toISOString().slice(0, 10);
@@ -18333,6 +18431,7 @@ interface StoredExpenseClaim {
 
 function getExpenseClaims(): StoredExpenseClaim[] {
   const list = readJsonFile<StoredExpenseClaim[]>(EXPENSE_CLAIMS_FILE, []);
+  if (!isDemoWorkspaceMode()) return list;
   if (list.length > 0) return list;
   const today = new Date().toISOString().slice(0, 10);
   const seeded: StoredExpenseClaim[] = [
@@ -20006,6 +20105,7 @@ interface StoredEnterpriseWebhookLog {
 
 function readTenants(): StoredTenantWorkspace[] {
   const existing = readJsonFile<StoredTenantWorkspace[]>(TENANTS_FILE, []);
+  if (!isDemoWorkspaceMode()) return existing;
   if (existing.length > 0) return existing;
   const now = new Date();
   const defaultTenant: StoredTenantWorkspace = {

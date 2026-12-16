@@ -41,6 +41,8 @@ import {
   uploadBackupToGoogleDrive,
   type DriveBackupFileItem,
 } from '../utils/workspaceClient';
+import { clearOwnerFirestoreCrmData } from '../services/crmService';
+import { clearProductionErpCloudShards } from '../services/erpCloudSync';
 
 interface WorkspaceBackupPanelProps {
   lang: Language;
@@ -136,9 +138,52 @@ export const WorkspaceBackupPanel: React.FC<WorkspaceBackupPanelProps> = ({
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [copiedEnvLink, setCopiedEnvLink] = useState<'prod' | 'demo' | null>(null);
+  const [confirmProdZeroOpen, setConfirmProdZeroOpen] = useState(false);
+  const [zeroingProd, setZeroingProd] = useState(false);
   const activeDemoMode = isDemoMode();
   const prodUrl = getProductionShareUrl();
   const demoUrl = getDemoShareUrl();
+
+  const handleConfirmProductionZero = async () => {
+    setZeroingProd(true);
+    setErrorMsg('');
+    setStatusMessage('');
+    try {
+      const res = await memberAuthFetch('/api/admin/production-zero', {
+        method: 'POST',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Không thể đưa dữ liệu Production về 0.');
+      }
+      const fbUser = auth.currentUser;
+      if (fbUser && fbUser.emailVerified) {
+        await clearOwnerFirestoreCrmData(fbUser.uid).catch(() => 0);
+        await clearProductionErpCloudShards().catch(() => 0);
+        try {
+          window.localStorage.setItem(
+            `nexo_prod_zero_firestore_v2_${fbUser.uid}`,
+            new Date().toISOString()
+          );
+        } catch {
+          // ignore
+        }
+      }
+      setStatusMessage(
+        lang === 'vi'
+          ? 'Đã đưa toàn bộ dữ liệu Production (máy chủ + ERP + CRM đám mây) về 0 thành công! Đang tải lại giao diện...'
+          : 'All Production data has been reset to zero! Reloading...'
+      );
+      setConfirmProdZeroOpen(false);
+      window.setTimeout(() => {
+        window.location.reload();
+      }, 650);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Không thể đưa dữ liệu Production về 0.');
+    } finally {
+      setZeroingProd(false);
+    }
+  };
 
   const handleCopyEnvLink = async (which: 'prod' | 'demo') => {
     try {
@@ -565,7 +610,7 @@ export const WorkspaceBackupPanel: React.FC<WorkspaceBackupPanelProps> = ({
                 {prodUrl}
               </div>
             </div>
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => handleCopyEnvLink('prod')}
@@ -573,7 +618,7 @@ export const WorkspaceBackupPanel: React.FC<WorkspaceBackupPanelProps> = ({
               >
                 {copiedEnvLink === 'prod' ? (lang === 'vi' ? 'Đã copy' : 'Copied') : 'Copy link'}
               </button>
-              {activeDemoMode && (
+              {activeDemoMode ? (
                 <button
                   type="button"
                   onClick={exitDemoMode}
@@ -581,6 +626,18 @@ export const WorkspaceBackupPanel: React.FC<WorkspaceBackupPanelProps> = ({
                 >
                   {lang === 'vi' ? 'Chuyển sang Production' : 'Open Production'}
                 </button>
+              ) : (
+                canBackupRestore && (
+                  <button
+                    type="button"
+                    disabled={zeroingProd}
+                    onClick={() => setConfirmProdZeroOpen(true)}
+                    className="px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/70 text-xs font-semibold cursor-pointer inline-flex items-center gap-1 disabled:opacity-60"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{lang === 'vi' ? 'Đưa Production về 0' : 'Zero Production'}</span>
+                  </button>
+                )
               )}
             </div>
           </div>
@@ -1080,6 +1137,26 @@ export const WorkspaceBackupPanel: React.FC<WorkspaceBackupPanelProps> = ({
         busy={driveBusy}
         onConfirm={handleConfirmDeleteDriveFile}
         onCancel={() => setDeleteTargetFile(null)}
+      />
+
+      {/* Confirmation Modal 4: Reset Production Workspace to 0 */}
+      <ConfirmActionModal
+        open={confirmProdZeroOpen}
+        lang={lang}
+        title={
+          lang === 'vi'
+            ? 'Đưa toàn bộ dữ liệu Production về 0?'
+            : 'Reset All Production Data to Zero?'
+        }
+        description={
+          lang === 'vi'
+            ? 'Thao tác này sẽ xóa sạch toàn bộ dữ liệu nghiệp vụ trên bản Production (CRM, Đơn hàng, Kho, Sổ quỹ, ERP và bản đồng bộ đám mây) về 0 để bắt đầu vận hành mới. Tài khoản đăng nhập, phân quyền và bản Demo (/demo) được giữ nguyên.'
+            : 'This wipes all operational Production data back to 0 while preserving accounts, permissions, and the Demo sandbox (/demo).'
+        }
+        confirmLabel={lang === 'vi' ? 'Xác nhận đưa về 0' : 'Confirm Reset to 0'}
+        busy={zeroingProd}
+        onConfirm={handleConfirmProductionZero}
+        onCancel={() => setConfirmProdZeroOpen(false)}
       />
     </section>
   );
