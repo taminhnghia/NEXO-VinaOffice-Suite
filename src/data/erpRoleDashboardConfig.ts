@@ -555,19 +555,19 @@ export const ODOO_MODULE_SHOWCASE: Record<ErpSubModuleId, OdooModuleShowcaseSpec
   },
   hrm_suite: {
     id: 'hrm_suite',
-    title: 'Ngày nghỉ, Nhân sự (HRM) & Sơ đồ Tổ chức',
-    shortLabel: 'Ngày nghỉ & NS',
-    tagline: 'Xin nghỉ phép, Hồ sơ 34 nhân sự chi tiết (CCCD, Bằng cấp, Ngân hàng) & Sơ đồ Tổ chức',
-    categoryLabel: 'Tiện ích Chung · HRM',
+    title: 'Nhân sự (HRM), Sơ đồ Tổ chức & Chấm công QR/GPS',
+    shortLabel: 'Nhân sự HRM',
+    tagline: '46 vị trí nhân sự đa cấp, Sơ đồ tổ chức đa tầng, Chấm công QR & GPS, Nghỉ phép & HĐLĐ',
+    categoryLabel: 'Nhân sự & Tổ chức · HRM',
     icon: Users,
     iconTileClass: 'bg-rose-600 text-white shadow-rose-600/20',
     accentTextClass: 'text-rose-700 dark:text-rose-400',
     previewKind: 'hrm_org',
-    highlights: ['Hồ sơ chi tiết & Sơ đồ Tổ chức', 'Nghỉ phép, HĐLĐ & Đánh giá 360°'],
+    highlights: ['46 vị trí đa cấp & Sơ đồ Tổ chức', 'Chấm công QR/GPS, Nghỉ phép & HĐLĐ'],
     liveSummary: (s) => {
       const pendingLeaves = (s?.leaveRequests || []).filter((l) => l.status === 'pending').length;
       return {
-        primary: `${(s?.employeeProfiles || []).length || 34} hồ sơ nhân sự`,
+        primary: `${(s?.employeeProfiles || []).length || 46} hồ sơ nhân sự`,
         secondary: `${pendingLeaves} đơn nghỉ phép chờ duyệt`,
         badgeCount: pendingLeaves,
       };

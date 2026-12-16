@@ -512,8 +512,8 @@ const ERP_MODULES: ErpModuleTabDef[] = [
   {
     id: 'hrm_suite',
     group: 'core',
-    label: 'Ngày nghỉ & Nhân sự (HRM)',
-    shortLabel: 'Ngày nghỉ & NS',
+    label: 'Nhân sự (HRM) & Chấm công',
+    shortLabel: 'Nhân sự HRM',
     subtitle: '46 vị trí nhân sự đa cấp, chấm công QR & GPS, sơ đồ tổ chức đa tầng, hợp đồng lao động & đánh giá 360°',
     icon: Users,
   },
@@ -1934,6 +1934,23 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                   >
                     <BarChart3 className="h-3.5 w-3.5 shrink-0" />
                     <span className="hidden lg:inline">Báo cáo 360°</span>
+                  </button>
+                )}
+
+                {/* Direct 1-click Shortcut: Nhân sự HRM */}
+                {visibleModules.some((m) => m.id === 'hrm_suite') && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenErpModule('hrm_suite')}
+                    title="Nhân sự (HRM), 46 vị trí đa cấp, Sơ đồ Tổ chức & Chấm công QR/GPS"
+                    className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      effectiveActive === 'hrm_suite'
+                        ? 'border-rose-600 bg-rose-600 text-white'
+                        : 'border-rose-200 bg-rose-50/80 text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300'
+                    }`}
+                  >
+                    <Users className="h-3.5 w-3.5 shrink-0" />
+                    <span className="hidden lg:inline">Nhân sự</span>
                   </button>
                 )}
 

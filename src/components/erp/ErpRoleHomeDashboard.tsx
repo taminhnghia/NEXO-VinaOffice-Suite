@@ -71,6 +71,7 @@ const KPI_TONE_CLASS: Record<string, string> = {
 
 const EXECUTIVE_PRIORITY_MODULE_ORDER: ErpSubModuleId[] = [
   'reports_360',
+  'hrm_suite',
   'enterprise_suite',
   'approvals',
   'sales_fmcg',
@@ -78,7 +79,6 @@ const EXECUTIVE_PRIORITY_MODULE_ORDER: ErpSubModuleId[] = [
   'warehouse_wms',
   'cash_treasury',
   'accounting_gl',
-  'hrm_suite',
   'dms_franchise',
   'fleet',
   'mrp_qc',
@@ -166,18 +166,19 @@ const ERP_BUSINESS_FOLDERS: ErpFolderBucketDef[] = [
     moduleIds: ['chain_ops', 'store_ops', 'pos_restaurant'],
   },
   {
+    id: 'hr_people',
+    title: 'Nhân sự HRM, Sơ đồ & Chấm công',
+    moduleIds: ['hrm_suite', 'timesheet_budget', 'planning_referrals', 'knowledge_lms'],
+  },
+  {
     id: 'workplace',
     title: 'Tiện ích Chung Toàn Công ty',
     moduleIds: [
-      'hrm_suite',
       'discuss',
       'approvals',
       'esign',
-      'knowledge_lms',
       'events_surveys',
       'docs_sheets_esg',
-      'planning_referrals',
-      'timesheet_budget',
     ],
   },
   {
