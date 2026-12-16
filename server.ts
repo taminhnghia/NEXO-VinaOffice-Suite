@@ -9599,6 +9599,9 @@ function restoreWorkspaceFromSnapshot(body: Record<string, unknown>): string[] {
   for (const [key, filePath] of objectStoreMap) {
     const val = stores[key];
     if (val && typeof val === 'object' && !Array.isArray(val)) {
+      if (Object.keys(val as Record<string, unknown>).length === 0 && fs.existsSync(filePath)) {
+        continue;
+      }
       writeJsonFile(filePath, val);
       restoredKeys.push(key);
     }
@@ -9606,6 +9609,104 @@ function restoreWorkspaceFromSnapshot(body: Record<string, unknown>): string[] {
 
   return restoredKeys;
 }
+
+function autoSeedFromInitialBackup(): void {
+  const markerFile = path.join(UPLOADS_DIR, '.initial-backup-seeded-2026-12-16.json');
+  if (fs.existsSync(markerFile)) return;
+
+  const candidatePaths = [
+    path.resolve(__dirname, 'data', 'nexo-initial-backup.json'),
+    path.resolve(process.cwd(), 'data', 'nexo-initial-backup.json'),
+  ];
+  const backupPath = candidatePaths.find((p) => fs.existsSync(p));
+  if (!backupPath) return;
+
+  try {
+    const raw = fs.readFileSync(backupPath, 'utf-8');
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || parsed.schemaVersion !== 1 || !parsed.stores || typeof parsed.stores !== 'object') {
+      return;
+    }
+
+    const stores = parsed.stores as Record<string, unknown>;
+    const filteredStores: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(stores)) {
+      if (Array.isArray(v) && v.length > 0) {
+        filteredStores[k] = v;
+      } else if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v as Record<string, unknown>).length > 0) {
+        // Keep non-empty objects only; skip empty {} so new ERP/HRM/Marketing modules hydrate cleanly
+        const obj = v as Record<string, unknown>;
+        const allSubArraysEmpty =
+          k === 'workspaceCrm' &&
+          Object.values(obj).every((sub) => Array.isArray(sub) && sub.length === 0);
+        if (!allSubArraysEmpty) {
+          filteredStores[k] = v;
+        }
+      }
+    }
+
+    // Only write store files that don't already exist on disk (never overwrite existing live data)
+    const nonDestructiveStores: Record<string, unknown> = {};
+    const existingFileCheck: Record<string, string> = {
+      inventory: INVENTORY_FILE,
+      bookingConfig: BOOKING_CONFIG_FILE,
+      pricelists: PRICELISTS_FILE,
+      permissions: PERMISSIONS_FILE,
+      inbox: INBOX_FILE,
+      leadScoring: LEAD_SCORING_FILE,
+      commissionConfig: COMMISSION_CONFIG_FILE,
+      salesDocs: SALES_DOCS_FILE,
+      projects: PROJECTS_FILE,
+      sopWorkflows: SOP_WORKFLOWS_FILE,
+      internalRequests: INTERNAL_REQUESTS_FILE,
+      okrs: OKRS_FILE,
+      optInForms: OPTIN_FORMS_FILE,
+      dripJourneys: DRIP_JOURNEYS_FILE,
+      insidePosts: INSIDE_POSTS_FILE,
+      companyAssets: COMPANY_ASSETS_FILE,
+      vatInvoices: VAT_INVOICES_FILE,
+      warehouses: WAREHOUSES_FILE,
+      stockTransfers: STOCK_TRANSFERS_FILE,
+      fieldVisits: FIELD_VISITS_FILE,
+      dealRooms: DEAL_ROOMS_FILE,
+      payrollConfig: PAYROLL_CONFIG_FILE,
+      salesSquads: SALES_SQUADS_FILE,
+      salesECards: SALES_ECARDS_FILE,
+      b2bPartners: B2B_PARTNERS_FILE,
+      playbooks: PLAYBOOKS_FILE,
+      publicCatalog: PUBLIC_CATALOG_FILE,
+      targets: TARGETS_FILE,
+      workspaceCrm: WORKSPACE_CRM_FILE,
+      erpSuiteState: ERP_SUITE_STATE_FILE,
+      erpModulesConfig: ERP_MODULES_CONFIG_FILE,
+    };
+
+    for (const [k, v] of Object.entries(filteredStores)) {
+      const targetPath = existingFileCheck[k];
+      if (!targetPath || !fs.existsSync(targetPath)) {
+        nonDestructiveStores[k] = v;
+      }
+    }
+
+    const restoredKeys =
+      Object.keys(nonDestructiveStores).length > 0
+        ? restoreWorkspaceFromSnapshot({ schemaVersion: 1, stores: nonDestructiveStores })
+        : [];
+
+    writeJsonFile(markerFile, {
+      seededAt: new Date().toISOString(),
+      sourceExportedAt: parsed.exportedAt || null,
+      restoredKeys,
+    });
+    console.log(
+      `[NEXO] Auto-seeded ${restoredKeys.length} data stores from bundled initial backup.`
+    );
+  } catch (err) {
+    console.error('[NEXO] Failed to auto-seed initial backup:', err);
+  }
+}
+
+autoSeedFromInitialBackup();
 
 app.get('/api/admin/backup', (req, res) => {
   const session = requireAdminCapability(req, res, 'backup_restore');

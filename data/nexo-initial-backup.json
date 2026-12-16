@@ -1,0 +1,1660 @@
+{
+  "schemaVersion": 1,
+  "app": "KovaCRM",
+  "exportedAt": "2026-12-16T13:07:59.278Z",
+  "stores": {
+    "inventory": [
+      {
+        "id": "prd_roar_arabica",
+        "sku": "ROAR-ARA-500",
+        "name": "Cà Phê Hạt Arabica Cầu Đất Rang Mộc (500g)",
+        "category": "Cà phê hạt",
+        "unit": "Gói",
+        "costPrice": 135000,
+        "salePrice": 245000,
+        "stock": 42,
+        "lowStockThreshold": 15,
+        "updatedAt": "2026-12-16T13:07:43.166Z"
+      },
+      {
+        "id": "prd_roar_combo",
+        "sku": "ROAR-COMBO-01",
+        "name": "Combo Văn Phòng Gu Đậm (2kg + Phin Inox)",
+        "category": "Combo bán chạy",
+        "unit": "Combo",
+        "costPrice": 480000,
+        "salePrice": 890000,
+        "stock": 18,
+        "lowStockThreshold": 10,
+        "updatedAt": "2026-12-16T13:07:43.166Z"
+      },
+      {
+        "id": "prd_roar_b2b",
+        "sku": "ROAR-B2B-10KG",
+        "name": "Gói Sỉ Quán Espresso Blend (10kg)",
+        "category": "Khách sỉ B2B",
+        "unit": "Thùng",
+        "costPrice": 1750000,
+        "salePrice": 2850000,
+        "stock": 6,
+        "lowStockThreshold": 8,
+        "updatedAt": "2026-12-16T13:07:43.166Z"
+      },
+      {
+        "id": "prd_roar_gift",
+        "sku": "ROAR-GIFT-VIP",
+        "name": "Hộp Quà Tặng VIP Cold Brew & Specialty",
+        "category": "Quà tặng VIP",
+        "unit": "Hộp",
+        "costPrice": 320000,
+        "salePrice": 650000,
+        "stock": 25,
+        "lowStockThreshold": 10,
+        "updatedAt": "2026-12-16T13:07:43.166Z"
+      }
+    ],
+    "expenses": [],
+    "affiliates": [],
+    "tickets": [],
+    "quotes": [],
+    "milestones": [],
+    "contracts": [],
+    "bookings": [],
+    "bookingConfig": {
+      "title": "Đặt lịch Tư vấn & Thử mẫu Trực tiếp",
+      "subtitle": "Chọn khung giờ phù hợp — chuyên viên sẽ chuẩn bị sẵn mẫu thử và bảng giá ưu đãi dành riêng cho bạn.",
+      "location": "Showroom TP.HCM / Tư vấn Online Zalo Video",
+      "slotDurationMinutes": 60,
+      "workStartHour": 9,
+      "workEndHour": 18,
+      "services": [
+        "Tư vấn mở đại lý & Báo giá sỉ B2B (30 phút)",
+        "Thử mẫu sản phẩm trực tiếp tại Showroom (45 phút)",
+        "Demo giải pháp & Lập báo giá theo nhu cầu"
+      ]
+    },
+    "pricelists": {
+      "tierDiscounts": {
+        "retail": 0,
+        "vip": 8,
+        "agent_2": 15,
+        "agent_1": 25
+      },
+      "volumeBreaks": [
+        {
+          "minQty": 10,
+          "extraDiscountPct": 3
+        },
+        {
+          "minQty": 50,
+          "extraDiscountPct": 7
+        },
+        {
+          "minQty": 100,
+          "extraDiscountPct": 12
+        }
+      ],
+      "skuOverrides": {},
+      "updatedAt": "2026-12-16T13:07:43.167Z"
+    },
+    "csat": [],
+    "suppliers": [],
+    "purchaseOrders": [],
+    "permissions": {
+      "canViewCostPrice": false,
+      "canEditDiscounts": true,
+      "canExportExcel": false,
+      "canDeleteRecords": false,
+      "canManageInventory": true,
+      "maskCustomerPhones": false,
+      "maxDiscountPct": 10,
+      "updatedAt": "2026-12-16T13:07:43.167Z"
+    },
+    "shifts": [],
+    "inbox": [
+      {
+        "id": "th_seed_zalo",
+        "customerName": "Nguyễn Minh Quân",
+        "customerPhone": "0909234891",
+        "channel": "zalo",
+        "status": "open",
+        "tags": [
+          "Hỏi giá",
+          "Đại lý B2B"
+        ],
+        "assignedTo": "",
+        "unreadCount": 1,
+        "firstCustomerAt": "2026-12-16T13:01:59.278Z",
+        "lastMessageAt": "2026-12-16T13:01:59.278Z",
+        "messages": [
+          {
+            "id": "msg_s1",
+            "sender": "customer",
+            "senderName": "Nguyễn Minh Quân",
+            "text": "Chào shop, bên mình muốn lấy sỉ 30 gói Arabica Cầu Đất 500g cho quán cà phê ở Quận 3. Có chiết khấu đại lý và giao ngay hôm nay không bạn?",
+            "createdAt": "2026-12-16T13:01:59.278Z"
+          }
+        ]
+      },
+      {
+        "id": "th_seed_fb",
+        "customerName": "Trần Thị Thu Hà",
+        "customerPhone": "0918765432",
+        "channel": "facebook",
+        "status": "open",
+        "tags": [
+          "Chốt đơn"
+        ],
+        "assignedTo": "Minh Anh",
+        "unreadCount": 1,
+        "firstCustomerAt": "2026-12-16T12:43:59.278Z",
+        "firstAgentReplyAt": "2026-12-16T12:46:59.278Z",
+        "firstResponseSeconds": 180,
+        "lastMessageAt": "2026-12-16T13:04:59.278Z",
+        "messages": [
+          {
+            "id": "msg_s2",
+            "sender": "customer",
+            "senderName": "Trần Thị Thu Hà",
+            "text": "Mình muốn đặt Combo Bán Chạy gửi về Thủ Đức, thanh toán VietQR được freeship không ạ?",
+            "createdAt": "2026-12-16T12:43:59.278Z"
+          },
+          {
+            "id": "msg_s3",
+            "sender": "agent",
+            "senderName": "Minh Anh",
+            "text": "Dạ có chị Hà ơi, đơn Combo bên em freeship toàn quốc và giao nhanh 24h tại TP.HCM ạ!",
+            "createdAt": "2026-12-16T12:46:59.278Z"
+          },
+          {
+            "id": "msg_s4",
+            "sender": "customer",
+            "senderName": "Trần Thị Thu Hà",
+            "text": "Ok vậy lên đơn 2 combo giúp chị nhé, gửi mã QR để chị chuyển luôn.",
+            "createdAt": "2026-12-16T13:04:59.278Z"
+          }
+        ]
+      },
+      {
+        "id": "th_seed_web",
+        "customerName": "Lê Hoàng Nam",
+        "customerPhone": "0987651122",
+        "channel": "webchat",
+        "status": "open",
+        "tags": [
+          "Khiếu nại"
+        ],
+        "assignedTo": "",
+        "unreadCount": 1,
+        "firstCustomerAt": "2026-12-16T12:53:59.278Z",
+        "lastMessageAt": "2026-12-16T12:53:59.278Z",
+        "messages": [
+          {
+            "id": "msg_s5",
+            "sender": "customer",
+            "senderName": "Lê Hoàng Nam",
+            "text": "Đơn tuần trước mình nhận bị móp nhẹ 1 hộp ngoài, shop kiểm tra hỗ trợ đổi giúp mình nhé.",
+            "createdAt": "2026-12-16T12:53:59.278Z"
+          }
+        ]
+      }
+    ],
+    "leadScoring": {
+      "pointsHasPhone": 20,
+      "pointsVipOrHot": 25,
+      "pointsHighValue": 25,
+      "highValueThresholdVnd": 5000000,
+      "pointsMultiChannel": 15,
+      "pointsBookedAppointment": 30,
+      "penaltyInactiveDays": 15,
+      "inactiveDaysThreshold": 7,
+      "gradeAMin": 70,
+      "gradeBMin": 40,
+      "roundRobinEnabled": true,
+      "onlyClockedInReps": false,
+      "maxActiveLeadsPerRep": 25,
+      "slaReclaimMinutes": 15,
+      "lastRoundRobinIndex": 0,
+      "updatedAt": "2026-12-16T13:07:43.168Z"
+    },
+    "approvals": [],
+    "commissionConfig": {
+      "stageProbabilities": {
+        "new": 10,
+        "friend_sent": 20,
+        "connected": 35,
+        "pitched": 55,
+        "replied": 80,
+        "closed": 100
+      },
+      "brackets": [
+        {
+          "id": "br_1",
+          "label": "Dưới 80% KPI",
+          "minAttainmentPct": 0,
+          "ratePct": 3
+        },
+        {
+          "id": "br_2",
+          "label": "Đạt 80% – 100% KPI",
+          "minAttainmentPct": 80,
+          "ratePct": 5
+        },
+        {
+          "id": "br_3",
+          "label": "Vượt 100% KPI (Thưởng nóng)",
+          "minAttainmentPct": 100,
+          "ratePct": 8
+        }
+      ],
+      "recurringBonusPct": 2,
+      "quarterlyMultiplier": 3,
+      "updatedAt": "2026-12-16T13:07:43.168Z"
+    },
+    "batches": [],
+    "stocktakes": [],
+    "salesDocs": [
+      {
+        "id": "DOC-CAT2026",
+        "docCode": "DOC-CAT2026",
+        "title": "Catalogue Sản Phẩm & Chính Sách Chiết Khấu Đại Lý 2026",
+        "category": "catalogue",
+        "summary": "Tổng hợp dòng sản phẩm chủ lực, mức chiết khấu theo sản lượng (8% – 25%), điều kiện giao nhanh 24h và chính sách đổi trả 7 ngày.",
+        "content": "1. Cam kết chất lượng: 100% nguyên liệu tuyển chọn, rang mới mỗi tuần, đầy đủ chứng nhận VSATTP và hóa đơn VAT.\n\n2. Chính sách đại lý & quán cà phê: Chiết khấu khởi điểm 15% từ 10kg/tháng, lên tới 25% cho đối tác ký hợp đồng định kỳ.\n\n3. Hỗ trợ đồng hành: Tặng bộ ảnh truyền thông, miễn phí giao hàng nội thành trong 24 giờ và gửi mẫu thử tận nơi.",
+        "highlights": [
+          "Chiết khấu đại lý lên tới 25% theo sản lượng",
+          "Freeship nội thành 24h · Đổi mới 1-1 trong 7 ngày",
+          "Hỗ trợ xuất hóa đơn VAT & công nợ 15 ngày cho B2B"
+        ],
+        "totalViews": 2,
+        "totalDwellSeconds": 95,
+        "lastViewedAt": "2026-12-16T13:07:59.278Z",
+        "viewLogs": [
+          {
+            "id": "vw_seed_1",
+            "viewerName": "Anh Minh Quân (Quán Q3)",
+            "source": "zalo",
+            "openedAt": "2026-12-16T13:07:59.278Z",
+            "dwellSeconds": 62
+          }
+        ],
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "DOC-BATTLE01",
+        "docCode": "DOC-BATTLE01",
+        "title": "Bảng So Sánh Đối Thủ & Kịch Bản Xử Lý Từ Chối Về Giá",
+        "category": "battlecard",
+        "summary": "Tài liệu nội bộ giúp Sales chứng minh giá trị vượt trội khi khách so sánh với nhà cung cấp giá rẻ hơn 10–15%.",
+        "content": "• Điểm mạnh cốt lõi: Tỷ lệ ổn định hương vị 99%, không độn tạp chất, bao bì van 1 chiều giữ hương 12 tháng.\n• Câu chốt mẫu: \"Dạ giá vốn mỗi ly chỉ chênh 400đ nhưng giữ chân khách quay lại gấp đôi — em gửi anh 1 gói mẫu test thử trước khi chốt số lượng ạ.\"",
+        "highlights": [
+          "Chênh lệch cost mỗi ly chỉ ~400đ nhưng biên lợi nhuận quán cao hơn",
+          "Tặng gói mẫu dùng thử miễn phí giúp phá băng trong 24h"
+        ],
+        "totalViews": 1,
+        "totalDwellSeconds": 45,
+        "lastViewedAt": "2026-12-16T13:07:59.278Z",
+        "viewLogs": [],
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "DOC-SPEC2026",
+        "docCode": "DOC-SPEC2026",
+        "title": "Spec Sheet Thông Số Kỹ Thuật & Tiêu Chuẩn Bảo Quản Cho Quán / Đại Lý",
+        "category": "catalogue",
+        "summary": "Bảng thông số chi tiết độ rang, độ ẩm, tỷ lệ chiết xuất, hạn sử dụng, quy cách đóng thùng và chứng nhận VSATTP cho từng SKU.",
+        "content": "1. Thông số kỹ thuật dòng Espresso & Pha phin:\n• Độ ẩm hạt thành phẩm: < 4.5% | Tỷ lệ hạt vỡ < 1.5%\n• Quy cách đóng gói: Túi van 1 chiều 500g / 1kg — Thùng tiêu chuẩn 10kg (20 gói x 500g)\n• Hạn sử dụng: 12 tháng kể từ ngày rang in trên tem QR\n\n2. Công thức chiết xuất khuyến nghị cho Quán:\n• Espresso Double Shot: 18g cà phê → 36–40ml trong 25–28 giây (92°C, áp suất 9 bar)\n• Pha phin truyền thống: 25g cà phê + 75ml nước sôi 94°C\n\n3. Chứng từ đi kèm mỗi lô giao:\n• Bản công bố chất lượng sản phẩm, phiếu kiểm nghiệm định kỳ và hóa đơn điện tử VAT.",
+        "highlights": [
+          "Chuẩn độ ẩm < 4.5%, hương vị ổn định giữa mọi lô rang",
+          "Đầy đủ công thức chiết xuất chuẩn cho Barista & Quán",
+          "Có mã QR truy xuất ngày rang & kiểm định chất lượng"
+        ],
+        "totalViews": 4,
+        "totalDwellSeconds": 130,
+        "lastViewedAt": "2026-12-16T13:07:59.278Z",
+        "viewLogs": [],
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "DOC-POSM2026",
+        "docCode": "DOC-POSM2026",
+        "title": "Bộ Tài Liệu POSM, Standee & Hướng Dẫn Trưng Bày Quầy Kệ Đại Lý",
+        "category": "playbook",
+        "summary": "Danh mục vật phẩm trưng bày POSM hỗ trợ điểm bán (Standee, Tentcard menu, Kệ trưng bày, Biển hiệu) và quy chuẩn chấm điểm trưng bày.",
+        "content": "1. Danh mục POSM cấp phát miễn phí theo hạng đại lý:\n• Hạng Bạc (từ 15kg/tháng): 02 Tentcard mica để bàn + 01 bộ ảnh menu thiết kế sẵn\n• Hạng Vàng (từ 40kg/tháng): 01 Standee chữ X + 01 kệ gỗ trưng bày sản phẩm + 04 Tentcard\n• Hạng Bạch Kim (từ 100kg/tháng): Gói thiết kế biển hộp đèn nhận diện đồng thương hiệu\n\n2. Quy chuẩn trưng bày điểm bán:\n• Đặt kệ trưng bày ở tầm mắt khách hàng ngay cạnh quầy thu ngân\n• Đảm bảo tối thiểu 3 mặt sản phẩm hướng logo ra ngoài, đầy đủ tem giá niêm yết\n• Nhân viên thị trường chụp ảnh trưng bày POSM hàng tháng trên ứng dụng NEXO DMS.",
+        "highlights": [
+          "Hỗ trợ trọn bộ Standee, Tentcard & Kệ trưng bày cho quán đối tác",
+          "Cung cấp file thiết kế chuẩn in ấn & ảnh truyền thông sẵn dùng",
+          "Hướng dẫn chấm điểm POSM chuẩn trên NEXO DMS"
+        ],
+        "totalViews": 3,
+        "totalDwellSeconds": 112,
+        "lastViewedAt": "2026-12-16T13:07:59.278Z",
+        "viewLogs": [],
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "projects": [
+      {
+        "id": "prj_seed_1",
+        "code": "DA-2026-01",
+        "name": "Triển khai Cung ứng Cà phê & Đào tạo Pha chế — Chuỗi Roar Q3",
+        "customerName": "Nguyễn Minh Quân (Roar Coffee)",
+        "orderCode": "KV-882104",
+        "manager": "Minh Anh",
+        "status": "active",
+        "startDate": "2026-12-11",
+        "endDate": "2027-01-01",
+        "budgetVnd": 45000000,
+        "description": "Cung cấp hạt rang xay định kỳ, setup quầy bar, hiệu chuẩn máy pha và đào tạo 6 barista.",
+        "tasks": [
+          {
+            "id": "pt_1",
+            "title": "Khảo sát mặt bằng & chốt công thức rang mẫu",
+            "status": "done",
+            "priority": "high",
+            "assignee": "Minh Anh",
+            "watchers": [
+              "Hoàng Nam"
+            ],
+            "startDate": "2026-12-11",
+            "dueDate": "2026-12-14",
+            "progressPct": 100,
+            "subtasks": [
+              {
+                "id": "st_1",
+                "title": "Gửi 3 mẫu hạt Arabica Cầu Đất test máy",
+                "done": true
+              },
+              {
+                "id": "st_2",
+                "title": "Ký biên bản duyệt gu rang",
+                "done": true
+              }
+            ],
+            "notes": "Khách chốt gu Medium Roast tỷ lệ 70/30.",
+            "createdAt": "2026-12-16T13:07:59.278Z"
+          },
+          {
+            "id": "pt_2",
+            "title": "Bàn giao lô hàng đợt 1 & máy xay định lượng",
+            "status": "in_progress",
+            "priority": "high",
+            "assignee": "Hoàng Nam",
+            "watchers": [
+              "Minh Anh"
+            ],
+            "startDate": "2026-12-15",
+            "dueDate": "2026-12-20",
+            "progressPct": 60,
+            "subtasks": [
+              {
+                "id": "st_3",
+                "title": "Đóng gói 50kg hạt van 1 chiều",
+                "done": true
+              },
+              {
+                "id": "st_4",
+                "title": "Kiểm tra tem bảo hành máy xay",
+                "done": true
+              },
+              {
+                "id": "st_5",
+                "title": "Giao nhận và ký biên bản tại quán",
+                "done": false
+              }
+            ],
+            "notes": "Hẹn giao sáng thứ 5 lúc 9h30.",
+            "createdAt": "2026-12-16T13:07:59.278Z"
+          },
+          {
+            "id": "pt_3",
+            "title": "Đào tạo vận hành quầy bar cho 6 Barista",
+            "status": "todo",
+            "priority": "medium",
+            "assignee": "Thu Trang",
+            "watchers": [
+              "Minh Anh"
+            ],
+            "startDate": "2026-12-21",
+            "dueDate": "2026-12-26",
+            "progressPct": 0,
+            "subtasks": [
+              {
+                "id": "st_6",
+                "title": "Chuẩn bị tài liệu SOP chiết xuất Espresso",
+                "done": false
+              },
+              {
+                "id": "st_7",
+                "title": "Đánh giá tay nghề & cấp chứng nhận",
+                "done": false
+              }
+            ],
+            "notes": "",
+            "createdAt": "2026-12-16T13:07:59.278Z"
+          },
+          {
+            "id": "pt_4",
+            "title": "Nghiệm thu khai trương & kích hoạt hợp đồng định kỳ",
+            "status": "review",
+            "priority": "medium",
+            "assignee": "Minh Anh",
+            "watchers": [
+              "Thu Trang"
+            ],
+            "startDate": "2026-12-27",
+            "dueDate": "2027-01-01",
+            "progressPct": 80,
+            "subtasks": [
+              {
+                "id": "st_8",
+                "title": "Chụp ảnh case-study khai trương",
+                "done": true
+              },
+              {
+                "id": "st_9",
+                "title": "Xuất hóa đơn VAT & đối soát công nợ",
+                "done": false
+              }
+            ],
+            "notes": "",
+            "createdAt": "2026-12-16T13:07:59.278Z"
+          }
+        ],
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "sopWorkflows": [
+      {
+        "id": "sop_seed_1",
+        "code": "SOP-1042",
+        "templateType": "onboarding",
+        "title": "Onboarding Đại lý Cấp 1 — Công ty An Khang",
+        "customerOrTarget": "Công ty TNHH An Khang",
+        "currentStageIndex": 1,
+        "assignee": "Hoàng Nam",
+        "status": "in_progress",
+        "stageEnteredAt": "2026-12-16T07:07:59.278Z",
+        "stages": [
+          {
+            "id": "stg_1",
+            "name": "Bàn giao Hồ sơ & Hợp đồng",
+            "ownerRole": "Sales",
+            "slaHours": 8,
+            "checklist": [
+              {
+                "id": "ck_1",
+                "label": "Kiểm tra thông tin xuất hóa đơn & địa chỉ giao hàng",
+                "required": true,
+                "done": true
+              },
+              {
+                "id": "ck_2",
+                "label": "Gắn hạng giá đại lý & hạn mức công nợ",
+                "required": true,
+                "done": true
+              }
+            ]
+          },
+          {
+            "id": "stg_2",
+            "name": "Kích hoạt Nhóm Hỗ trợ & Giao lô đầu",
+            "ownerRole": "Vận hành & Kho",
+            "slaHours": 24,
+            "checklist": [
+              {
+                "id": "ck_3",
+                "label": "Tạo nhóm Zalo CSKH riêng với khách hàng",
+                "required": true,
+                "done": true
+              },
+              {
+                "id": "ck_4",
+                "label": "Xuất lô hàng đầu tiên kèm Catalogue & hướng dẫn",
+                "required": true,
+                "done": false
+              }
+            ]
+          },
+          {
+            "id": "stg_3",
+            "name": "Kiểm tra 7 ngày & Chuyển chăm sóc định kỳ",
+            "ownerRole": "Account Manager",
+            "slaHours": 48,
+            "checklist": [
+              {
+                "id": "ck_5",
+                "label": "Gọi kiểm tra trải nghiệm sau 7 ngày sử dụng",
+                "required": true,
+                "done": false
+              },
+              {
+                "id": "ck_6",
+                "label": "Thiết lập lịch nhắc tái đặt hàng định kỳ",
+                "required": false,
+                "done": false
+              }
+            ]
+          }
+        ],
+        "history": [
+          {
+            "stageName": "Bàn giao Hồ sơ & Hợp đồng",
+            "movedBy": "Minh Anh",
+            "movedAt": "2026-12-16T07:07:59.278Z",
+            "note": "Đã duyệt hợp đồng khung & bảng giá Đại lý cấp 1."
+          }
+        ],
+        "createdAt": "2026-12-15T19:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "sop_seed_2",
+        "code": "SOP-1045",
+        "templateType": "warranty_return",
+        "title": "Đổi trả hộp hàng móp vận chuyển — Lê Hoàng Nam",
+        "customerOrTarget": "Lê Hoàng Nam (0987651122)",
+        "currentStageIndex": 0,
+        "assignee": "Thu Trang",
+        "status": "in_progress",
+        "stageEnteredAt": "2026-12-16T08:07:59.278Z",
+        "stages": [
+          {
+            "id": "stg_1",
+            "name": "Tiếp nhận & Kiểm định lỗi",
+            "ownerRole": "CSKH",
+            "slaHours": 4,
+            "checklist": [
+              {
+                "id": "ck_1",
+                "label": "Thu thập ảnh/video tình trạng thực tế & mã đơn",
+                "required": true,
+                "done": true
+              },
+              {
+                "id": "ck_2",
+                "label": "Xác nhận thời hạn bảo hành còn hiệu lực",
+                "required": true,
+                "done": false
+              }
+            ]
+          },
+          {
+            "id": "stg_2",
+            "name": "Kỹ thuật xử lý / Đổi mới kho",
+            "ownerRole": "Kho & Kỹ thuật",
+            "slaHours": 24,
+            "checklist": [
+              {
+                "id": "ck_3",
+                "label": "Kiểm tra nguyên nhân & lập phiếu xuất đổi hàng",
+                "required": true,
+                "done": false
+              },
+              {
+                "id": "ck_4",
+                "label": "Đóng gói chống sốc & bàn giao vận chuyển",
+                "required": true,
+                "done": false
+              }
+            ]
+          },
+          {
+            "id": "stg_3",
+            "name": "Bàn giao & Đo hài lòng CSAT",
+            "ownerRole": "CSKH",
+            "slaHours": 12,
+            "checklist": [
+              {
+                "id": "ck_5",
+                "label": "Xác nhận khách đã nhận hàng đổi nguyên vẹn",
+                "required": true,
+                "done": false
+              },
+              {
+                "id": "ck_6",
+                "label": "Gửi link khảo sát CSAT & đóng hồ sơ",
+                "required": false,
+                "done": false
+              }
+            ]
+          }
+        ],
+        "history": [],
+        "createdAt": "2026-12-16T08:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "internalRequests": [
+      {
+        "id": "req_seed_1",
+        "code": "DX-2026-081",
+        "category": "advance_payment",
+        "title": "Tạm ứng chi phí gặp khách hàng & mẫu thử sự kiện Q3",
+        "requesterName": "Minh Anh",
+        "department": "Kinh doanh B2B",
+        "amountVnd": 2500000,
+        "dateFrom": "2026-12-16",
+        "reason": "Chi phí di chuyển, in catalogue và cà phê mẫu thử buổi pitching với chuỗi 5 quán.",
+        "status": "pending_l2",
+        "steps": [
+          {
+            "level": 1,
+            "roleLabel": "Quản lý trực tiếp",
+            "status": "approved",
+            "reviewer": "Trưởng phòng Sales",
+            "note": "Đã kiểm tra danh sách khách hàng mục tiêu, đồng ý duyệt cấp 1.",
+            "reviewedAt": "2026-12-16T11:07:59.278Z"
+          },
+          {
+            "level": 2,
+            "roleLabel": "Kế toán / Giám đốc",
+            "status": "pending"
+          }
+        ],
+        "createdAt": "2026-12-16T08:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "req_seed_2",
+        "code": "DX-2026-082",
+        "category": "leave",
+        "title": "Đơn xin nghỉ phép năm 1 ngày (việc gia đình)",
+        "requesterName": "Hoàng Nam",
+        "department": "Vận hành & Kho",
+        "amountVnd": 0,
+        "dateFrom": "2026-12-19",
+        "dateTo": "2026-12-19",
+        "reason": "Đã bàn giao ca kiểm kê và xuất đơn cho Thu Trang hỗ trợ trong ngày.",
+        "status": "pending_l1",
+        "steps": [
+          {
+            "level": 1,
+            "roleLabel": "Quản lý trực tiếp",
+            "status": "pending"
+          }
+        ],
+        "createdAt": "2026-12-16T12:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "okrs": [
+      {
+        "id": "okr_company_1",
+        "code": "OBJ-C1",
+        "title": "Tăng trưởng doanh thu B2B bền vững & tối ưu tỷ lệ giữ chân khách hàng",
+        "period": "Q4-2026",
+        "level": "company",
+        "owner": "Ban Giám Đốc",
+        "department": "Toàn công ty",
+        "keyResults": [
+          {
+            "id": "kr_1",
+            "title": "Đạt doanh thu thực thu quý (tự đồng bộ từ đơn hàng)",
+            "unit": "VND",
+            "startValue": 0,
+            "targetValue": 300000000,
+            "currentValue": 185000000,
+            "syncMetric": "paid_revenue_vnd",
+            "owner": "Ban Giám Đốc",
+            "checkIns": [
+              {
+                "id": "ci_1",
+                "author": "Ban Giám Đốc",
+                "value": 185000000,
+                "confidence": "on_track",
+                "note": "Các hợp đồng đại lý mới về đúng tiến độ.",
+                "createdAt": "2026-12-16T13:07:59.278Z"
+              }
+            ]
+          },
+          {
+            "id": "kr_2",
+            "title": "Chốt tối thiểu 45 đơn hàng đã thanh toán",
+            "unit": "đơn",
+            "startValue": 0,
+            "targetValue": 45,
+            "currentValue": 28,
+            "syncMetric": "closed_orders",
+            "owner": "Phòng Kinh doanh",
+            "checkIns": []
+          }
+        ],
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "okr_dept_1",
+        "code": "OBJ-D1",
+        "title": "Mở rộng nguồn Lead nóng đa kênh & nâng tốc độ phản hồi",
+        "period": "Q4-2026",
+        "level": "department",
+        "parentId": "okr_company_1",
+        "owner": "Trưởng phòng Sales",
+        "department": "Kinh doanh & Marketing",
+        "keyResults": [
+          {
+            "id": "kr_3",
+            "title": "Thu hút 30 khách hàng tiềm năng nóng / VIP",
+            "unit": "khách",
+            "startValue": 0,
+            "targetValue": 30,
+            "currentValue": 18,
+            "syncMetric": "hot_leads",
+            "owner": "Marketing",
+            "checkIns": []
+          },
+          {
+            "id": "kr_4",
+            "title": "Duy trì điểm hài lòng CSAT trung bình từ 4.7/5 sao",
+            "unit": "sao",
+            "startValue": 4,
+            "targetValue": 4.7,
+            "currentValue": 4.5,
+            "syncMetric": "manual",
+            "owner": "CSKH",
+            "checkIns": []
+          }
+        ],
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "okr_ind_1",
+        "code": "OBJ-I1",
+        "title": "Hoàn thành xuất sắc chỉ tiêu đại lý khu vực TP.HCM",
+        "period": "Q4-2026",
+        "level": "individual",
+        "parentId": "okr_dept_1",
+        "owner": "Minh Anh",
+        "department": "Kinh doanh B2B",
+        "keyResults": [
+          {
+            "id": "kr_5",
+            "title": "Ký mới 6 hợp đồng cung ứng định kỳ hàng tháng",
+            "unit": "hợp đồng",
+            "startValue": 0,
+            "targetValue": 6,
+            "currentValue": 4,
+            "syncMetric": "manual",
+            "owner": "Minh Anh",
+            "checkIns": []
+          }
+        ],
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "optInForms": [
+      {
+        "id": "FRM-SAMPLE2026",
+        "formCode": "FRM-SAMPLE2026",
+        "name": "Form Đăng ký Nhận Mẫu thử & Bảng giá Đại lý",
+        "headline": "Nhận Bộ Mẫu Thử Miễn Phí & Bảng Giá Sỉ 2026",
+        "subtitle": "Điền thông tin trong 30 giây — chuyên viên sẽ liên hệ gửi bảng giá chiết khấu đến 25% và giao mẫu tận nơi.",
+        "offerBadge": "Ưu đãi Mở Đại lý Tháng này",
+        "ctaLabel": "Đăng ký nhận mẫu & bảng giá ngay",
+        "utmSource": "landing-b2b",
+        "autoSegment": "hot",
+        "autoTag": "optin-mau-thu",
+        "interestOptions": [
+          "Mở quán / Đại lý sỉ B2B",
+          "Mua combo văn phòng định kỳ",
+          "Dùng thử trải nghiệm cá nhân"
+        ],
+        "linkedJourneyId": "jrn_welcome_b2b",
+        "active": true,
+        "viewsCount": 42,
+        "submissionsCount": 9,
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "dripJourneys": [
+      {
+        "id": "jrn_welcome_b2b",
+        "name": "Chuỗi Nuôi dưỡng Khách Đăng ký Mẫu thử (0 → 14 ngày)",
+        "trigger": "optin_form",
+        "active": true,
+        "steps": [
+          {
+            "id": "ds_1",
+            "dayOffset": 0,
+            "channel": "zalo",
+            "title": "Ngày +0: Xác nhận đăng ký & Gửi Catalogue",
+            "messageTemplate": "Chào {{name}}, cảm ơn anh/chị đã đăng ký nhận bảng giá sỉ & mẫu thử. Em gửi Catalogue chi tiết để anh/chị xem trước và hẹn giao mẫu trong 24h ạ!"
+          },
+          {
+            "id": "ds_2",
+            "dayOffset": 2,
+            "channel": "zalo",
+            "title": "Ngày +2: Hỏi thăm cảm nhận mẫu thử & Case-study",
+            "messageTemplate": "Chào {{name}}, không biết anh/chị đã dùng thử mẫu hạt bên em chưa ạ? Em gửi thêm công thức pha chuẩn đang giúp các quán tăng 30% khách quen."
+          },
+          {
+            "id": "ds_3",
+            "dayOffset": 7,
+            "channel": "zalo",
+            "title": "Ngày +7: Ưu đãi chốt đơn đầu tiên giảm 10%",
+            "messageTemplate": "Chào {{name}}, tuần này bên em đang có suất hỗ trợ chiết khấu 10% + freeship cho đơn khai trương đầu tiên. Em giữ suất ưu đãi cho mình tới hết tuần nhé!"
+          }
+        ],
+        "enrollments": [
+          {
+            "id": "enr_seed_1",
+            "leadName": "Phạm Quốc Bảo",
+            "leadPhone": "0903445566",
+            "enrolledAt": "2026-12-14T13:07:59.278Z",
+            "completedStepIds": [
+              "ds_1"
+            ],
+            "status": "active"
+          }
+        ],
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "jrn_post_purchase",
+        "name": "Chuỗi Chăm sóc Sau Mua & Kích Tái Đặt (1 → 30 ngày)",
+        "trigger": "first_purchase",
+        "active": true,
+        "steps": [
+          {
+            "id": "ds_4",
+            "dayOffset": 1,
+            "channel": "zalo",
+            "title": "Ngày +1: Hướng dẫn bảo quản & sử dụng chuẩn",
+            "messageTemplate": "Chào {{name}}, cảm ơn anh/chị đã tin chọn đơn hàng đầu tiên! Em gửi nhanh 3 mẹo bảo quản giúp giữ trọn hương vị suốt 30 ngày ạ."
+          },
+          {
+            "id": "ds_5",
+            "dayOffset": 7,
+            "channel": "zalo",
+            "title": "Ngày +7: Khảo sát hài lòng CSAT",
+            "messageTemplate": "Chào {{name}}, sau 1 tuần trải nghiệm anh/chị thấy chất lượng thế nào ạ? Anh/chị chấm giúp em 1 chạm để bên em phục vụ tốt hơn nhé!"
+          },
+          {
+            "id": "ds_6",
+            "dayOffset": 30,
+            "channel": "zalo",
+            "title": "Ngày +30: Tặng Voucher tái mua 150.000đ",
+            "messageTemplate": "Chào {{name}}, chắc đợt hàng tháng trước sắp dùng hết rồi ạ! Em gửi tặng mã VIP150 giảm 150K khi anh/chị đặt lại trong tuần này nhé."
+          }
+        ],
+        "enrollments": [],
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "insidePosts": [
+      {
+        "id": "post_seed_1",
+        "title": "Cập nhật Bảng giá Đại lý Quý mới & Chính sách Thưởng vượt KPI 120%",
+        "category": "policy",
+        "content": "Từ đầu tuần này, áp dụng mức thưởng hoa hồng bậc thang mới cho đội Sales đạt từ 100% KPI trở lên và cộng thêm thưởng hợp đồng định kỳ (MRR). Đề nghị toàn bộ nhân sự đọc kỹ và nhấn Xác nhận đã đọc bên dưới.",
+        "authorName": "Ban Giám Đốc",
+        "pinned": true,
+        "acknowledgedBy": [
+          "Minh Anh",
+          "Hoàng Nam"
+        ],
+        "createdAt": "2026-12-15T23:07:59.278Z"
+      },
+      {
+        "id": "post_seed_2",
+        "title": "Vinh danh Minh Anh chốt hợp đồng cung ứng chuỗi Roar Coffee 45 triệu!",
+        "category": "recognition",
+        "content": "Chúc mừng Minh Anh đã hoàn thành xuất sắc buổi pitching và mang về hợp đồng định kỳ dài hạn đầu tháng. Cả team cùng chia sẻ kinh nghiệm ở buổi họp sáng thứ 2 nhé!",
+        "authorName": "Trưởng phòng Sales",
+        "pinned": false,
+        "acknowledgedBy": [
+          "Thu Trang"
+        ],
+        "createdAt": "2026-12-16T07:07:59.278Z"
+      },
+      {
+        "id": "post_seed_3",
+        "title": "Khảo sát: Chọn chủ đề đào tạo nội bộ Thứ 6 tuần này",
+        "category": "poll",
+        "content": "Anh chị em bình chọn chủ đề mình muốn thực hành nhất trong buổi đào tạo chiều Thứ 6 (16:00 - 17:00):",
+        "authorName": "Phòng Nhân sự & Đào tạo",
+        "pinned": false,
+        "acknowledgedBy": [],
+        "pollOptions": [
+          {
+            "id": "po_1",
+            "label": "Xử lý từ chối giá cao cho khách B2B",
+            "voters": [
+              "Minh Anh",
+              "Thu Trang"
+            ]
+          },
+          {
+            "id": "po_2",
+            "label": "Kỹ thuật chăm sóc tái mua qua Zalo OA",
+            "voters": [
+              "Hoàng Nam"
+            ]
+          },
+          {
+            "id": "po_3",
+            "label": "Quy trình kiểm kê mã vạch & quản lý lô FEFO",
+            "voters": []
+          }
+        ],
+        "createdAt": "2026-12-16T11:07:59.278Z"
+      }
+    ],
+    "companyAssets": [
+      {
+        "id": "ast_seed_1",
+        "assetCode": "TS-POS-001",
+        "name": "Máy quét mã vạch không dây Zebra DS2278",
+        "category": "pos_scanner",
+        "serialNumber": "ZB-2026-8812",
+        "valueVnd": 4800000,
+        "status": "assigned_staff",
+        "assignedTo": "Hoàng Nam",
+        "nextMaintenanceDate": "2027-01-30",
+        "notes": "Dùng cho kiểm kê kho hàng tuần.",
+        "history": [
+          {
+            "id": "ah_1",
+            "action": "Cấp phát nhân sự",
+            "holder": "Hoàng Nam",
+            "actor": "Quản lý",
+            "note": "Bàn giao kèm đế sạc & cáp USB.",
+            "at": "2026-12-04T13:07:59.278Z"
+          }
+        ],
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "ast_seed_2",
+        "assetCode": "TS-DEMO-009",
+        "name": "Máy pha Espresso Demo 1 Group + Bộ phụ kiện Barista",
+        "category": "demo_sample",
+        "serialNumber": "ESP-DEMO-909",
+        "valueVnd": 22500000,
+        "status": "loaned_client",
+        "assignedTo": "Nguyễn Minh Quân (Roar Coffee)",
+        "assignedPhone": "0909234891",
+        "dueReturnDate": "2026-12-21",
+        "nextMaintenanceDate": "2027-01-05",
+        "notes": "Cho khách mượn test thử menu trước khi ký hợp đồng năm.",
+        "history": [
+          {
+            "id": "ah_2",
+            "action": "Cho khách mượn Demo",
+            "holder": "Nguyễn Minh Quân",
+            "actor": "Minh Anh",
+            "note": "Đã ký biên bản mượn thiết bị 10 ngày.",
+            "at": "2026-12-11T13:07:59.278Z"
+          }
+        ],
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "ast_seed_3",
+        "assetCode": "TS-LAP-004",
+        "name": "Laptop Sales Dell Latitude 5440",
+        "category": "laptop",
+        "serialNumber": "DL-5440-771A",
+        "valueVnd": 19200000,
+        "status": "available",
+        "assignedTo": "Kho Hành chính",
+        "nextMaintenanceDate": "2027-02-14",
+        "notes": "Sẵn sàng cấp phát cho nhân sự Sales mới.",
+        "history": [],
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "vatInvoices": [
+      {
+        "id": "vat_seed_1",
+        "invoiceNumber": "0000128",
+        "serialCode": "1C26TKV",
+        "orderCode": "KV-882104",
+        "companyName": "CÔNG TY TNHH TM DV AN PHÁT GROUP",
+        "taxCode": "0316894210",
+        "billingAddress": "125 Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh",
+        "invoiceEmail": "ketoan@anphatgroup.vn",
+        "subtotalVnd": 12500000,
+        "vatRatePct": 8,
+        "vatAmountVnd": 1000000,
+        "totalVnd": 13500000,
+        "status": "sent",
+        "issuedAt": "2026-12-16T13:07:59.278Z",
+        "notes": "Đã gửi XML & PDF hóa đơn điện tử qua email kế toán.",
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "vat_seed_2",
+        "invoiceNumber": "0000129",
+        "serialCode": "1C26TKV",
+        "orderCode": "KV-882118",
+        "companyName": "CÔNG TY CỔ PHẦN ĐẦU TƯ MINH LONG",
+        "taxCode": "0109248812",
+        "billingAddress": "Tầng 8, Tòa nhà Keangnam, Nam Từ Liêm, Hà Nội",
+        "invoiceEmail": "finance@minhlongcorp.vn",
+        "subtotalVnd": 8400000,
+        "vatRatePct": 10,
+        "vatAmountVnd": 840000,
+        "totalVnd": 9240000,
+        "status": "unissued",
+        "notes": "Khách yêu cầu xuất hóa đơn VAT trước ngày 25.",
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "warehouses": [
+      {
+        "id": "wh_hcm_main",
+        "code": "KHO-HCM",
+        "name": "Kho Tổng TP.HCM (Tân Bình)",
+        "city": "TP. Hồ Chí Minh",
+        "address": "45 Cộng Hòa, P.4, Q. Tân Bình, TP.HCM",
+        "managerName": "Trần Minh Quang",
+        "isDefault": true,
+        "skuStock": {
+          "ROAR-ARA-500": 25,
+          "ROAR-COMBO-01": 11,
+          "ROAR-B2B-10KG": 4,
+          "ROAR-GIFT-VIP": 15
+        },
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "wh_q1_showroom",
+        "code": "SR-Q1",
+        "name": "Showroom Quận 1",
+        "city": "TP. Hồ Chí Minh",
+        "address": "88 Đồng Khởi, P. Bến Nghé, Q.1, TP.HCM",
+        "managerName": "Nguyễn Thảo Vy",
+        "skuStock": {
+          "ROAR-ARA-500": 11,
+          "ROAR-COMBO-01": 5,
+          "ROAR-B2B-10KG": 2,
+          "ROAR-GIFT-VIP": 6
+        },
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "wh_hn_branch",
+        "code": "KHO-HN",
+        "name": "Kho Chi nhánh Hà Nội",
+        "city": "Hà Nội",
+        "address": "102 Trần Duy Hưng, Cầu Giấy, Hà Nội",
+        "managerName": "Lê Hoàng Nam",
+        "skuStock": {
+          "ROAR-ARA-500": 10,
+          "ROAR-COMBO-01": 2,
+          "ROAR-B2B-10KG": 0,
+          "ROAR-GIFT-VIP": 4
+        },
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "stockTransfers": [
+      {
+        "id": "trf_seed_1",
+        "transferCode": "DC-260401",
+        "fromWarehouseId": "wh_hcm_main",
+        "fromWarehouseName": "Kho Tổng TP.HCM (Tân Bình)",
+        "toWarehouseId": "wh_q1_showroom",
+        "toWarehouseName": "Showroom Quận 1",
+        "items": [
+          {
+            "sku": "KV-001",
+            "productName": "Gói Trải Nghiệm Starter",
+            "qty": 10
+          }
+        ],
+        "status": "in_transit",
+        "createdBy": "Admin Kho",
+        "notes": "Bổ sung hàng trưng bày cuối tuần cho Showroom Q1",
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "fieldVisits": [
+      {
+        "id": "fv_seed_1",
+        "salesRep": "Nguyễn Minh Khoa",
+        "customerName": "Đại lý Gia Dụng Hoàng Gia",
+        "customerPhone": "0908112233",
+        "addressLabel": "214 Hai Bà Trưng, Quận 1, TP.HCM",
+        "lat": 10.7864,
+        "lng": 106.6957,
+        "accuracyMeters": 18,
+        "outcome": "order_closed",
+        "orderValueVnd": 8500000,
+        "notes": "Chủ đại lý hài lòng mẫu mới, đã ký đơn nhập 20 bộ.",
+        "checkedInAt": "2026-12-16T10:07:59.278Z"
+      },
+      {
+        "id": "fv_seed_2",
+        "salesRep": "Nguyễn Minh Khoa",
+        "customerName": "Cửa hàng Tiện Lợi Mai Anh",
+        "customerPhone": "0917445566",
+        "addressLabel": "512 Cách Mạng Tháng 8, Quận 3, TP.HCM",
+        "lat": 10.7819,
+        "lng": 106.6708,
+        "accuracyMeters": 24,
+        "outcome": "follow_up",
+        "notes": "Đã gửi catalogue & mẫu thử, hẹn thứ 5 gọi lại chốt chiết khấu.",
+        "checkedInAt": "2026-12-16T11:37:59.278Z"
+      }
+    ],
+    "dealRooms": [
+      {
+        "id": "DEAL-2026-01",
+        "dealCode": "DEAL-2026-01",
+        "title": "Hợp đồng cung ứng sỉ Q4 — Chuỗi An Phát Mart",
+        "clientCompany": "CÔNG TY TNHH AN PHÁT GROUP",
+        "clientContact": "Chị Nguyễn Lan Anh (Giám đốc Thu mua)",
+        "clientPhone": "0909123456",
+        "sellerOwner": "Lê Minh Tuấn (Key Account)",
+        "dealValueVnd": 185000000,
+        "stage": "negotiation",
+        "targetCloseDate": "2027-01-06",
+        "welcomeMessage": "Chào chị Lan Anh và đội ngũ An Phát! Đây là không gian làm việc chung lưu trữ trọn bộ báo giá chiết khấu bậc 1, hồ sơ năng lực và tiến độ triển khai đơn hàng Q4.",
+        "milestones": [
+          {
+            "id": "dm_1",
+            "title": "Gửi mẫu thử 5 SKU chủ lực & báo giá đại lý cấp 1",
+            "owner": "seller",
+            "dueDate": "2026-12-16",
+            "done": true,
+            "completedAt": "2026-12-16T13:07:59.278Z"
+          },
+          {
+            "id": "dm_2",
+            "title": "Phòng Thu mua An Phát duyệt mẫu & xác nhận sản lượng cam kết",
+            "owner": "buyer",
+            "dueDate": "2026-12-23",
+            "done": false
+          },
+          {
+            "id": "dm_3",
+            "title": "Thống nhất điều khoản công nợ 15 ngày & ký hợp đồng nguyên tắc",
+            "owner": "both",
+            "dueDate": "2026-12-30",
+            "done": false
+          },
+          {
+            "id": "dm_4",
+            "title": "Giao lô hàng đầu tiên tới kho trung tâm TP.HCM",
+            "owner": "seller",
+            "dueDate": "2027-01-06",
+            "done": false
+          }
+        ],
+        "docs": [
+          {
+            "id": "dd_1",
+            "title": "Bảng báo giá Đại lý Cấp 1 (Chiết khấu 25%)",
+            "category": "quote",
+            "url": "/?doc=DOC-CAT2026",
+            "summary": "Chi tiết đơn giá 12 SKU kèm chính sách thưởng doanh số quý 3%."
+          },
+          {
+            "id": "dd_2",
+            "title": "Spec Sheet Kỹ thuật & Chứng nhận chất lượng ISO",
+            "category": "spec",
+            "url": "/?doc=DOC-SPEC2026",
+            "summary": "Giấy công bố chất lượng, thông số bảo quản, hóa đơn VAT mẫu và cam kết đổi trả 7 ngày."
+          },
+          {
+            "id": "dd_3",
+            "title": "Bộ POSM Trưng bày & Dự thảo Hợp đồng nguyên tắc 2026",
+            "category": "contract",
+            "url": "/?doc=DOC-POSM2026",
+            "summary": "Danh mục POSM tài trợ điểm bán, điều khoản thanh toán 50/50 và SLA giao hàng 24h."
+          }
+        ],
+        "comments": [
+          {
+            "id": "dc_1",
+            "authorName": "Lê Minh Tuấn (KovaCRM)",
+            "authorRole": "seller",
+            "message": "Em đã cập nhật bản dự thảo hợp đồng với mức chiết khấu 25% cho đơn đầu tiên từ 150tr ạ.",
+            "createdAt": "2026-12-16T13:07:59.278Z"
+          }
+        ],
+        "viewsCount": 6,
+        "lastClientActivityAt": "2026-12-16T13:07:59.278Z",
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "payrollConfig": [
+      {
+        "staffName": "Nguyễn Minh Khoa",
+        "roleTitle": "Trưởng nhóm Kinh doanh",
+        "department": "Kinh doanh",
+        "bankName": "Vietcombank",
+        "bankAccount": "0071001298341",
+        "baseSalaryVnd": 14000000,
+        "allowanceVnd": 1500000,
+        "hourlyOtRateVnd": 120000,
+        "standardWorkDays": 26
+      },
+      {
+        "staffName": "Trần Thảo Vy",
+        "roleTitle": "Chuyên viên Sales & CSKH",
+        "department": "Kinh doanh",
+        "bankName": "Techcombank",
+        "bankAccount": "19036281904011",
+        "baseSalaryVnd": 9500000,
+        "allowanceVnd": 1000000,
+        "hourlyOtRateVnd": 85000,
+        "standardWorkDays": 26
+      },
+      {
+        "staffName": "Lê Hoàng Nam",
+        "roleTitle": "Quản lý Kho & Điều phối",
+        "department": "Vận hành",
+        "bankName": "MB Bank",
+        "bankAccount": "0888123456789",
+        "baseSalaryVnd": 11000000,
+        "allowanceVnd": 1200000,
+        "hourlyOtRateVnd": 95000,
+        "standardWorkDays": 26
+      }
+    ],
+    "payrollRuns": [],
+    "salesSquads": [
+      {
+        "id": "sq_hcm_gt",
+        "code": "TEAM-HCM-GT",
+        "name": "Đội GT Miền Nam (Đi tuyến Thị trường)",
+        "region": "TP.HCM & Miền Nam",
+        "channel": "GT",
+        "asmName": "Trần Minh Quân (ASM Nam)",
+        "supervisorName": "Minh Anh",
+        "monthlyTargetVnd": 180000000,
+        "dataIsolation": "team_only",
+        "territories": [
+          "Quận 1",
+          "Quận 3",
+          "Bình Thạnh",
+          "TP. Thủ Đức"
+        ],
+        "members": [
+          {
+            "id": "mem_minhanh",
+            "name": "Minh Anh",
+            "phone": "0901234561",
+            "roleLevel": "GSBH",
+            "routeDays": [
+              "T2",
+              "T4",
+              "T6"
+            ],
+            "visitFrequency": "F4",
+            "monthlyTargetVnd": 100000000,
+            "active": true
+          },
+          {
+            "id": "mem_hoangnam",
+            "name": "Hoàng Nam",
+            "phone": "0901234564",
+            "roleLevel": "SALES",
+            "routeDays": [
+              "T3",
+              "T5",
+              "T7"
+            ],
+            "visitFrequency": "F4",
+            "monthlyTargetVnd": 80000000,
+            "active": true
+          }
+        ],
+        "notes": "Phụ trách điểm bán lẻ kênh GT nội thành TP.HCM, check-in GPS & chụp ảnh trưng bày.",
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "sq_hn_b2b",
+        "code": "TEAM-HN-B2B",
+        "name": "Đội B2B & Đại Lý Miền Bắc",
+        "region": "Hà Nội & Miền Bắc",
+        "channel": "B2B",
+        "asmName": "Nguyễn Hải Đăng (ASM Bắc)",
+        "supervisorName": "Quốc Hùng",
+        "monthlyTargetVnd": 240000000,
+        "dataIsolation": "team_only",
+        "territories": [
+          "Cầu Giấy",
+          "Ba Đình",
+          "Đống Đa",
+          "Hải Phòng"
+        ],
+        "members": [
+          {
+            "id": "mem_quochung",
+            "name": "Quốc Hùng",
+            "phone": "0901234562",
+            "roleLevel": "GSBH",
+            "routeDays": [
+              "T2",
+              "T5"
+            ],
+            "visitFrequency": "F2",
+            "monthlyTargetVnd": 140000000,
+            "active": true
+          },
+          {
+            "id": "mem_duchuy",
+            "name": "Đức Huy",
+            "phone": "0901234565",
+            "roleLevel": "SALES",
+            "routeDays": [
+              "T3",
+              "T6"
+            ],
+            "visitFrequency": "F2",
+            "monthlyTargetVnd": 100000000,
+            "active": true
+          }
+        ],
+        "notes": "Chuyên khai thác đại lý cấp 1/2, nhà phân phối và ký hợp đồng cung ứng B2B.",
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "sq_online",
+        "code": "TEAM-OMNI-01",
+        "name": "Đội Telesale & Social Omni",
+        "region": "Toàn quốc (Online)",
+        "channel": "ONLINE",
+        "asmName": "Trần Minh Quân (ASM Nam)",
+        "supervisorName": "Thảo Linh",
+        "monthlyTargetVnd": 150000000,
+        "dataIsolation": "rep_only",
+        "territories": [
+          "Zalo OA",
+          "Facebook Ads",
+          "Instagram",
+          "TikTok Shop"
+        ],
+        "members": [
+          {
+            "id": "mem_thaolinh",
+            "name": "Thảo Linh",
+            "phone": "0901234563",
+            "roleLevel": "GSBH",
+            "routeDays": [
+              "T2",
+              "T3",
+              "T4",
+              "T5",
+              "T6",
+              "T7"
+            ],
+            "visitFrequency": "F8",
+            "monthlyTargetVnd": 90000000,
+            "active": true
+          },
+          {
+            "id": "mem_phuongvy",
+            "name": "Phương Vy",
+            "phone": "0901234566",
+            "roleLevel": "SALES",
+            "routeDays": [
+              "T2",
+              "T3",
+              "T4",
+              "T5",
+              "T6",
+              "T7"
+            ],
+            "visitFrequency": "F8",
+            "monthlyTargetVnd": 60000000,
+            "active": true
+          }
+        ],
+        "notes": "Xử lý lead nóng từ Opt-in Form, Zalo/FB Inbox và bám đuổi chuỗi chăm sóc tự động.",
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "roleplaySessions": [],
+    "salesECards": [
+      {
+        "id": "ec_minhanh",
+        "code": "MINHANH",
+        "salesRep": "Minh Anh",
+        "roleTitle": "Trưởng Đội Bán Hàng (GSBH Miền Nam)",
+        "squadCode": "TEAM-HCM-GT",
+        "phone": "0901234561",
+        "zaloPhone": "0901234561",
+        "email": "minhanh@nexoerp.asia",
+        "companyName": "NEXO Business Vietnam",
+        "headline": "Chuyên gia phân phối GT & setup combo bán chạy TP.HCM",
+        "bio": "Hỗ trợ mở điểm bán nhanh 24h, chính sách chiết khấu linh hoạt, đổi trả 7 ngày và chăm sóc trực tiếp 1-1 qua Zalo.",
+        "featuredSkus": [],
+        "viewsCount": 48,
+        "leadsCaptured": 9,
+        "active": true,
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "ec_quochung",
+        "code": "QUOCHUNG",
+        "salesRep": "Quốc Hùng",
+        "roleTitle": "Giám sát B2B & Đại Lý Miền Bắc",
+        "squadCode": "TEAM-HN-B2B",
+        "phone": "0901234562",
+        "zaloPhone": "0901234562",
+        "email": "quochung@nexoerp.asia",
+        "companyName": "NEXO Business Vietnam",
+        "headline": "Tư vấn hợp đồng cung ứng B2B, đại lý cấp 1 & hóa đơn VAT",
+        "bio": "Cam kết nguồn hàng ổn định, hạn mức công nợ hấp dẫn cho đối tác chiến lược khu vực miền Bắc.",
+        "featuredSkus": [],
+        "viewsCount": 35,
+        "leadsCaptured": 6,
+        "active": true,
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "ec_thaolinh",
+        "code": "THAOLINH",
+        "salesRep": "Thảo Linh",
+        "roleTitle": "Trưởng Nhóm Telesale & Chăm sóc VIP",
+        "squadCode": "TEAM-OMNI-01",
+        "phone": "0901234563",
+        "zaloPhone": "0901234563",
+        "email": "thaolinh@nexoerp.asia",
+        "companyName": "NEXO Business Vietnam",
+        "headline": "Tư vấn nhanh 5 phút · Giao toàn quốc · Quà tặng VIP",
+        "bio": "Luôn sẵn sàng gửi báo giá chi tiết và ưu đãi thành viên mới qua Zalo chỉ trong 1 chạm.",
+        "featuredSkus": [],
+        "viewsCount": 62,
+        "leadsCaptured": 14,
+        "active": true,
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "b2bPartners": [
+      {
+        "id": "b2b_hoanggia",
+        "code": "DL-HOANGGIA",
+        "companyName": "Công ty TNHH Phân Phối Hoàng Gia",
+        "contactName": "Anh Trần Hoàng Gia",
+        "phone": "0908881234",
+        "email": "nhaphang@hoanggia.vn",
+        "taxCode": "0316284910",
+        "address": "128 Nguyễn Trãi, Quận 1, TP.HCM",
+        "tier": "platinum",
+        "discountPct": 20,
+        "creditLimitVnd": 200000000,
+        "usedCreditVnd": 45000000,
+        "accountManager": "Minh Anh",
+        "squadCode": "TEAM-HCM-GT",
+        "totalOrders": 14,
+        "totalSpendVnd": 312000000,
+        "active": true,
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      },
+      {
+        "id": "b2b_minhphat",
+        "code": "DL-MINHPHAT",
+        "companyName": "Đại lý Tổng hợp Minh Phát Hà Nội",
+        "contactName": "Chị Nguyễn Lan Hương",
+        "phone": "0912777888",
+        "email": "ketoan@minhphathn.vn",
+        "taxCode": "0109482716",
+        "address": "86 Trần Duy Hưng, Cầu Giấy, Hà Nội",
+        "tier": "gold",
+        "discountPct": 15,
+        "creditLimitVnd": 120000000,
+        "usedCreditVnd": 22000000,
+        "accountManager": "Quốc Hùng",
+        "squadCode": "TEAM-HN-B2B",
+        "totalOrders": 9,
+        "totalSpendVnd": 168000000,
+        "active": true,
+        "createdAt": "2026-12-16T13:07:59.278Z",
+        "updatedAt": "2026-12-16T13:07:59.278Z"
+      }
+    ],
+    "visionScans": [],
+    "winbackActions": [],
+    "shipments": {},
+    "playbooks": [
+      {
+        "id": "pb_price",
+        "objection": "Giá bên em hơi cao hơn chỗ khác",
+        "category": "Giá cả",
+        "response": "Dạ em hiểu anh/chị rất kỹ khi so sánh giá ạ. Điểm khác biệt bên em là hàng chuẩn mới xuất xưởng, bảo hành đổi mới 7 ngày và freeship tận nơi. Nếu anh/chị chốt combo hôm nay em xin gửi thêm ưu đãi giảm 10% để trải nghiệm thử trước ạ.",
+        "upsellTip": "Đề xuất gói Combo tiết kiệm 15%/đơn vị thay vì mua lẻ.",
+        "createdAt": "2026-12-16T13:07:43.164Z"
+      },
+      {
+        "id": "pb_think",
+        "objection": "Để anh/chị suy nghĩ thêm đã nhé",
+        "category": "Trì hoãn",
+        "response": "Dạ vâng ạ, anh/chị cứ cân nhắc thoải mái nhé. Em xin phép giữ mã ưu đãi hiện tại đến 18h hôm nay cho mình, nếu có điểm nào còn lăn tăn về chất lượng hay giao hàng anh/chị nhắn em gửi ảnh thật/feedback khách vừa nhận để mình yên tâm hơn ạ.",
+        "upsellTip": "Gửi kèm 1 ảnh feedback từ Thư viện ảnh + hẹn follow-up sau 48h.",
+        "createdAt": "2026-12-16T13:07:43.166Z"
+      }
+    ],
+    "publicCatalog": {
+      "storeName": "NEXO Store",
+      "tagline": "Đặt hàng nhanh & nhận ưu đãi chăm sóc trực tiếp qua Zalo",
+      "bankCode": "VCB",
+      "accountNumber": "1029384756",
+      "accountName": "NEXO BUSINESS",
+      "items": [
+        {
+          "id": "pkg_starter",
+          "name": "Gói Trải Nghiệm (Tiết kiệm 15%)",
+          "priceVnd": 490000,
+          "description": "Phù hợp khách hàng mới dùng thử lần đầu, freeship toàn quốc."
+        },
+        {
+          "id": "pkg_combo",
+          "name": "Combo Bán Chạy (Tặng quà kèm)",
+          "priceVnd": 1290000,
+          "description": "Lựa chọn tối ưu nhất cho khách quen & văn phòng, giao nhanh 24h."
+        },
+        {
+          "id": "pkg_vip",
+          "name": "Gói VIP / Đại Lý Sỉ",
+          "priceVnd": 3500000,
+          "description": "Chiết khấu cao nhất kèm ưu đãi tích điểm và hỗ trợ 1-1."
+        }
+      ]
+    },
+    "targets": {
+      "month": "2026-12",
+      "teamTargetVnd": 150000000,
+      "defaultCogsPercent": 52,
+      "repTargets": {
+        "Minh Anh": 55000000,
+        "Quốc Hùng": 50000000,
+        "Thảo Linh": 45000000
+      }
+    },
+    "deliveryAddresses": {},
+    "callLogs": [],
+    "workspaceCrm": {
+      "leads": [],
+      "campaigns": [],
+      "orders": [],
+      "tasks": [],
+      "notifications": []
+    },
+    "zaloMetaLogs": [],
+    "voipCallQa": [],
+    "ecommerceOrders": [],
+    "carrierWaybills": [],
+    "codBatches": [],
+    "einvoices": [],
+    "econtracts": [],
+    "posReceipts": [],
+    "cashflow": [],
+    "warranties": [],
+    "creditLimits": [],
+    "vietqrLogs": [],
+    "salesReturns": [],
+    "promotions": [],
+    "reorderReminders": [],
+    "posShifts": [],
+    "giftVouchers": [],
+    "prepaidWallets": [],
+    "loyaltyMembers": [],
+    "consignments": [],
+    "packingSessions": [],
+    "handoverManifests": [],
+    "objectionPlaybook": [],
+    "productBundles": [],
+    "lotExpiryBatches": [],
+    "slowStockPlans": [],
+    "liveSessions": [],
+    "collaborators": [],
+    "adSpend": [],
+    "fixedAssets": [],
+    "staffAdvances": [],
+    "serialNumbers": [],
+    "deposits": [],
+    "supplierPayables": [],
+    "posExchanges": [],
+    "trialRequests": [],
+    "commercialSubscription": {},
+    "onboardingState": {},
+    "printTemplates": {},
+    "alertRules": {},
+    "tenants": [],
+    "enterpriseWebhookLogs": [],
+    "customerInteractionLogs": [],
+    "erpSuiteState": {},
+    "erpModulesConfig": {},
+    "posChainPro": {},
+    "wms3pl": {},
+    "nexoTier1": {},
+    "nexoFrontier": {},
+    "nexoApex": {},
+    "nexoHorizon": {}
+  }
+}

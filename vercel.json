@@ -4,7 +4,7 @@
   "functions": {
     "api/index.ts": {
       "maxDuration": 30,
-      "includeFiles": "firebase-applet-config.json"
+      "includeFiles": "{firebase-applet-config.json,data/nexo-initial-backup.json}"
     }
   },
   "headers": [
