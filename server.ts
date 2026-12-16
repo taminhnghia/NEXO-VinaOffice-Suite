@@ -10207,14 +10207,18 @@ function requireMemberSession(
     }
   }
   const hasAnySuperAdmin = members.some((m) => m.isSuperAdmin && m.active);
-  // Automatically treat the earliest active manager as Super Admin if upgrading an older database
+  const memberEmailLower = (member.email || '').trim().toLowerCase();
+  const isBootstrappedAdminMember =
+    Boolean(memberEmailLower) && BOOTSTRAPPED_FIREBASE_ADMINS.includes(memberEmailLower);
+  // Automatically treat bootstrapped admin emails or earliest active manager as Super Admin
   const inferredSuperAdmin =
     Boolean(member.isSuperAdmin) ||
+    isBootstrappedAdminMember ||
     (!hasAnySuperAdmin && member.role === 'manager' && members.find((m) => m.role === 'manager' && m.active)?.id === member.id);
   return {
     payload: {
       ...payload,
-      role: member.role,
+      role: inferredSuperAdmin ? 'manager' : member.role,
       isSuperAdmin: inferredSuperAdmin,
       fullName: member.fullName,
       email: member.email,
@@ -10557,11 +10561,16 @@ app.post('/api/auth/login', (req, res) => {
     return;
   }
 
+  const matchedEmailLower = (matched.email || '').trim().toLowerCase();
+  const isBootstrappedAdminEmail =
+    Boolean(matchedEmailLower) && BOOTSTRAPPED_FIREBASE_ADMINS.includes(matchedEmailLower);
   const isSuperAdmin =
     Boolean(matched.isSuperAdmin) ||
+    isBootstrappedAdminEmail ||
     (!hasAnySuperAdmin && matched.role === 'manager' && matched.id === firstActiveManagerId);
-  if (isSuperAdmin && !matched.isSuperAdmin) {
+  if (isSuperAdmin && (!matched.isSuperAdmin || matched.role !== 'manager')) {
     matched.isSuperAdmin = true;
+    matched.role = 'manager';
   }
   matched.lastLoginAt = new Date().toISOString();
   writeMembers(members);
@@ -10592,17 +10601,16 @@ app.post('/api/auth/firebase-bridge', async (req, res) => {
       path.resolve(process.cwd(), 'firebase-applet-config.json'),
     ];
     const fbCfgPath = candidateFbPaths.find((p) => fs.existsSync(p)) || '';
-    if (!fbCfgPath) {
+    const fbCfg = fbCfgPath
+      ? (JSON.parse(fs.readFileSync(fbCfgPath, 'utf8')) as { apiKey?: string })
+      : {};
+    const firebaseApiKey = fbCfg.apiKey || process.env.VITE_FIREBASE_API_KEY || '';
+    if (!firebaseApiKey) {
       res.status(503).json({ error: 'Chưa cấu hình kết nối tài khoản Google.' });
       return;
     }
-    const fbCfg = JSON.parse(fs.readFileSync(fbCfgPath, 'utf8')) as { apiKey?: string };
-    if (!fbCfg.apiKey) {
-      res.status(503).json({ error: 'Thiếu khóa kết nối xác thực.' });
-      return;
-    }
     const lookupRes = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(fbCfg.apiKey)}`,
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseApiKey)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

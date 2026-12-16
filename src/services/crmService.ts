@@ -119,6 +119,11 @@ export async function ensureUserDocuments(user: User): Promise<{
   const profileRef = doc(db, 'users', user.uid);
   const secRef = doc(db, 'users', user.uid, 'private', 'security');
 
+  const lowerEmail = (user.email || '').toLowerCase();
+  const isAdminEmail =
+    user.emailVerified &&
+    BOOTSTRAPPED_ADMIN_EMAILS.some((e) => e.toLowerCase() === lowerEmail);
+
   let profileData: UserProfile | null = null;
   try {
     const snap = await getDoc(profileRef);
@@ -130,10 +135,6 @@ export async function ensureUserDocuments(user: User): Promise<{
   }
 
   if (!profileData) {
-    const lowerEmail = (user.email || '').toLowerCase();
-    const isAdminEmail =
-      user.emailVerified &&
-      BOOTSTRAPPED_ADMIN_EMAILS.some((e) => e.toLowerCase() === lowerEmail);
     const newProfile = {
       uid: user.uid,
       displayName: clampString(user.displayName || user.email?.split('@')[0] || 'User', 120),
@@ -155,6 +156,17 @@ export async function ensureUserDocuments(user: User): Promise<{
       } as UserProfile;
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, `users/${user.uid}`);
+    }
+  } else if (isAdminEmail && profileData.role !== 'manager') {
+    try {
+      await updateDoc(profileRef, {
+        role: 'manager',
+        updatedAt: serverTimestamp(),
+      });
+      profileData = { ...profileData, role: 'manager' };
+    } catch {
+      // Keep local elevated role even if Firestore profile sync retries later
+      profileData = { ...profileData, role: 'manager' };
     }
   }
 

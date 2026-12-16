@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { getRedirectResult, onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import {
   BarChart3,
@@ -903,13 +903,18 @@ function KovaCRMWorkspace() {
     }
   }, [theme]);
 
-  // Listen to Firebase Auth state
+  // Listen to Firebase Auth state (and resolve any Google SSO redirect sign-in result)
   useEffect(() => {
+    getRedirectResult(auth).catch(() => {});
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       if (firebaseUser) {
         setMemberUser(null);
         setTwoFactorVerified(false);
+        const fbEmailLower = (firebaseUser.email || '').toLowerCase();
+        const isBootstrappedFbAdmin =
+          Boolean(fbEmailLower) &&
+          BOOTSTRAPPED_ADMIN_EMAILS.some((e) => e.toLowerCase() === fbEmailLower);
         try {
           const { profile: p, security: s } = await ensureUserDocuments(firebaseUser);
           setProfile(p);
@@ -919,7 +924,7 @@ function KovaCRMWorkspace() {
           if (!p.twoFactorEnabled || !s.twoFactorSecret) {
             setTwoFactorVerified(true);
           }
-          if (p.role === 'manager') {
+          if (p.role === 'manager' || isBootstrappedFbAdmin) {
             firebaseUser
               .getIdToken()
               .then((idToken) => bridgeFirebaseManagerToken(idToken))
@@ -927,6 +932,13 @@ function KovaCRMWorkspace() {
           }
         } catch (err) {
           console.error('Failed to bootstrap user docs:', err);
+          if (isBootstrappedFbAdmin) {
+            setTwoFactorVerified(true);
+            firebaseUser
+              .getIdToken()
+              .then((idToken) => bridgeFirebaseManagerToken(idToken))
+              .catch(() => {});
+          }
         }
       } else if (!isMemberOnlyMode()) {
         setTwoFactorVerified(false);

@@ -1039,7 +1039,7 @@ export const ErpAppLauncherModal: React.FC<ErpAppLauncherModalProps> = ({
                         {cat.title}
                       </h3>
                     )}
-                    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-3 sm:gap-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-5">
                       {visibleApps.map((app) => {
                         const Icon = app.icon;
                         return (
@@ -1051,13 +1051,13 @@ export const ErpAppLauncherModal: React.FC<ErpAppLauncherModalProps> = ({
                               onSelectTarget(app.target);
                               onClose();
                             }}
-                            className="group flex flex-col sm:flex-row items-center sm:items-center gap-1.5 sm:gap-2.5 rounded-xl border border-slate-200/80 bg-white px-2 py-2.5 sm:px-2.5 sm:py-2 text-center sm:text-left transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 active:scale-[0.98] cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700/80 dark:hover:bg-indigo-950/35"
+                            className="group flex flex-col sm:flex-row items-center sm:items-center gap-1.5 sm:gap-2 rounded-xl border border-slate-200/80 bg-white px-2 py-2 sm:px-2 sm:py-1.5 text-center sm:text-left transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 active:scale-[0.98] cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700/80 dark:hover:bg-indigo-950/35"
                           >
-                            <div className="flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 group-hover:border-indigo-200 group-hover:bg-white dark:border-slate-800 dark:bg-slate-950 dark:group-hover:border-indigo-800">
-                              <Icon className={`h-4 w-4 ${app.iconColorClass}`} />
+                            <div className="flex h-8 w-8 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 group-hover:border-indigo-200 group-hover:bg-white dark:border-slate-800 dark:bg-slate-950 dark:group-hover:border-indigo-800">
+                              <Icon className={`h-4 w-4 sm:h-3.5 sm:w-3.5 ${app.iconColorClass}`} />
                             </div>
                             <div className="min-w-0 w-full sm:flex-1">
-                              <div className="truncate text-[11px] sm:text-xs font-semibold text-slate-900 dark:text-slate-100 leading-tight">
+                              <div className="truncate text-[11px] font-semibold text-slate-900 dark:text-slate-100 leading-tight">
                                 {app.label}
                               </div>
                               <div className="hidden sm:block truncate text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-tight">

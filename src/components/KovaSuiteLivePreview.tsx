@@ -7,8 +7,10 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FileCheck2,
+  FileText,
   GitBranch,
   Globe,
+  Keyboard,
   MapPin,
   MessageSquare,
   QrCode,
@@ -31,7 +33,8 @@ export type PreviewSuiteKey =
   | 'posSupply'
   | 'financeTax'
   | 'servicePortals'
-  | 'erpEnterprise';
+  | 'erpEnterprise'
+  | 'vinaOffice';
 
 interface KovaSuiteLivePreviewProps {
   suite: PreviewSuiteKey;
@@ -53,6 +56,7 @@ export const KovaSuiteLivePreview: React.FC<KovaSuiteLivePreviewProps> = ({
         financeTax: 'NEXO · Live P&L, Cash Approvals, AR/AP & Decree 123 E-Invoicing',
         servicePortals: 'NEXO · Session Cards, Warranty, Tech Dispatch & 10 Public Portals',
         erpEnterprise: 'NEXO · Enterprise ERP, 360° Control, What-If Forecast & Flowcharts',
+        vinaOffice: 'VinaOffice × NEXO · Word, Excel, Slide, PDF OCR, ERP Sync & NétViệt IME',
       }
     : {
         crm: 'NEXO · CRM 360°, Chia số tự động, VoIP & Automation Bán hàng',
@@ -62,6 +66,7 @@ export const KovaSuiteLivePreview: React.FC<KovaSuiteLivePreviewProps> = ({
         financeTax: 'NEXO · Báo cáo P&L, Duyệt chi chứng từ, Công nợ & HĐĐT ND123',
         servicePortals: 'NEXO · Thẻ liệu trình, Bảo hành, Điều phối KTV & 10 Cổng Công khai',
         erpEnterprise: 'NEXO · ERP Doanh nghiệp, Kiểm soát 360°, Dự báo What-If & Lưu đồ Quy trình',
+        vinaOffice: 'VinaOffice × NEXO · Word, Excel, Slide, PDF OCR, Đồng bộ ERP & Bộ gõ NétViệt',
       };
 
   return (
@@ -883,6 +888,119 @@ export const KovaSuiteLivePreview: React.FC<KovaSuiteLivePreviewProps> = ({
                   >
                     <div className="flex items-start gap-2.5 min-w-0">
                       <Icon className="w-4 h-4 text-indigo-600 dark:text-indigo-400 mt-0.5 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                          {item.title}
+                        </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">{item.detail}</div>
+                      </div>
+                    </div>
+                    <span className={`inline-flex items-center gap-1 text-xs font-semibold shrink-0 ${item.rightCls}`}>
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      {item.rightTop}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {suite === 'vinaOffice' && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-3 gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {isEn ? 'ERP-Synced Docs' : 'Tài liệu đồng bộ ERP'}
+                </div>
+                <div className="mt-0.5 font-display font-mono-num tabular-nums text-xl font-extrabold text-teal-700 dark:text-teal-400">
+                  {isEn ? '128 files' : '128 hồ sơ'}
+                </div>
+                <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                  {isEn ? 'Two-way live sync' : 'Đồng bộ 2 chiều tức thì'}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {isEn ? 'Office Compatibility' : 'Tương thích định dạng'}
+                </div>
+                <div className="mt-0.5 font-display font-mono-num tabular-nums text-xl font-extrabold text-slate-900 dark:text-white">
+                  DOCX · XLSX
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {isEn ? 'Slide · PDF · Local OCR' : 'Slide · PDF · OCR tại máy'}
+                </div>
+              </div>
+              <div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {isEn ? 'Vietnamese IME' : 'Bộ gõ tích hợp'}
+                </div>
+                <div className="mt-0.5 font-display font-mono-num tabular-nums text-xl font-extrabold text-indigo-600 dark:text-indigo-400">
+                  NétViệt VI
+                </div>
+                <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                  {isEn ? 'Telex · VNI · Spellcheck' : 'Telex · VNI · Chính tả'}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {(isEn
+                ? [
+                    {
+                      icon: FileText,
+                      title: 'Word, Spreadsheet & Slide Editor with 2-Way NEXO ERP Bridge',
+                      detail: 'Pull HR profiles, TT200 accounting journals & orders straight into docs and push finalized reports back',
+                      rightTop: 'Synced',
+                      rightCls: 'text-emerald-600 dark:text-emerald-400',
+                    },
+                    {
+                      icon: FileCheck2,
+                      title: 'PDF Studio, SHA-256 Digital Signature & On-Device Vietnamese OCR',
+                      detail: 'Merge/split PDFs, verify contract integrity with SHA-256 hashes & extract Vietnamese text offline',
+                      rightTop: 'SHA-256 Ready',
+                      rightCls: 'text-indigo-600 dark:text-indigo-400',
+                    },
+                    {
+                      icon: Keyboard,
+                      title: 'NétViệt Vietnamese IME · Office Macros, Word Memory & Encoding Converter',
+                      detail: 'Telex/VNI/Simple Telex/VIQR, 1-click spellcheck fix, English auto-restore & TCVN3/VNI conversion',
+                      rightTop: '0ms Client',
+                      rightCls: 'text-teal-700 dark:text-teal-400',
+                    },
+                  ]
+                : [
+                    {
+                      icon: FileText,
+                      title: 'Soạn thảo Word, Bảng tính Excel & Slide liên thông 2 chiều NEXO ERP',
+                      detail: 'Kéo trực tiếp hồ sơ nhân sự, bút toán TT200 & đơn hàng vào văn bản rồi đồng bộ ngược về kho tài liệu ERP',
+                      rightTop: 'Đã đồng bộ',
+                      rightCls: 'text-emerald-600 dark:text-emerald-400',
+                    },
+                    {
+                      icon: FileCheck2,
+                      title: 'Xử lý PDF, Ký số SHA-256 & Nhận dạng OCR Tiếng Việt tại máy',
+                      detail: 'Gộp/tách/đóng dấu PDF, ký hợp đồng xác thực mã băm SHA-256 và trích xuất chữ từ ảnh chụp ngay trên trình duyệt',
+                      rightTop: 'Chuẩn SHA-256',
+                      rightCls: 'text-indigo-600 dark:text-indigo-400',
+                    },
+                    {
+                      icon: Keyboard,
+                      title: 'Bộ gõ tiếng Việt NétViệt · Gõ tắt văn phòng, Nhớ từ & Chuyển mã',
+                      detail: 'Hỗ trợ Telex/VNI/VIQR, sửa chính tả 1 chạm, khôi phục từ tiếng Anh, gợi ý Tab & chuyển mã Unicode/TCVN3/VNI',
+                      rightTop: 'Thuần Client',
+                      rightCls: 'text-teal-700 dark:text-teal-400',
+                    },
+                  ]
+              ).map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.title}
+                    className="p-3.5 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <Icon className="w-4 h-4 text-teal-700 dark:text-teal-400 mt-0.5 shrink-0" />
                       <div className="min-w-0">
                         <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
                           {item.title}

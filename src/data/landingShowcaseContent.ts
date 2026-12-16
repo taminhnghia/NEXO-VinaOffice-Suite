@@ -616,13 +616,14 @@ export const PRICING_TIERS_EN = [
       'Camera Barcode POS, dual VietQR display & 1-click Excel catalog import',
       'Actual-quantity O2C sales, customer deposits & pre-shipment stock verification',
       'Multi-UOM inventory, basic AR 131 / AP 331 ledgers & cashbook tracking',
+      'Built-in VinaOffice suite (Word, Excel, Slide) & NétViệt Vietnamese IME',
       '4 self-service portals: quick order, booking, digital e-Card & lead form',
     ],
   },
   {
     id: 'growth' as LandingPlanId,
     name: 'NEXO Growth',
-    tagline: 'Complete closed-loop ERP for multi-branch retail, F&B, distribution, and finance governance.',
+    tagline: 'Complete closed-loop ERP for multi-branch retail, F&B, distribution, VinaOffice, and finance governance.',
     monthlyPriceVnd: 1590000,
     annualMonthlyPriceVnd: 1290000,
     userLimit: 'Up to 35 users',
@@ -632,8 +633,8 @@ export const PRICING_TIERS_EN = [
     features: [
       'Full O2C & P2P closed loop: deposits/prepayments auto-netted on actual shipped & received qty',
       'FEFO lot/expiry WMS, atomic stock checks, automatic backorder split & 3-way match',
-      'Universal clickable links across SO, PO, AR 131, AP 331, warehouse slips & HR Org Chart',
-      'Full CRM 360°, Field DMS GPS routes, OKR, LMS, Wiki, SHA-256 E-Sign & multi-tier approvals',
+      'Full VinaOffice suite (Word, Excel, Slide, PDF OCR, SHA-256 e-sign) with 2-way ERP sync & NétViệt IME',
+      'Full CRM 360°, Field DMS GPS routes, OKR, LMS, Wiki, Org Chart & multi-tier approvals',
       'Real-time P&L, TT200 accounting, Decree 123 e-invoicing & all 10 branded web portals',
     ],
   },
@@ -647,7 +648,7 @@ export const PRICING_TIERS_EN = [
     branchLimit: 'Unlimited branches / warehouses',
     ctaLabel: 'Request Enterprise Plan',
     features: [
-      'Full CEO & executive 360° control across all modules with unlimited users & branches',
+      'Full CEO & executive 360° control + VinaOffice with unlimited users, documents & branches',
       'MRP/BOM manufacturing, QC inspection, Landed Cost allocation, Rebates & Risk Guardrails',
       'Custom domain, open REST API/Webhooks for banking, e-invoicing, carriers & marketplaces',
       'Dedicated implementation engineer for Excel migration, role setup & team training',
@@ -757,6 +758,10 @@ export const FAQ_ITEMS_EN = [
   {
     q: 'Can store counters and field reps keep working when internet drops?',
     a: 'Yes. NEXO installs as a lightweight mobile & desktop PWA with offline caching so cashiers and field sales reps keep scanning barcodes and logging orders seamlessly, syncing automatically once reconnected.',
+  },
+  {
+    q: 'Are the VinaOffice digital suite and NétViệt Vietnamese IME built into NEXO ERP?',
+    a: 'Yes. VinaOffice is natively embedded inside NEXO ERP so teams can draft Word documents, build Excel spreadsheets, present slides, process PDFs/local Vietnamese OCR, and e-sign with SHA-256 directly in the browser — with two-way sync to HR profiles, accounting journals, and contracts. The pure-client NétViệt IME (Telex/VNI/VIQR, spellcheck, office macros, and encoding converter) is included at no extra cost.',
   },
   {
     q: 'How are permissions and financial records protected across branches?',

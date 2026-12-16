@@ -8,6 +8,7 @@ import {
   Cloud,
   Cpu,
   Database,
+  FileText,
   Globe,
   Layers,
   Loader2,
@@ -21,7 +22,7 @@ import {
 } from 'lucide-react';
 import type { Language } from '../types';
 
-type IndustryId = 'retail_fnb' | 'fmcg_dms' | 'wms_3pl' | 'enterprise_finance';
+type IndustryId = 'retail_fnb' | 'fmcg_dms' | 'wms_3pl' | 'enterprise_finance' | 'vinaoffice_suite';
 
 interface BlueprintModule {
   id: string;
@@ -314,10 +315,77 @@ const INDUSTRY_BLUEPRINTS: IndustryBlueprint[] = [
       },
     ],
   },
+  {
+    id: 'vinaoffice_suite',
+    tabVi: 'Văn phòng số VinaOffice',
+    tabEn: 'VinaOffice Digital Suite',
+    icon: FileText,
+    headlineVi: 'Bộ văn phòng thuần web Word, Excel, Slide, PDF, OCR & Bộ gõ NétViệt đồng bộ thẳng ERP.',
+    headlineEn: 'All-in-one web Word, Excel, Slide, PDF, local OCR & NétViệt IME synchronized natively with ERP.',
+    summaryVi:
+      'Thay thế hoàn toàn phần mềm văn phòng rời rạc và gõ ngoài: soạn thảo hợp đồng, báo cáo bảng tính, ký số SHA-256 và kéo trực tiếp dữ liệu Nhân sự, Kế toán, Công nợ từ NEXO ERP vào tài liệu trong 1 chạm.',
+    summaryEn:
+      'Replace fragmented desktop suites with unified document authoring, spreadsheets, SHA-256 e-signing, local Vietnamese OCR, and 1-click two-way ERP data sync.',
+    metrics: [
+      { value: 'All-in-1', labelVi: 'Word · Excel · Slide · PDF · OCR', labelEn: 'Word · Excel · Slide · PDF · OCR' },
+      { value: '2 chiều', labelVi: 'Đồng bộ dữ liệu ERP – Tài liệu tức thì', labelEn: 'Two-Way Live ERP Doc Sync' },
+      { value: 'NétViệt', labelVi: 'Bộ gõ Telex/VNI, chính tả & gõ tắt sẵn có', labelEn: 'Built-in Vietnamese IME & Macros' },
+    ],
+    modules: [
+      {
+        id: 'vo_word_excel_slide',
+        nameVi: 'Soạn thảo Word, Bảng tính Excel & Slide (DOCX/XLSX/PPTX)',
+        nameEn: 'Web Word, Spreadsheet & Presentation Suite',
+        outcomeVi: 'Mở, chỉnh sửa và xuất file chuẩn Office ngay trên trình duyệt không cần cài đặt phần mềm nặng.',
+        outcomeEn: 'Edit and export native DOCX, XLSX, and PPTX files right in the browser with zero desktop install.',
+        tierWeight: 'starter',
+      },
+      {
+        id: 'vo_erp_bridge',
+        nameVi: 'Đồng bộ 2 chiều Dữ liệu NEXO ERP ↔ VinaOffice',
+        nameEn: 'Two-Way NEXO ERP ↔ VinaOffice Data Bridge',
+        outcomeVi: 'Đổ trực tiếp danh sách nhân sự, bút toán kế toán, hợp đồng & báo cáo từ ERP sang văn bản và lưu ngược về kho số.',
+        outcomeEn: 'Pull live HR profiles, accounting journals, and orders into docs and push finalized files back to ERP.',
+        tierWeight: 'growth',
+      },
+      {
+        id: 'vo_pdf_esign_ocr',
+        nameVi: 'Xử lý PDF, Ký số SHA-256 & Quét OCR Tiếng Việt tại máy',
+        nameEn: 'PDF Studio, SHA-256 E-Sign & Local Vietnamese OCR',
+        outcomeVi: 'Gộp/tách/đóng dấu PDF, ký điện tử xác thực toàn vẹn và nhận dạng chữ tiếng Việt từ ảnh chụp ngay trên trình duyệt.',
+        outcomeEn: 'Merge/watermark PDFs, apply verifiable SHA-256 e-signatures, and extract Vietnamese text locally via OCR.',
+        tierWeight: 'growth',
+      },
+      {
+        id: 'vo_netviet_ime',
+        nameVi: 'Bộ gõ tiếng Việt NétViệt tích hợp toàn trang',
+        nameEn: 'Built-in NétViệt Vietnamese IME Engine',
+        outcomeVi: 'Hỗ trợ Telex/VNI/Simple Telex/VIQR, kiểm tra chính tả sửa 1 chạm, khôi phục từ tiếng Anh, gõ tắt văn phòng & chuyển mã.',
+        outcomeEn: 'Pure-client Telex/VNI/VIQR typing, 1-click spellcheck, English auto-restore, office macros & encoding converter.',
+        tierWeight: 'starter',
+      },
+      {
+        id: 'vo_collab_templates',
+        nameVi: 'Kho Biểu mẫu Hành chính – Kế toán Việt & Họp WebRTC',
+        nameEn: 'Vietnamese Business Templates & WebRTC Rooms',
+        outcomeVi: 'Hàng chục mẫu hợp đồng, quyết định, biên bản nghiệm thu chuẩn Việt kèm phòng họp trực tuyến tích hợp sẵn.',
+        outcomeEn: 'Ready-to-use contracts, resolutions, and handover templates paired with built-in WebRTC video rooms.',
+        tierWeight: 'growth',
+      },
+      {
+        id: 'vo_cloud_offline',
+        nameVi: 'Kho tài liệu Bảo mật, Gắn sao & Chế độ Ngoại tuyến PWA',
+        nameEn: 'Confidential Vault, Starred Docs & Offline PWA',
+        outcomeVi: 'Phân loại văn bản mật theo phân quyền, lưu vết phiên bản chỉnh sửa và tiếp tục soạn thảo kể cả khi mất mạng.',
+        outcomeEn: 'Role-scoped confidential document tagging, revision tracking, and seamless offline editing.',
+        tierWeight: 'enterprise',
+      },
+    ],
+  },
 ];
 
 interface ControlTowerConsole {
-  id: 'wms' | 'pos' | 'dms' | 'finance';
+  id: 'wms' | 'pos' | 'dms' | 'finance' | 'vinaoffice';
   tabVi: string;
   tabEn: string;
   moduleTagVi: string;
@@ -432,6 +500,30 @@ const CONTROL_TOWER_CONSOLES: ControlTowerConsole[] = [
     feedbackVi: 'Đã gửi 4 bộ bảng đối chiếu công nợ có đính kèm mã VietQR định danh qua Email & Zalo OA.',
     feedbackEn: 'Dispatched 4 digital AR statements with auto-reconciling VietQR codes via Email & Zalo.',
   },
+  {
+    id: 'vinaoffice',
+    tabVi: 'Văn phòng VinaOffice',
+    tabEn: 'VinaOffice Suite',
+    moduleTagVi: 'VinaOffice × NEXO · Tài liệu Đồng bộ ERP & NétViệt',
+    moduleTagEn: 'VinaOffice × NEXO · ERP-Synced Docs & NétViệt IME',
+    kpis: [
+      { labelVi: 'Tài liệu đồng bộ ERP', labelEn: 'ERP-Synced Docs', value: '128 hồ sơ', tone: 'indigo' },
+      { labelVi: 'Hợp đồng ký số SHA-256', labelEn: 'SHA-256 E-Signed', value: '42 bản', tone: 'emerald' },
+      { labelVi: 'Bộ gõ & Chính tả NétViệt', labelEn: 'NétViệt IME Engine', value: '0ms · Client', tone: 'emerald' },
+    ],
+    alertTitleVi: 'Đồng bộ Sổ nhật ký Kế toán & Bảng lương Tháng sang Báo cáo VinaOffice',
+    alertTitleEn: 'Sync Accounting Journals & Monthly Payroll Straight into VinaOffice',
+    alertDetailVi:
+      'Kế toán trưởng vừa chốt kỳ tháng 12 với 284 bút toán TT200 và 48 hồ sơ nhân sự. Xuất thẳng sang mẫu Bảng tính Excel & Biên bản trình ký Ban Giám đốc trong VinaOffice chỉ với 1 chạm.',
+    alertDetailEn:
+      'Chief accountant closed December with 284 TT200 journal entries and 48 HR profiles. Push directly into VinaOffice Spreadsheet & Executive Sign-Off Packet in one click.',
+    primaryActionVi: 'Đồng bộ Dữ liệu ERP sang VinaOffice & Trình ký',
+    primaryActionEn: 'Sync Live ERP Data to VinaOffice & Route Sign-Off',
+    secondaryActionVi: 'Khám phá Bộ gõ NétViệt & OCR PDF',
+    secondaryActionEn: 'Explore NétViệt IME & Local PDF OCR',
+    feedbackVi: 'Đã đồng bộ 284 bút toán & bảng tổng hợp nhân sự sang VinaOffice (#VO-2612-08) và gửi luồng ký số SHA-256.',
+    feedbackEn: 'Synced 284 journals & HR summary into VinaOffice (#VO-2612-08) and triggered SHA-256 sign-off.',
+  },
 ];
 
 interface LandingGrowthUpgradeSectionsProps {
@@ -453,16 +545,16 @@ export const LandingTrustStrip: React.FC<{ lang: Language }> = ({ lang }) => {
     ? [
         'nexoerp.asia · Multi-Region APAC Cloud',
         'Statutory TT200 Ledger & Decree 123 e-Invoice',
+        'Built-in VinaOffice Suite & NétViệt IME',
         'Offline-First POS & Multi-Branch Sync',
         '3-Level Role Security & Immutable Audit Trail',
-        'Cloud Standard · Dedicated · On-Premise',
       ]
     : [
         'nexoerp.asia · Hạ tầng Cloud Đa vùng Châu Á',
         'Chuẩn Kế toán TT200 & HĐĐT Nghị định 123',
+        'Tích hợp Văn phòng số VinaOffice & Bộ gõ NétViệt',
         'POS Ngoại tuyến & Đồng bộ Đa chi nhánh',
         'Phân quyền 3 cấp & Nhật ký Kiểm toán Toàn trình',
-        'Linh hoạt: Cloud · Dedicated · On-Premise',
       ];
 
   return (
@@ -627,8 +719,8 @@ export const LandingGrowthUpgradeSections: React.FC<LandingGrowthUpgradeSections
             </div>
           </div>
 
-          {/* 4 Industry Selector Tabs */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* 5 Industry Selector Tabs */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
             {INDUSTRY_BLUEPRINTS.map((bp) => {
               const Icon = bp.icon;
               const isActive = bp.id === activeIndustryId;

@@ -493,12 +493,12 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
     !qLower || 'cài đặt cai dat phân quyền rbac hệ thống settings'.includes(qLower);
 
   // =====================================================================
-  // MINIMALIST ODOO HOME GRID ("Thư mục" — 6-col square white icon tiles)
+  // COMPACT HIGH-DENSITY ODOO HOME GRID ("Thư mục" — dense icon tiles)
   // =====================================================================
   if (controlledViewMode === 'icons') {
     return (
-      <div className="mx-auto w-full max-w-5xl py-3 sm:py-6">
-        <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-7 md:grid-cols-4 lg:grid-cols-6">
+      <div className="mx-auto w-full max-w-6xl py-2 sm:py-3">
+        <div className="grid grid-cols-3 gap-x-2 gap-y-3.5 sm:grid-cols-5 sm:gap-x-2.5 sm:gap-y-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-9">
           {filteredAllowed.map((mod) => {
             const Icon = mod.icon;
             const live = mod.liveSummary(state, rbac);
@@ -510,15 +510,15 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
                 onClick={() => onOpenModule(mod.id)}
                 className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
               >
-                <div className="relative flex h-20 w-20 sm:h-[84px] sm:w-[84px] items-center justify-center rounded-2xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-1 group-hover:border-slate-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-slate-700">
-                  <Icon className={`h-8 w-8 sm:h-9 sm:w-9 ${mod.accentTextClass}`} />
+                <div className="relative flex h-14 w-14 sm:h-[60px] sm:w-[60px] items-center justify-center rounded-xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-slate-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-slate-700">
+                  <Icon className={`h-6 w-6 sm:h-[26px] sm:w-[26px] ${mod.accentTextClass}`} />
                   {live.badgeCount > 0 && (
-                    <span className="absolute -right-1.5 -top-1.5 flex min-w-[20px] items-center justify-center rounded-md bg-rose-600 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white tabular-nums shadow-xs">
+                    <span className="absolute -right-1 -top-1 flex min-w-[18px] items-center justify-center rounded-md bg-rose-600 px-1 py-0.5 font-mono text-[10px] font-bold leading-none text-white tabular-nums shadow-xs">
                       {live.badgeCount > 99 ? '99+' : live.badgeCount}
                     </span>
                   )}
                 </div>
-                <span className="mt-2.5 max-w-[116px] text-[13px] font-medium text-slate-800 transition-colors group-hover:text-indigo-700 dark:text-slate-200 dark:group-hover:text-indigo-400 line-clamp-1">
+                <span className="mt-1.5 max-w-[96px] text-[12px] font-medium leading-tight text-slate-800 transition-colors group-hover:text-indigo-700 dark:text-slate-200 dark:group-hover:text-indigo-400 line-clamp-1">
                   {mod.shortLabel}
                 </span>
               </button>
@@ -533,10 +533,10 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
               onClick={onOpenAppStore}
               className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
             >
-              <div className="relative flex h-20 w-20 sm:h-[84px] sm:w-[84px] items-center justify-center rounded-2xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-1 group-hover:border-violet-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-violet-700">
-                <Blocks className="h-8 w-8 sm:h-9 sm:w-9 text-violet-600 dark:text-violet-400" />
+              <div className="relative flex h-14 w-14 sm:h-[60px] sm:w-[60px] items-center justify-center rounded-xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-violet-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-violet-700">
+                <Blocks className="h-6 w-6 sm:h-[26px] sm:w-[26px] text-violet-600 dark:text-violet-400" />
               </div>
-              <span className="mt-2.5 max-w-[116px] text-[13px] font-medium text-slate-800 transition-colors group-hover:text-violet-700 dark:text-slate-200 dark:group-hover:text-violet-400 line-clamp-1">
+              <span className="mt-1.5 max-w-[96px] text-[12px] font-medium leading-tight text-slate-800 transition-colors group-hover:text-violet-700 dark:text-slate-200 dark:group-hover:text-violet-400 line-clamp-1">
                 Ứng dụng
               </span>
             </button>
@@ -550,10 +550,10 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
               onClick={() => (onOpenSettings ? onOpenSettings() : onOpenModule('enterprise_suite'))}
               className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
             >
-              <div className="relative flex h-20 w-20 sm:h-[84px] sm:w-[84px] items-center justify-center rounded-2xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-1 group-hover:border-slate-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-slate-700">
-                <Settings className="h-8 w-8 sm:h-9 sm:w-9 text-slate-700 dark:text-slate-300" />
+              <div className="relative flex h-14 w-14 sm:h-[60px] sm:w-[60px] items-center justify-center rounded-xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-slate-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-slate-700">
+                <Settings className="h-6 w-6 sm:h-[26px] sm:w-[26px] text-slate-700 dark:text-slate-300" />
               </div>
-              <span className="mt-2.5 max-w-[116px] text-[13px] font-medium text-slate-800 transition-colors group-hover:text-slate-950 dark:text-slate-200 dark:group-hover:text-white line-clamp-1">
+              <span className="mt-1.5 max-w-[96px] text-[12px] font-medium leading-tight text-slate-800 transition-colors group-hover:text-slate-950 dark:text-slate-200 dark:group-hover:text-white line-clamp-1">
                 Cài đặt
               </span>
             </button>
@@ -561,7 +561,7 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
         </div>
 
         {filteredAllowed.length === 0 && !showAppsTile && !showSettingsTile && (
-          <div className="py-16 text-center text-xs text-slate-500 dark:text-slate-400">
+          <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
             Không tìm thấy ứng dụng nào khớp từ khóa &ldquo;{searchQuery}&rdquo;.
           </div>
         )}
@@ -915,7 +915,7 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
                 })}
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8">
                 {filteredCore.map((mod) => {
                   const Icon = mod.icon;
                   const live = mod.liveSummary(state, rbac);
@@ -924,22 +924,22 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
                       key={mod.id}
                       type="button"
                       onClick={() => onOpenModule(mod.id)}
-                      className="group flex flex-col items-center rounded-xl border border-transparent p-3 text-center transition-all hover:border-slate-200 hover:bg-slate-50 dark:hover:border-slate-800 dark:hover:bg-slate-800/50 cursor-pointer"
+                      className="group flex flex-col items-center rounded-xl border border-transparent p-2 text-center transition-all hover:border-slate-200 hover:bg-slate-50 dark:hover:border-slate-800 dark:hover:bg-slate-800/50 cursor-pointer"
                     >
                       <div
-                        className={`relative flex h-16 w-16 items-center justify-center rounded-2xl shadow-md transition-transform group-hover:-translate-y-0.5 group-hover:scale-105 ${mod.iconTileClass}`}
+                        className={`relative flex h-12 w-12 items-center justify-center rounded-xl shadow-sm transition-transform group-hover:-translate-y-0.5 group-hover:scale-105 ${mod.iconTileClass}`}
                       >
-                        <Icon className="h-8 w-8" />
+                        <Icon className="h-6 w-6" />
                         {live.badgeCount > 0 && (
-                          <span className="absolute -right-1.5 -top-1.5 flex min-w-[22px] items-center justify-center rounded-md bg-rose-600 px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none text-white tabular-nums shadow-xs">
+                          <span className="absolute -right-1 -top-1 flex min-w-[18px] items-center justify-center rounded-md bg-rose-600 px-1 py-0.5 font-mono text-[10px] font-bold leading-none text-white tabular-nums shadow-xs">
                             {live.badgeCount}
                           </span>
                         )}
                       </div>
-                      <span className="mt-2.5 text-xs font-bold text-slate-900 group-hover:text-indigo-700 dark:text-slate-100 dark:group-hover:text-indigo-400 line-clamp-1">
+                      <span className="mt-1.5 text-[11px] font-bold text-slate-900 group-hover:text-indigo-700 dark:text-slate-100 dark:group-hover:text-indigo-400 line-clamp-1">
                         {mod.shortLabel}
                       </span>
-                      <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 font-mono tabular-nums">
+                      <span className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1 font-mono tabular-nums">
                         {live.primary}
                       </span>
                     </button>
@@ -1019,7 +1019,7 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
                 })}
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8">
                 {filteredUniversal.map((mod) => {
                   const Icon = mod.icon;
                   const live = mod.liveSummary(state, rbac);
@@ -1028,22 +1028,22 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
                       key={mod.id}
                       type="button"
                       onClick={() => onOpenModule(mod.id)}
-                      className="group flex flex-col items-center rounded-xl border border-transparent p-3 text-center transition-all hover:border-slate-200 hover:bg-slate-50 dark:hover:border-slate-800 dark:hover:bg-slate-800/50 cursor-pointer"
+                      className="group flex flex-col items-center rounded-xl border border-transparent p-2 text-center transition-all hover:border-slate-200 hover:bg-slate-50 dark:hover:border-slate-800 dark:hover:bg-slate-800/50 cursor-pointer"
                     >
                       <div
-                        className={`relative flex h-16 w-16 items-center justify-center rounded-2xl shadow-md transition-transform group-hover:-translate-y-0.5 group-hover:scale-105 ${mod.iconTileClass}`}
+                        className={`relative flex h-12 w-12 items-center justify-center rounded-xl shadow-sm transition-transform group-hover:-translate-y-0.5 group-hover:scale-105 ${mod.iconTileClass}`}
                       >
-                        <Icon className="h-8 w-8" />
+                        <Icon className="h-6 w-6" />
                         {live.badgeCount > 0 && (
-                          <span className="absolute -right-1.5 -top-1.5 flex min-w-[22px] items-center justify-center rounded-md bg-rose-600 px-1.5 py-0.5 font-mono text-[11px] font-bold leading-none text-white tabular-nums shadow-xs">
+                          <span className="absolute -right-1 -top-1 flex min-w-[18px] items-center justify-center rounded-md bg-rose-600 px-1 py-0.5 font-mono text-[10px] font-bold leading-none text-white tabular-nums shadow-xs">
                             {live.badgeCount}
                           </span>
                         )}
                       </div>
-                      <span className="mt-2.5 text-xs font-bold text-slate-900 group-hover:text-indigo-700 dark:text-slate-100 dark:group-hover:text-indigo-400 line-clamp-1">
+                      <span className="mt-1.5 text-[11px] font-bold text-slate-900 group-hover:text-indigo-700 dark:text-slate-100 dark:group-hover:text-indigo-400 line-clamp-1">
                         {mod.shortLabel}
                       </span>
-                      <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 font-mono tabular-nums">
+                      <span className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1 font-mono tabular-nums">
                         {live.primary}
                       </span>
                     </button>
@@ -1282,8 +1282,8 @@ export const DashboardOdooRoleStrip: React.FC<DashboardOdooRoleStripProps> = ({
     !qLower || 'cài đặt cai dat phân quyền rbac hệ thống settings'.includes(qLower);
 
   return (
-    <section className="mx-auto w-full max-w-5xl py-3 sm:py-6">
-      <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-7 md:grid-cols-4 lg:grid-cols-6">
+    <section className="mx-auto w-full max-w-6xl py-2 sm:py-3">
+      <div className="grid grid-cols-3 gap-x-2 gap-y-3.5 sm:grid-cols-5 sm:gap-x-2.5 sm:gap-y-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-9">
         {allModules.map((mod) => {
           const Icon = mod.icon;
           return (
@@ -1294,10 +1294,10 @@ export const DashboardOdooRoleStrip: React.FC<DashboardOdooRoleStripProps> = ({
               onClick={() => onLaunchErpModule(mod.id)}
               className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
             >
-              <div className="relative flex h-20 w-20 sm:h-[84px] sm:w-[84px] items-center justify-center rounded-2xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-1 group-hover:border-slate-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-slate-700">
-                <Icon className={`h-8 w-8 sm:h-9 sm:w-9 ${mod.accentTextClass}`} />
+              <div className="relative flex h-14 w-14 sm:h-[60px] sm:w-[60px] items-center justify-center rounded-xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-slate-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-slate-700">
+                <Icon className={`h-6 w-6 sm:h-[26px] sm:w-[26px] ${mod.accentTextClass}`} />
               </div>
-              <span className="mt-2.5 max-w-[116px] text-[13px] font-medium text-slate-800 transition-colors group-hover:text-indigo-700 dark:text-slate-200 dark:group-hover:text-indigo-400 line-clamp-1">
+              <span className="mt-1.5 max-w-[96px] text-[12px] font-medium leading-tight text-slate-800 transition-colors group-hover:text-indigo-700 dark:text-slate-200 dark:group-hover:text-indigo-400 line-clamp-1">
                 {mod.shortLabel}
               </span>
             </button>
@@ -1312,10 +1312,10 @@ export const DashboardOdooRoleStrip: React.FC<DashboardOdooRoleStripProps> = ({
             onClick={() => (onOpenAppStore ? onOpenAppStore() : onOpenFullRoleDashboard())}
             className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
           >
-            <div className="relative flex h-20 w-20 sm:h-[84px] sm:w-[84px] items-center justify-center rounded-2xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-1 group-hover:border-violet-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-violet-700">
-              <Blocks className="h-8 w-8 sm:h-9 sm:w-9 text-violet-600 dark:text-violet-400" />
+            <div className="relative flex h-14 w-14 sm:h-[60px] sm:w-[60px] items-center justify-center rounded-xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-violet-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-violet-700">
+              <Blocks className="h-6 w-6 sm:h-[26px] sm:w-[26px] text-violet-600 dark:text-violet-400" />
             </div>
-            <span className="mt-2.5 max-w-[116px] text-[13px] font-medium text-slate-800 transition-colors group-hover:text-violet-700 dark:text-slate-200 dark:group-hover:text-violet-400 line-clamp-1">
+            <span className="mt-1.5 max-w-[96px] text-[12px] font-medium leading-tight text-slate-800 transition-colors group-hover:text-violet-700 dark:text-slate-200 dark:group-hover:text-violet-400 line-clamp-1">
               Ứng dụng
             </span>
           </button>
@@ -1329,10 +1329,10 @@ export const DashboardOdooRoleStrip: React.FC<DashboardOdooRoleStripProps> = ({
             onClick={() => (onOpenSettings ? onOpenSettings() : onLaunchErpModule('enterprise_suite'))}
             className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
           >
-            <div className="relative flex h-20 w-20 sm:h-[84px] sm:w-[84px] items-center justify-center rounded-2xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-1 group-hover:border-slate-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-slate-700">
-              <Settings className="h-8 w-8 sm:h-9 sm:w-9 text-slate-700 dark:text-slate-300" />
+            <div className="relative flex h-14 w-14 sm:h-[60px] sm:w-[60px] items-center justify-center rounded-xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-slate-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-slate-700">
+              <Settings className="h-6 w-6 sm:h-[26px] sm:w-[26px] text-slate-700 dark:text-slate-300" />
             </div>
-            <span className="mt-2.5 max-w-[116px] text-[13px] font-medium text-slate-800 transition-colors group-hover:text-slate-950 dark:text-slate-200 dark:group-hover:text-white line-clamp-1">
+            <span className="mt-1.5 max-w-[96px] text-[12px] font-medium leading-tight text-slate-800 transition-colors group-hover:text-slate-950 dark:text-slate-200 dark:group-hover:text-white line-clamp-1">
               Cài đặt
             </span>
           </button>
@@ -1340,7 +1340,7 @@ export const DashboardOdooRoleStrip: React.FC<DashboardOdooRoleStripProps> = ({
       </div>
 
       {allModules.length === 0 && !showAppsTile && !showSettingsTile && (
-        <div className="py-16 text-center text-xs text-slate-500 dark:text-slate-400">
+        <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
           Không tìm thấy ứng dụng nào khớp từ khóa &ldquo;{searchQuery}&rdquo;.
         </div>
       )}

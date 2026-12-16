@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { signInWithPopup } from 'firebase/auth';
+import { signInWithPopup, signInWithRedirect } from 'firebase/auth';
 import { motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  ExternalLink,
   Eye,
   EyeOff,
   Globe,
@@ -15,6 +16,7 @@ import {
   Layers,
   Lock,
   Moon,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -124,6 +126,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({
     };
   }, [mode]);
 
+  const firebaseAuthorizedDomainsUrl = `https://console.firebase.google.com/project/${FIREBASE_PROJECT_ID}/authentication/settings`;
+
   const handleGoogleSignIn = async () => {
     setError('');
     setGoogleDomainBlocked(false);
@@ -133,16 +137,36 @@ export const AuthGate: React.FC<AuthGateProps> = ({
     } catch (err) {
       const code = (err as { code?: string })?.code || '';
       const rawMsg = err instanceof Error ? err.message : 'Sign-in failed.';
-      if (
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setError(
+          isEn
+            ? 'Google sign-in window was closed before completing. Please click again to continue.'
+            : 'Cửa sổ đăng nhập Google vừa đóng trước khi hoàn tất. Vui lòng bấm lại để tiếp tục.'
+        );
+      } else if (code === 'auth/popup-blocked') {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          const rMsg = redirectErr instanceof Error ? redirectErr.message : rawMsg;
+          if (rMsg.includes('unauthorized-domain')) {
+            setGoogleDomainBlocked(true);
+          }
+          setError(
+            isEn
+              ? 'Browser blocked the Google sign-in popup. Please allow popups for this site or use NEXO Member Account.'
+              : 'Trình duyệt đang chặn cửa sổ bật lên Google. Vui lòng cho phép popup hoặc đăng nhập bằng Thành viên NEXO.'
+          );
+        }
+      } else if (
         code === 'auth/unauthorized-domain' ||
-        rawMsg.includes('unauthorized-domain') ||
-        code === 'auth/popup-blocked'
+        rawMsg.includes('unauthorized-domain')
       ) {
         setGoogleDomainBlocked(true);
         setError(
           isEn
-            ? 'This domain is not authorized for Google Popup sign-in. Switch to the NEXO Member Account tab to sign in immediately.'
-            : 'Tên miền hiện tại chưa được cấp phép đăng nhập cửa sổ Google. Bạn có thể đăng nhập ngay bằng mục "Thành viên NEXO" (hoạt động trên mọi tên miền & thiết bị) hoặc thêm tên miền bên dưới vào bảng điều khiển xác thực.'
+            ? 'This domain is not yet authorized in Firebase Authentication for Google SSO. Add it in 1 click below or sign in with a NEXO Member Account.'
+            : 'Tên miền hiện tại chưa được cấp phép Google SSO trên Firebase Auth. Bạn hãy bấm "Mở Firebase Console" bên dưới để dán tên miền này (hiệu lực sau vài giây) hoặc đăng nhập ngay bằng "Thành viên NEXO".'
         );
       } else {
         setError(rawMsg);
@@ -525,7 +549,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                     {googleDomainBlocked && authTab === 'google' && (
                       <div className="space-y-2.5 pt-2 border-t border-rose-200/70 dark:border-rose-900/50">
                         {currentHost && (
-                          <div className="rounded-lg bg-white/90 dark:bg-slate-900/80 border border-rose-200/80 dark:border-rose-900/50 px-3 py-2 space-y-1.5">
+                          <div className="rounded-lg bg-white/90 dark:bg-slate-900/80 border border-rose-200/80 dark:border-rose-900/50 px-3 py-2.5 space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-mono-num text-[11px] font-semibold text-slate-800 dark:text-slate-100 break-all">
                                 {currentHost}
@@ -540,14 +564,34 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                                 ) : (
                                   <Copy className="w-3 h-3" />
                                 )}
-                                <span>{domainCopied ? 'Đã chép' : 'Chép tên miền'}</span>
+                                <span>{domainCopied ? (isEn ? 'Copied' : 'Đã chép') : (isEn ? 'Copy domain' : 'Chép tên miền')}</span>
                               </button>
                             </div>
                             <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
                               {isEn
-                                ? `To enable Google Sign-In on this domain: open Firebase Console → Project ${FIREBASE_PROJECT_ID} → Authentication → Settings → Authorized domains → Add domain → paste the host above.`
-                                : `Để bật Google SSO trên tên miền này: mở Firebase Console → Dự án ${FIREBASE_PROJECT_ID} → Authentication → Settings → Authorized domains → Add domain → dán tên miền trên (có hiệu lực ngay sau vài giây).`}
+                                ? `Open Firebase Console → Project ${FIREBASE_PROJECT_ID} → Authentication → Settings → Authorized domains → Add domain → paste the host above.`
+                                : `Mở Firebase Console → Dự án ${FIREBASE_PROJECT_ID} → Authentication → Settings → Authorized domains → Add domain → dán tên miền trên (hiệu lực ngay sau vài giây).`}
                             </p>
+                            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                              <a
+                                href={firebaseAuthorizedDomainsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                                <span>{isEn ? 'Open Firebase Console' : 'Mở Firebase Console'}</span>
+                              </a>
+                              <button
+                                type="button"
+                                onClick={handleGoogleSignIn}
+                                disabled={loading}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
+                              >
+                                <RefreshCw className="w-3 h-3" />
+                                <span>{isEn ? 'Retry Google SSO' : 'Thử lại Google SSO'}</span>
+                              </button>
+                            </div>
                           </div>
                         )}
                         <button

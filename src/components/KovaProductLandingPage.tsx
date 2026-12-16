@@ -8,7 +8,9 @@ import {
   CheckCircle2,
   ChevronDown,
   FileSpreadsheet,
+  FileText,
   Globe,
+  Keyboard,
   Layers,
   Link2,
   Loader2,
@@ -28,6 +30,10 @@ import {
 import type { Language } from '../types';
 import { NexoBrandMark } from './ui/NexoBrandMark';
 import type { PreviewSuiteKey } from './KovaSuiteLivePreview';
+import {
+  LandingGrowthUpgradeSections,
+  LandingTrustStrip,
+} from './LandingGrowthUpgradeSections';
 import {
   TrialSandboxProvisioningModal,
   type TrialSandboxProvisioningInfo,
@@ -158,6 +164,18 @@ const PILLAR_ITEMS: PillarItem[] = [
       'Share zero-install web portals for quick ordering, order/balance lookup, e-signing, booking, warranty tracking, and CSAT.',
     highlightsVi: ['10 cổng mang thương hiệu riêng', 'Mã VietQR động khớp thanh toán', 'Quản lý thẻ liệu trình & Bảo hành'],
     highlightsEn: ['10 branded self-service portals', 'Dynamic VietQR reconciliation', 'Session cards & serial warranty'],
+  },
+  {
+    id: 'vinaOffice',
+    code: '08',
+    labelVi: 'Văn phòng số VinaOffice & NétViệt',
+    labelEn: 'VinaOffice Suite & NétViệt IME',
+    summaryVi:
+      'Soạn thảo Word, Bảng tính Excel, Trang chiếu Slide, xử lý PDF/OCR Tiếng Việt, ký số SHA-256, đồng bộ 2 chiều dữ liệu NEXO ERP và bộ gõ NétViệt tích hợp sẵn.',
+    summaryEn:
+      'Web Word, Spreadsheet, Slide, PDF/local Vietnamese OCR, SHA-256 e-sign, two-way NEXO ERP data sync, and built-in NétViệt Vietnamese IME.',
+    highlightsVi: ['Word · Excel · Slide · PDF OCR', 'Đồng bộ 2 chiều NEXO ERP', 'Bộ gõ NétViệt (Telex/VNI/Chính tả)'],
+    highlightsEn: ['Word · Excel · Slide · PDF OCR', 'Two-way NEXO ERP Sync', 'Built-in NétViệt Vietnamese IME'],
   },
 ];
 
@@ -345,6 +363,7 @@ const PRICING_TIERS_VI = [
       'POS quét mã vạch, màn hình khách VietQR & Nhập danh mục bằng file Excel',
       'Đơn bán hàng SO, thu cọc trước/sau & kiểm tồn thực tế trước khi xuất kho',
       'Kho đa ĐVT, sổ quỹ thu chi và công nợ phải thu/phải trả cơ bản',
+      'Văn phòng số VinaOffice (Word, Excel, Slide) & Bộ gõ tiếng Việt NétViệt tích hợp',
       '4 cổng khách hàng: đặt hàng nhanh, đặt lịch, danh thiếp số & form tư vấn',
     ],
   },
@@ -353,7 +372,7 @@ const PRICING_TIERS_VI = [
     name: 'NEXO Growth',
     badge: 'Phổ biến nhất',
     highlighted: true,
-    tagline: 'Trọn bộ ERP khép kín O2C – P2P, kho FEFO đa chi nhánh, POS chuỗi, DMS và Kế toán TT200.',
+    tagline: 'Trọn bộ ERP khép kín O2C – P2P, kho FEFO đa chi nhánh, POS chuỗi, DMS, VinaOffice và Kế toán TT200.',
     monthlyPriceVnd: 1590000,
     annualMonthlyPriceVnd: 1290000,
     userRange: 'Tối đa 35 người dùng · 5 chi nhánh / kho',
@@ -361,8 +380,8 @@ const PRICING_TIERS_VI = [
     features: [
       'Khép kín O2C & P2P: cọc/trả trước tự bù trừ AR 131 / AP 331 đúng theo thực xuất – thực nhập',
       'Kho WMS FEFO theo lô/HSD, kiểm tồn tức thì, tự tách Backorder & đối khớp 3 chiều',
-      'Liên thông link trực tiếp SO, PO, Phiếu kho, Công nợ, Hồ sơ nhân sự & Sơ đồ tổ chức',
-      'Đầy đủ CRM 360°, DMS tuyến GPS, OKR, LMS, Wiki, Ký số SHA-256 & Phê duyệt đa cấp',
+      'Trọn bộ VinaOffice (Word/Excel/Slide/PDF OCR/Ký số) đồng bộ ERP 2 chiều & Bộ gõ NétViệt',
+      'Đầy đủ CRM 360°, DMS tuyến GPS, OKR, LMS, Wiki, Sơ đồ tổ chức & Phê duyệt đa cấp',
       'Báo cáo P&L theo ngày, Kế toán TT200, HĐĐT chuẩn NĐ123 & đủ 10 cổng khách hàng',
     ],
   },
@@ -376,7 +395,7 @@ const PRICING_TIERS_VI = [
     userRange: 'Không giới hạn người dùng & chi nhánh',
     cta: 'Đăng ký tư vấn Enterprise',
     features: [
-      'Toàn quyền điều hành CEO 360° trên mọi phân hệ không giới hạn nhân sự & kho bãi',
+      'Toàn quyền điều hành CEO 360° + VinaOffice không giới hạn nhân sự, tài liệu & kho bãi',
       'Sản xuất MRP/BOM, Kiểm định QC, Phân bổ Landed Cost, Rebate & Hàng rào kiểm soát rủi ro',
       'Tên miền riêng, API/Webhook mở kết nối ngân hàng, HĐĐT, vận chuyển & sàn TMĐT',
       'Kỹ sư triển khai 1:1 hỗ trợ chuyển dữ liệu Excel, phân quyền & đào tạo đội ngũ',
@@ -432,6 +451,10 @@ const FAQ_ITEMS_VI = [
   {
     q: 'Quầy POS và nhân viên đi thị trường có làm việc được khi mạng yếu hoặc mất kết nối không?',
     a: 'Có. NEXO cài đặt trực tiếp như ứng dụng di động và máy tính (PWA) có bộ nhớ đệm ngoại tuyến, cho phép quét mã vạch, tạo đơn bán và ghi nhận viếng thăm khi mất sóng, sau đó tự đồng bộ ngay khi có mạng trở lại.',
+  },
+  {
+    q: 'Văn phòng số VinaOffice và bộ gõ NétViệt có tích hợp sẵn trong NEXO ERP không?',
+    a: 'Có. VinaOffice được tích hợp nguyên bản ngay trong NEXO ERP giúp nhân sự soạn thảo văn bản Word, bảng tính Excel, trang chiếu Slide, xử lý PDF/OCR Tiếng Việt và ký số SHA-256 trực tiếp trên trình duyệt — đồng bộ 2 chiều dữ liệu Nhân sự, Kế toán, Hợp đồng từ ERP. Bộ gõ tiếng Việt NétViệt (Telex/VNI/VIQR, kiểm tra chính tả, gõ tắt & chuyển mã) cũng chạy thuần client hoàn toàn miễn phí.',
   },
   {
     q: 'Dữ liệu tài chính, giá vốn và phân quyền giữa các chi nhánh được bảo mật ra sao?',
@@ -560,6 +583,7 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
       isEn
         ? [
             { id: 'tinh-nang', label: 'Capabilities' },
+            { id: 'kien-truc-nganh', label: 'Industries' },
             { id: 'phan-quyen', label: 'Roles' },
             { id: 'trai-nghiem', label: 'Preview' },
             { id: 'bang-gia', label: 'Pricing' },
@@ -567,6 +591,7 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
           ]
         : [
             { id: 'tinh-nang', label: 'Tính năng' },
+            { id: 'kien-truc-nganh', label: 'Ngành hàng' },
             { id: 'phan-quyen', label: 'Phân quyền' },
             { id: 'trai-nghiem', label: 'Trải nghiệm' },
             { id: 'bang-gia', label: 'Bảng giá' },
@@ -829,8 +854,8 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
               <div className="font-medium tracking-wide">
                 {isEn
-                  ? 'NEXO ERP · Closed-Loop O2C & P2P · FEFO WMS · Role Dashboards · TT200'
-                  : 'NEXO ERP · Khép kín Bán hàng & Mua hàng · Kho FEFO · Phân quyền Vai trò · Kế toán TT200'}
+                  ? 'NEXO ERP × VinaOffice · Closed-Loop O2C & P2P · FEFO WMS · TT200 · NétViệt IME'
+                  : 'NEXO ERP × VinaOffice · Khép kín O2C/P2P · Kho FEFO · Văn phòng số & Bộ gõ NétViệt · TT200'}
               </div>
 
               <div className="hidden sm:flex items-center gap-4">
@@ -869,14 +894,14 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
               <div className="lg:col-span-6 space-y-6">
                 <h1 className="font-display font-extrabold tracking-tight text-slate-950 dark:text-white leading-[1.08] [text-wrap:balance] text-[clamp(2.25rem,4vw,3.5rem)]">
                   {isEn
-                    ? 'One closed-loop ERP — from orders and actual stock to compliant ledgers.'
-                    : 'Một nền tảng ERP khép kín — từ đơn hàng, kho thực tế đến sổ cái kế toán.'}
+                    ? 'One closed-loop ERP & digital office — from orders and FEFO stock to VinaOffice.'
+                    : 'Một nền tảng ERP & Văn phòng số khép kín — từ đơn hàng, kho FEFO đến VinaOffice.'}
                 </h1>
 
                 <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
                   {isEn
-                    ? 'Give every department its own permission-scoped dashboard while uniting sales deposits, pre-shipment FEFO stock checks, actual-quantity accounting, Excel catalog import, clickable cross-module links, and your company Org Chart in one workspace.'
-                    : 'Mỗi vai trò nhân sự đăng nhập vào đúng dashboard theo phân quyền, đồng bộ xuyên suốt từ tiền cọc mua bán, kiểm tồn FEFO trước khi xuất nhập, hạch toán theo thực xuất – thực nhập, nhập file Excel, đến liên thông chứng từ và sơ đồ tổ chức.'}
+                    ? 'Unite role-based ERP dashboards, sales/vendor deposits, FEFO warehouse stock, TT200 accounting, and the built-in VinaOffice suite (Word, Excel, Slide, PDF OCR, SHA-256 e-sign & NétViệt Vietnamese IME) in one synchronized workspace.'
+                    : 'Mỗi vai trò nhân sự đăng nhập vào đúng dashboard theo phân quyền, đồng bộ xuyên suốt từ POS chuỗi, DMS, kho FEFO, hạch toán TT200 đến bộ văn phòng số VinaOffice (Word, Excel, Slide, PDF OCR, Ký số SHA-256 & Bộ gõ tiếng Việt NétViệt).'}
                 </p>
 
                 {/* Primary 1-Tap Instant Trial Conversion Form */}
@@ -1033,6 +1058,9 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
             </div>
           </div>
         </section>
+
+        {/* TRUST & ARCHITECTURE STRIP */}
+        <LandingTrustStrip lang={activeLang} />
 
         {/* SECTION 2: ASYMMETRIC BENTO CORE CAPABILITIES */}
         <section
@@ -1301,9 +1329,108 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
                   </div>
                 </div>
               </RevealBlock>
+
+              {/* 07. Full-Width VinaOffice Digital Suite & NétViệt IME Spotlight (12 cols) */}
+              <RevealBlock className="lg:col-span-12 flex">
+                <div className="w-full rounded-2xl border border-teal-200/90 dark:border-teal-900/70 bg-white dark:bg-slate-900/90 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                  <div className="lg:col-span-6 space-y-3.5">
+                    <div className="flex items-center gap-2 text-xs font-mono-num font-bold text-teal-700 dark:text-teal-400">
+                      <FileText className="w-4 h-4" />
+                      <span>
+                        07.{' '}
+                        {isEn
+                          ? 'VinaOffice Digital Suite × NétViệt IME'
+                          : 'Văn phòng số VinaOffice × Bộ gõ NétViệt'}
+                      </span>
+                    </div>
+                    <h3 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950 dark:text-white leading-snug">
+                      {isEn
+                        ? 'Full web office suite — Word, Excel, Slide, PDF OCR & Vietnamese IME synced directly with NEXO ERP.'
+                        : 'Soạn thảo Word, Bảng tính Excel, Slide, PDF/OCR & Bộ gõ tiếng Việt NétViệt đồng bộ thẳng hệ thống ERP.'}
+                    </h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {isEn
+                        ? 'Draft contracts, run spreadsheets, sign PDFs with SHA-256, and scan Vietnamese documents locally via OCR without switching apps. Pull live HR records and TT200 accounting entries straight from NEXO ERP into VinaOffice and sync finished documents back in one click.'
+                        : 'Soạn thảo hợp đồng, làm bảng tính báo cáo, ký số PDF chuẩn SHA-256 và quét OCR Tiếng Việt tại máy mà không cần rời trình duyệt. Kéo trực tiếp dữ liệu Nhân sự, Bút toán Kế toán từ NEXO ERP sang VinaOffice và đồng bộ ngược tài liệu hoàn thiện chỉ với 1 chạm.'}
+                    </p>
+                  </div>
+
+                  <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(isEn
+                      ? [
+                          {
+                            icon: FileText,
+                            title: 'Word · Excel · Slide',
+                            desc: 'Native DOCX, XLSX & PPTX editing with Vietnamese office templates.',
+                          },
+                          {
+                            icon: ShieldCheck,
+                            title: 'PDF Studio · OCR · SHA-256',
+                            desc: 'Merge, watermark, local Vietnamese OCR & tamper-evident e-signatures.',
+                          },
+                          {
+                            icon: Link2,
+                            title: 'Two-Way ERP Bridge',
+                            desc: 'Sync HR rosters, accounting ledgers & confidential files automatically.',
+                          },
+                          {
+                            icon: Keyboard,
+                            title: 'Built-in NétViệt IME',
+                            desc: 'Pure-client Telex/VNI/VIQR, 1-click spellcheck, macros & TCVN3 converter.',
+                          },
+                        ]
+                      : [
+                          {
+                            icon: FileText,
+                            title: 'Word · Excel · Slide thuần Web',
+                            desc: 'Mở, chỉnh sửa và xuất file DOCX, XLSX, PPTX kèm kho biểu mẫu chuẩn Việt.',
+                          },
+                          {
+                            icon: ShieldCheck,
+                            title: 'PDF · OCR Tiếng Việt · Ký số',
+                            desc: 'Gộp/tách/đóng dấu PDF, quét OCR chữ Việt tại máy & ký điện tử SHA-256.',
+                          },
+                          {
+                            icon: Link2,
+                            title: 'Đồng bộ ERP 2 chiều tức thì',
+                            desc: 'Kéo danh sách nhân sự, sổ bút toán TT200 vào tài liệu & lưu ngược về ERP.',
+                          },
+                          {
+                            icon: Keyboard,
+                            title: 'Bộ gõ tiếng Việt NétViệt',
+                            desc: 'Telex/VNI/VIQR thuần client, sửa chính tả 1 chạm, gõ tắt & chuyển mã nhanh.',
+                          },
+                        ]
+                    ).map((card) => {
+                      const CardIcon = card.icon;
+                      return (
+                        <div
+                          key={card.title}
+                          className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-950/60 p-3.5 space-y-1"
+                        >
+                          <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+                            <CardIcon className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
+                            <span>{card.title}</span>
+                          </div>
+                          <p className="text-[11.5px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                            {card.desc}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </RevealBlock>
             </div>
           </div>
         </section>
+
+        {/* SECTION 2B: INDUSTRY BLUEPRINTS (INCLUDING VINAOFFICE), CONTROL TOWER & 14-DAY GO-LIVE */}
+        <LandingGrowthUpgradeSections
+          lang={activeLang}
+          onSelectPlanAndScroll={handleSelectPlan}
+          onTrialProvisioned={(info) => setProvisioningInfo(info)}
+        />
 
         {/* SECTION 3: INTERACTIVE ROLE DASHBOARD EXPLORER & LIVE WORKSPACE PREVIEW */}
         <section
@@ -1403,7 +1530,7 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
               </motion.div>
             </div>
 
-            {/* Part B: Interactive 7-Pillar Live Workspace Preview */}
+            {/* Part B: Interactive 8-Pillar Live Workspace Preview */}
             <div id="trai-nghiem" className="pt-8 border-t border-slate-200 dark:border-slate-800 space-y-8">
               <RevealBlock className="max-w-3xl space-y-2.5">
                 <div className="text-xs font-semibold tracking-wide text-indigo-600 dark:text-indigo-400">
@@ -1411,8 +1538,8 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
                 </div>
                 <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white [text-wrap:balance]">
                   {isEn
-                    ? 'Inspect live-modeled NEXO screens across all 7 operational pillars.'
-                    : 'Trải nghiệm nhanh bố cục 7 trụ cột vận hành trước khi khởi tạo bản dùng thử.'}
+                    ? 'Inspect live-modeled NEXO & VinaOffice screens across all 8 operational pillars.'
+                    : 'Trải nghiệm nhanh bố cục 8 trụ cột vận hành (gồm VinaOffice) trước khi khởi tạo bản dùng thử.'}
                 </h2>
               </RevealBlock>
 
