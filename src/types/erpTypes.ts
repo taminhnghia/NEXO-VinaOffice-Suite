@@ -16,6 +16,7 @@ export type ErpSubModuleId =
   | 'omnichannel_tax'
   | 'dms_franchise'
   | 'power_governance'
+  | 'reports_360'
   | 'enterprise_suite'
   | 'nexo_tier1_suite'
   | 'nexo_frontier_suite'

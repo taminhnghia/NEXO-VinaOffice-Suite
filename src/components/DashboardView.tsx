@@ -17,6 +17,7 @@ import {
   Clock,
   Database,
   FileBarChart2,
+  Folder,
   Grid3x3,
   Loader2,
   PackageX,
@@ -56,6 +57,7 @@ import { VoiceAssistantBar } from './VoiceAssistantBar';
 import { DailySalesSprintBar } from './DailySalesSprintBar';
 import { StoreLaunchOnboardingCard } from './StoreLaunchOnboardingCard';
 import { DashboardOdooRoleStrip } from './erp/ErpRoleHomeDashboard';
+import { ErpReport360HubPanel } from './erp/ErpReport360HubPanel';
 import type { ErpSubModuleId } from '../types/erpTypes';
 import { COMPANY_DEMO_ACCOUNTS } from '../data/erpCompanyOrgMatrix';
 import {
@@ -114,7 +116,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenSettings,
 }) => {
   const t = getT(lang);
-  const [homeMode, setHomeMode] = useState<'directory' | 'overview'>('directory');
+  const [homeMode, setHomeMode] = useState<'icons' | 'folders' | 'overview'>(() => {
+    if (typeof window === 'undefined') return 'icons';
+    try {
+      const saved = window.localStorage.getItem('nexo_erp_launcher_layout_v1');
+      return saved === 'folders' ? 'folders' : 'icons';
+    } catch {
+      return 'icons';
+    }
+  });
+  const [overviewSubTab, setOverviewSubTab] = useState<'report360' | 'crm_ops'>('report360');
+  const handleSetHomeMode = (mode: 'icons' | 'folders' | 'overview') => {
+    setHomeMode(mode);
+    if (mode === 'icons' || mode === 'folders') {
+      try {
+        window.localStorage.setItem('nexo_erp_launcher_layout_v1', mode);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  };
   const [appSearch, setAppSearch] = useState('');
   const [roleTick, setRoleTick] = useState(0);
 
@@ -396,7 +417,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   return (
     <div className="space-y-6 min-w-0">
       {/* Minimalist Single-Row Odoo Home Toolbar */}
-      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200/85 bg-white px-3 py-2 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200/85 bg-white px-3 py-2 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         {/* Quick App Search */}
         <div className="relative flex-1 min-w-[180px] sm:max-w-xs">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
@@ -405,7 +426,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             value={appSearch}
             onChange={(e) => {
               setAppSearch(e.target.value);
-              if (homeMode !== 'directory') setHomeMode('directory');
+              if (homeMode === 'overview') handleSetHomeMode('icons');
             }}
             placeholder="Tìm ứng dụng nhanh..."
             className="h-8.5 w-full rounded-lg border border-slate-200 bg-slate-50/80 pl-8 pr-7 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
@@ -422,7 +443,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
         </div>
 
-        {/* Right Controls: Role Switcher + Directory/Overview Toggle */}
+        {/* Right Controls: Role Switcher + Grid / Folder / Overview Toggle */}
         <div className="flex flex-wrap items-center gap-2">
           {effectiveRole === 'manager' && (
             <div className="flex items-center gap-1.5">
@@ -438,58 +459,115 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               >
                 {COMPANY_DEMO_ACCOUNTS.map((acc) => (
                   <option key={acc.roleId} value={acc.roleId}>
-                    {acc.titleVi} · {acc.fullName}
+                    {acc.titleVi} — {acc.fullName}
                   </option>
                 ))}
               </select>
             </div>
           )}
 
-          <div className="flex items-center rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
+          <div className="flex items-center rounded-lg border border-slate-200/80 bg-slate-100/90 p-0.5 dark:border-slate-800 dark:bg-slate-800">
             <button
               type="button"
-              onClick={() => setHomeMode('directory')}
-              className={`inline-flex h-7.5 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
-                homeMode === 'directory'
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+              onClick={() => handleSetHomeMode('icons')}
+              className={`inline-flex h-7.5 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                homeMode === 'icons'
+                  ? 'bg-slate-900 text-white shadow-xs dark:bg-indigo-600 dark:text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
               <Grid3x3 className="h-3.5 w-3.5" />
+              <span>Lưới</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSetHomeMode('folders')}
+              className={`inline-flex h-7.5 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                homeMode === 'folders'
+                  ? 'bg-slate-900 text-white shadow-xs dark:bg-indigo-600 dark:text-white'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              <Folder className="h-3.5 w-3.5" />
               <span>Thư mục</span>
             </button>
             <button
               type="button"
-              onClick={() => setHomeMode('overview')}
-              className={`inline-flex h-7.5 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+              onClick={() => handleSetHomeMode('overview')}
+              className={`inline-flex h-7.5 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                 homeMode === 'overview'
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                  ? 'bg-slate-900 text-white shadow-xs dark:bg-indigo-600 dark:text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
               <BarChart3 className="h-3.5 w-3.5" />
-              <span>Báo cáo tổng quan</span>
+              <span>Tổng quan</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mode 1 (Default): Minimalist Odoo 6-Column White Icon Grid */}
-      {homeMode === 'directory' && onOpenErpModule && onOpenRoleDashboard && (
+      {/* Mode 1 & 2: Compact Odoo Grid ("Lưới") or Business Folders ("Thư mục") */}
+      {(homeMode === 'icons' || homeMode === 'folders') && onOpenErpModule && onOpenRoleDashboard && (
         <DashboardOdooRoleStrip
           isManager={effectiveRole === 'manager'}
           onLaunchErpModule={onOpenErpModule}
           onOpenFullRoleDashboard={onOpenRoleDashboard}
           disabledModules={disabledErpModules}
           searchQuery={appSearch}
+          layoutMode={homeMode}
           onOpenAppStore={onOpenAppStore}
           onOpenSettings={onOpenSettings}
         />
       )}
 
-      {/* Mode 2: Executive Overview Analytics & Widgets */}
+      {/* Mode 3: Executive Overview Analytics — Báo cáo Tổng hợp 360° + CRM Switcher */}
       {homeMode === 'overview' && (
-        <>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex items-center rounded-lg border border-slate-200/80 bg-white p-0.5 dark:border-slate-800 dark:bg-slate-900">
+              <button
+                type="button"
+                onClick={() => setOverviewSubTab('report360')}
+                className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  overviewSubTab === 'report360'
+                    ? 'bg-teal-700 text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                }`}
+              >
+                Báo cáo Tổng hợp 360° (9 trụ cột)
+              </button>
+              <button
+                type="button"
+                onClick={() => setOverviewSubTab('crm_ops')}
+                className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  overviewSubTab === 'crm_ops'
+                    ? 'bg-slate-900 text-white dark:bg-indigo-600'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                }`}
+              >
+                CRM & Tác vụ ngày
+              </button>
+            </div>
+            {onOpenTvWarRoom && (
+              <button
+                type="button"
+                onClick={onOpenTvWarRoom}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+              >
+                <Tv className="h-3.5 w-3.5 text-amber-400" />
+                <span>TV War Room</span>
+              </button>
+            )}
+          </div>
+
+          {overviewSubTab === 'report360' ? (
+            <ErpReport360HubPanel
+              crmSupplement={{ leads, orders, campaigns, tasks }}
+              onNavigateModule={onOpenErpModule}
+            />
+          ) : (
+            <>
           <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-3 sm:gap-4">
             <div className="min-w-0">
               <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
@@ -1382,7 +1460,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
         </div>
       </div>
-        </>
+            </>
+          )}
+        </div>
       )}
     </div>
   );

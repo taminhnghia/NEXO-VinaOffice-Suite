@@ -98,6 +98,15 @@ const LAUNCHER_CATEGORIES: LauncherCategory[] = [
     accentClass: 'text-indigo-700 dark:text-indigo-400',
     apps: [
       {
+        id: 'reports_360',
+        label: 'Báo cáo 360°',
+        hint: '9 trụ cột BI, Excel 10 sheet, PDF A4',
+        icon: BarChart3,
+        iconColorClass: 'text-teal-700 dark:text-teal-400',
+        target: { tab: 'erp', erpSubModule: 'reports_360' },
+        toggleKey: 'reports_360',
+      },
+      {
         id: 'enterprise_suite',
         label: 'Kiểm soát 360°',
         hint: 'Dự báo 90 ngày, hợp nhất P&L',
@@ -572,6 +581,7 @@ const PRESET_DEFINITIONS: Array<{
 ];
 
 const ERP_MODULE_LABELS: Record<ErpSubModuleId, string> = {
+  reports_360: 'Trung tâm Báo cáo Tổng hợp 360°',
   enterprise_suite: 'Kiểm soát 360° & Dự báo',
   nexo_tier1_suite: 'NEXO Tier-1 ERP Pro',
   nexo_frontier_suite: 'NEXO Frontier AI 2026+',

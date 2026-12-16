@@ -698,7 +698,7 @@ export const LandingGrowthUpgradeSections: React.FC<LandingGrowthUpgradeSections
       {/* SECTION 1: NEXO INDUSTRY BLUEPRINTS & MODULAR WORKSPACE BUILDER */}
       <section
         id="kien-truc-nganh"
-        className="py-16 lg:py-24 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950"
+        className="scroll-mt-24 py-16 lg:py-24 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">

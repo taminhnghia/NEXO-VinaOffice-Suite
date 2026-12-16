@@ -94,6 +94,30 @@ const fmtCompactVnd = (n: number): string => {
 };
 
 export const ODOO_MODULE_SHOWCASE: Record<ErpSubModuleId, OdooModuleShowcaseSpec> = {
+  reports_360: {
+    id: 'reports_360',
+    title: 'Trung tâm Báo cáo Tổng hợp 360°',
+    shortLabel: 'Báo cáo 360°',
+    tagline: '9 trụ cột BI trực tiếp từ toàn bộ ERP, lọc chéo đa chiều, xuất Excel 10 sheet & PDF A4 CIP ROAR',
+    categoryLabel: 'Phân tích & BI',
+    icon: BarChart3,
+    iconTileClass: 'bg-teal-700 text-white shadow-teal-700/20',
+    accentTextClass: 'text-teal-700 dark:text-teal-400',
+    previewKind: 'executive_cockpit',
+    highlights: ['9 trụ cột báo cáo dữ liệu sống', 'Xuất Excel 10 sheet & PDF A4'],
+    liveSummary: (s, rbac) => {
+      if (!s) return { primary: '9 trụ cột 360°', secondary: 'Excel 10 sheet · PDF A4', badgeCount: 0 };
+      const rev =
+        (s.salesOrders || []).reduce((acc, o) => acc + (o.totalVnd || 0), 0) +
+        (s.retailReceipts || []).reduce((acc, r) => acc + (r.totalVnd || 0), 0);
+      const pending = (s.approvals || []).filter((a) => a.status.startsWith('pending')).length;
+      return {
+        primary: rbac.canViewCostAndMargin ? `DT ${fmtCompactVnd(rev)}` : `${(s.salesOrders || []).length} đơn SO`,
+        secondary: '9 trụ cột · 7 chiều bán hàng',
+        badgeCount: pending,
+      };
+    },
+  },
   enterprise_suite: {
     id: 'enterprise_suite',
     title: 'Điều hành 360° & Enterprise',

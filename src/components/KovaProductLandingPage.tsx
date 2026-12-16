@@ -1,8 +1,10 @@
-import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useInView } from 'motion/react';
 import {
   ArrowRight,
+  ArrowUp,
   ArrowUpRight,
+  BookOpen,
   Building2,
   Check,
   CheckCircle2,
@@ -14,6 +16,7 @@ import {
   Layers,
   Link2,
   Loader2,
+  LogIn,
   Mail,
   Menu,
   Moon,
@@ -534,6 +537,9 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
   const isEn = activeLang === 'en';
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSectionId, setActiveSectionId] = useState<string>('tinh-nang');
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [activeRole, setActiveRole] = useState<RoleShowcaseId>('ceo');
   const [activeSuite, setActiveSuite] = useState<PreviewSuiteKey>('erpEnterprise');
   const [billingCycle, setBillingCycle] = useState<'annual' | 'monthly'>('annual');
@@ -566,9 +572,47 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
 
   const scrollToSection = (id: string) => {
     setMobileMenuOpen(false);
+    setActiveSectionId(id);
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  useEffect(() => {
+    const sectionIds = [
+      'tinh-nang',
+      'kien-truc-nganh',
+      'phan-quyen',
+      'trai-nghiem',
+      'bang-gia',
+      'hoi-dap',
+      'dang-ky',
+    ];
+
+    const handleScroll = () => {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+      const docHeight =
+        (document.documentElement.scrollHeight || 0) - (window.innerHeight || 1);
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+      setScrollProgress(pct);
+      setShowBackToTop(scrollTop > 520);
+
+      let current = sectionIds[0];
+      const threshold = 140;
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= threshold) {
+          current = id;
+        }
+      }
+      setActiveSectionId(current);
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const handleSelectPlan = (plan: PlanId, deployment: DeploymentType = 'saas') => {
     setSelectedPlan(plan);
@@ -725,10 +769,10 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] dark:bg-[#070B14] text-slate-900 dark:text-slate-100 antialiased selection:bg-indigo-600 selection:text-white">
-      {/* STRICT 3-ZONE TOP NAVIGATION BAR */}
-      <header className="sticky top-0 z-50 border-b border-slate-200/80 dark:border-slate-800/80 bg-[#FAFAFA]/92 dark:bg-[#070B14]/92 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[68px] flex items-center justify-between gap-8">
-          {/* Zone 1: Brand Wordmark Only */}
+      {/* STICKY EDITORIAL NAVIGATION BAR WITH LIVE SCROLLSPY & PROGRESS */}
+      <header className="sticky top-0 z-50 border-b border-slate-200/85 dark:border-slate-800/85 bg-[#FAFAFA]/95 dark:bg-[#070B14]/95 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 lg:gap-6">
+          {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
@@ -738,30 +782,85 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
             <NexoBrandMark size="md" tone="auto" />
           </button>
 
-          {/* Zone 2: Single-Line Concise Navigation Links */}
+          {/* Zone 2: Single-Line Navigation Links with Active Underline */}
           <nav
             aria-label={isEn ? 'Primary navigation' : 'Điều hướng chính'}
-            className="hidden lg:flex items-center gap-7"
+            className="hidden md:flex items-center gap-5 lg:gap-6 h-full"
           >
-            {navLinks.map((item) => (
+            {navLinks.map((item) => {
+              const isActive = activeSectionId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => scrollToSection(item.id)}
+                  className={`relative h-full inline-flex items-center whitespace-nowrap shrink-0 text-[13px] lg:text-sm font-medium transition-colors cursor-pointer ${
+                    isActive
+                      ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-[2px] bg-indigo-600 dark:bg-indigo-400"
+                    />
+                  )}
+                </button>
+              );
+            })}
+            {onOpenWiki && (
               <button
-                key={item.id}
                 type="button"
-                onClick={() => scrollToSection(item.id)}
-                className="whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer"
+                onClick={onOpenWiki}
+                className="hidden xl:inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer"
               >
-                {item.label}
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>{isEn ? 'Docs' : 'Tài liệu'}</span>
               </button>
-            ))}
+            )}
           </nav>
 
-          {/* Zone 3: Single Primary CTA (+ Mobile Menu Button on < lg) */}
+          {/* Zone 3: Quick Actions (Lang / Theme / Login / Primary CTA / Mobile Menu) */}
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleSwitchLang(isEn ? 'vi' : 'en')}
+              title={isEn ? 'Chuyển sang Tiếng Việt' : 'Switch to English'}
+              className="hidden sm:inline-flex h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700 items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5 text-slate-500" />
+              <span>{isEn ? 'VI' : 'EN'}</span>
+            </button>
+
+            {onToggleTheme && (
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                aria-label={isEn ? 'Toggle theme' : 'Đổi giao diện sáng tối'}
+                className="hidden sm:inline-flex h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700 items-center justify-center shrink-0 transition-colors cursor-pointer"
+              >
+                {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+            )}
+
+            {!isAuthenticated && (
+              <button
+                type="button"
+                onClick={onOpenLogin}
+                className="hidden sm:inline-flex h-9 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs lg:text-sm font-semibold items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>{isEn ? 'Sign In' : 'Đăng nhập'}</span>
+              </button>
+            )}
+
             {isAuthenticated && onBackToApp ? (
               <button
                 type="button"
                 onClick={onBackToApp}
-                className="whitespace-nowrap shrink-0 h-10 px-4 sm:px-5 rounded-xl bg-slate-950 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="whitespace-nowrap shrink-0 h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl bg-slate-950 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <span>{isEn ? 'Open Workspace' : 'Vào hệ thống'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -770,10 +869,10 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
               <button
                 type="button"
                 onClick={() => scrollToSection('dang-ky')}
-                className="whitespace-nowrap shrink-0 h-10 px-4 sm:px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="whitespace-nowrap shrink-0 h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <span>{isEn ? 'Start 14-Day Trial' : 'Dùng thử 14 ngày'}</span>
-                <ArrowRight className="w-4 h-4 hidden sm:inline" />
+                <span>{isEn ? '14-Day Trial' : 'Dùng thử 14 ngày'}</span>
+                <ArrowRight className="w-3.5 h-3.5 hidden sm:inline" />
               </button>
             )}
 
@@ -781,27 +880,91 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label={isEn ? 'Toggle menu' : 'Mở danh mục'}
-              className="lg:hidden min-h-[44px] min-w-[44px] rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
+              className="md:hidden min-h-[40px] min-w-[40px] rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200 cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
+        {/* Mobile / Narrow-Screen Single-Line Quick Section Bar */}
+        <div className="md:hidden border-t border-slate-200/70 dark:border-slate-800/70 bg-white/95 dark:bg-[#0A101D]/95">
+          <nav
+            aria-label={isEn ? 'Quick section navigation' : 'Điều hướng nhanh các mục'}
+            className="flex items-center gap-4 overflow-x-auto no-scrollbar px-4 h-10"
+          >
+            {navLinks.map((item) => {
+              const isActive = activeSectionId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => scrollToSection(item.id)}
+                  className={`relative h-full inline-flex items-center whitespace-nowrap shrink-0 text-xs font-medium transition-colors cursor-pointer ${
+                    isActive
+                      ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
+                      : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-[2px] bg-indigo-600 dark:bg-indigo-400"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Subtle 2px Reading Progress Indicator */}
+        <div className="h-[2px] w-full bg-transparent overflow-hidden" aria-hidden="true">
+          <div
+            className="h-full bg-indigo-600 dark:bg-indigo-400 transition-[width] duration-150 ease-out"
+            style={{ width: `${scrollProgress}%` }}
+          />
+        </div>
+
         {/* Accessible Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0A101D] px-4 py-4 space-y-2">
-            {navLinks.map((item) => (
+          <div className="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0A101D] px-4 py-4 space-y-2">
+            {navLinks.map((item) => {
+              const isActive = activeSectionId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => scrollToSection(item.id)}
+                  className={`w-full min-h-[44px] px-3 rounded-xl text-left text-sm font-semibold flex items-center justify-between cursor-pointer ${
+                    isActive
+                      ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                      : 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  <ArrowUpRight className="w-4 h-4 text-slate-400" />
+                </button>
+              );
+            })}
+
+            {onOpenWiki && (
               <button
-                key={item.id}
                 type="button"
-                onClick={() => scrollToSection(item.id)}
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenWiki();
+                }}
                 className="w-full min-h-[44px] px-3 rounded-xl text-left text-sm font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 flex items-center justify-between cursor-pointer"
               >
-                <span>{item.label}</span>
+                <span className="inline-flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                  <span>{isEn ? 'Documentation (Wiki)' : 'Tài liệu hướng dẫn (Wiki)'}</span>
+                </span>
                 <ArrowUpRight className="w-4 h-4 text-slate-400" />
               </button>
-            ))}
+            )}
 
             <div className="pt-3 mt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
               <button
@@ -1065,7 +1228,7 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
         {/* SECTION 2: ASYMMETRIC BENTO CORE CAPABILITIES */}
         <section
           id="tinh-nang"
-          className="py-16 lg:py-24 border-b border-slate-200/80 dark:border-slate-800/80 bg-[#FAFAFA] dark:bg-[#070B14]"
+          className="scroll-mt-24 py-16 lg:py-24 border-b border-slate-200/80 dark:border-slate-800/80 bg-[#FAFAFA] dark:bg-[#070B14]"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
             <RevealBlock className="max-w-3xl space-y-3">
@@ -1435,7 +1598,7 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
         {/* SECTION 3: INTERACTIVE ROLE DASHBOARD EXPLORER & LIVE WORKSPACE PREVIEW */}
         <section
           id="phan-quyen"
-          className="py-16 lg:py-24 border-b border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#090F1C]"
+          className="scroll-mt-24 py-16 lg:py-24 border-b border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#090F1C]"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
             {/* Part A: Interactive Role Cockpit Switcher */}
@@ -1531,7 +1694,7 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
             </div>
 
             {/* Part B: Interactive 8-Pillar Live Workspace Preview */}
-            <div id="trai-nghiem" className="pt-8 border-t border-slate-200 dark:border-slate-800 space-y-8">
+            <div id="trai-nghiem" className="scroll-mt-24 pt-8 border-t border-slate-200 dark:border-slate-800 space-y-8">
               <RevealBlock className="max-w-3xl space-y-2.5">
                 <div className="text-xs font-semibold tracking-wide text-indigo-600 dark:text-indigo-400">
                   {isEn ? 'Interactive Workspace Preview' : 'Xem trước Giao diện Điều hành'}
@@ -1621,7 +1784,7 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
         {/* SECTION 4: QUANTIFIED PROOF, TRANSPARENT PRICING & FAQ */}
         <section
           id="bang-gia"
-          className="py-16 lg:py-24 border-b border-slate-200/80 dark:border-slate-800/80 bg-[#FAFAFA] dark:bg-[#070B14]"
+          className="scroll-mt-24 py-16 lg:py-24 border-b border-slate-200/80 dark:border-slate-800/80 bg-[#FAFAFA] dark:bg-[#070B14]"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-20">
             {/* Attributable Customer Outcomes */}
@@ -1889,7 +2052,7 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
             {/* Concise Implementation FAQ */}
             <div
               id="hoi-dap"
-              className="pt-12 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+              className="scroll-mt-24 pt-12 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
             >
               <div className="lg:col-span-4 space-y-2.5">
                 <div className="text-xs font-semibold tracking-wide text-indigo-600 dark:text-indigo-400">
@@ -1943,7 +2106,7 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
         </section>
 
         {/* SECTION 5: MINIMALIST 14-DAY TRIAL STUDIO */}
-        <section id="dang-ky" className="py-16 lg:py-24 bg-[#070B14] text-white">
+        <section id="dang-ky" className="scroll-mt-24 py-16 lg:py-24 bg-[#070B14] text-white">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-6 space-y-4">
@@ -2156,6 +2319,18 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
           </div>
         </div>
       </footer>
+
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label={isEn ? 'Back to top' : 'Lên đầu trang'}
+          title={isEn ? 'Back to top' : 'Lên đầu trang'}
+          className="fixed bottom-5 right-5 z-40 h-10 w-10 rounded-xl border border-slate-300/90 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 text-slate-700 dark:text-slate-200 shadow-lg hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center justify-center transition-colors cursor-pointer backdrop-blur-sm"
+        >
+          <ArrowUp className="w-4 h-4" />
+        </button>
+      )}
 
       <TrialSandboxProvisioningModal
         info={provisioningInfo}

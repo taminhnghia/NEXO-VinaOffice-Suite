@@ -2750,6 +2750,7 @@ function KovaCRMWorkspace() {
                   setErpLauncherOpen(true);
                 }}
                 onOpenSettings={() => setActiveTab('settings')}
+                onOpenTvWarRoom={() => setTvWarRoomOpen(true)}
                 isManager={effectiveRole === 'manager' || isSuperAdmin}
                 currentUserName={activeDisplayName}
                 autoJoinMeetRoomId={pendingMeetRoomId}

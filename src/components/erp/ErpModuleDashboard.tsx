@@ -58,9 +58,11 @@ export const ErpModuleDashboard: React.FC<ErpModuleDashboardProps> = ({
 }) => {
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
-      return localStorage.getItem(STORAGE_KEY) === '1';
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === '0') return false;
+      return true;
     } catch {
-      return false;
+      return true;
     }
   });
 

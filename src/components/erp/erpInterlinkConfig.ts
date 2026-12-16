@@ -89,8 +89,9 @@ export const ERP_WORKFLOW_FLOWS: Record<string, ErpWorkflowFlow> = {
   },
   governance_ai: {
     id: 'governance_ai',
-    title: 'Chu trình Quản trị, Kiểm soát & AI Điều hành',
+    title: 'Chu trình Quản trị, Báo cáo 360° & AI Điều hành',
     steps: [
+      { moduleId: 'reports_360', label: 'Báo cáo 360°' },
       { moduleId: 'enterprise_suite', label: 'Kiểm soát 360°' },
       { moduleId: 'nexo_tier1_suite', label: 'Tier-1 ERP' },
       { moduleId: 'nexo_frontier_suite', label: 'Frontier AI' },
@@ -112,6 +113,20 @@ export const ERP_WORKFLOW_FLOWS: Record<string, ErpWorkflowFlow> = {
 };
 
 export const ERP_INTERLINK_GRAPH: Record<ErpSubModuleId, ErpModuleInterlinkMeta> = {
+  reports_360: {
+    flowId: 'governance_ai',
+    erpLinks: [
+      { moduleId: 'sales_fmcg', relation: 'Chi tiết Đơn bán SO & Bán hàng 7 chiều', direction: 'upstream' },
+      { moduleId: 'warehouse_wms', relation: 'Sổ XNT Kho, FEFO & Điều chuyển', direction: 'upstream' },
+      { moduleId: 'accounting_gl', relation: 'Sổ cái GL, Quỹ 111/112 & Tuổi nợ AR/AP', direction: 'upstream' },
+      { moduleId: 'enterprise_suite', relation: 'Kiểm soát 360° & Dự báo What-If', direction: 'related' },
+    ],
+    workspaceLinks: [
+      { tab: 'dashboard', label: 'Tổng quan', relation: 'Bảng tổng quan điều hành' },
+      { tab: 'reports', label: 'Báo cáo', relation: 'Kho báo cáo CRM & Xuất file' },
+      { tab: 'settings', label: 'Cài đặt', relation: 'Cấu hình mẫu in CIP ROAR & RBAC' },
+    ],
+  },
   enterprise_suite: {
     flowId: 'governance_ai',
     erpLinks: [

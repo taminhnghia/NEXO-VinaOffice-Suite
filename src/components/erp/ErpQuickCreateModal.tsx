@@ -36,6 +36,7 @@ export const ERP_QUICK_CREATE_LABEL: Record<ErpSubModuleId, string> = {
   omnichannel_tax: 'Tiếp nhận Đơn Giao hàng',
   dms_franchise: 'Tạo Tuyến Bán hàng DMS',
   power_governance: 'Thêm Kỳ Khóa sổ Kế toán',
+  reports_360: 'Lập Định mức Ngân sách',
   enterprise_suite: 'Lập Định mức Ngân sách',
   nexo_tier1_suite: 'Lập Định mức Ngân sách',
   nexo_frontier_suite: 'Chạy AI Action Copilot',
@@ -85,6 +86,8 @@ const ERP_QUICK_GUIDE: Record<ErpSubModuleId, string> = {
     'Bước 1: Đặt tên tuyến bán hàng, chọn thứ trong tuần và điểm bán đầu tiên để Sales đi thị trường check-in & chốt đơn SO.',
   power_governance:
     'Bước 1: Chọn kỳ kế toán (YYYY-MM) cần quản lý khóa sổ để kiểm soát chứng từ thuế, kiểm kê và hạch toán theo tháng.',
+  reports_360:
+    'Trung tâm Báo cáo Tổng hợp 360° tổng hợp trực tiếp 9 trụ cột ERP. Bạn có thể lập nhanh định mức ngân sách để theo dõi ngay trên báo cáo.',
   enterprise_suite:
     'Bước 1: Nhập tên bộ phận/chi nhánh và hạn mức ngân sách tháng. Hệ thống tự cảnh báo khi đạt 80% và chặn vượt 100% định mức.',
   nexo_tier1_suite:
@@ -475,6 +478,7 @@ export const ErpQuickCreateModal: React.FC<ErpQuickCreateModalProps> = ({
           note: 'Kỳ kế toán tạo nhanh',
         });
         break;
+      case 'reports_360':
       case 'enterprise_suite':
         await submit('/api/erp/enterprise/budgets', {
           period: qkPeriodYm,

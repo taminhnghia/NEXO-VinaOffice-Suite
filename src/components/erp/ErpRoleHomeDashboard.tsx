@@ -1,10 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
+  BarChart3,
   Blocks,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Folder,
+  FolderOpen,
   Grid3x3,
   LayoutGrid,
   Lock,
@@ -43,7 +47,7 @@ interface ErpRoleHomeDashboardProps {
   allModuleIds: ErpSubModuleId[];
   canSwitchRole: boolean;
   onOpenModule: (moduleId: ErpSubModuleId) => void;
-  viewMode?: 'icons' | 'overview';
+  viewMode?: 'icons' | 'folders' | 'overview';
   searchQuery?: string;
   onOpenAppStore?: () => void;
   onOpenSettings?: () => void;
@@ -66,6 +70,7 @@ const KPI_TONE_CLASS: Record<string, string> = {
 };
 
 const EXECUTIVE_PRIORITY_MODULE_ORDER: ErpSubModuleId[] = [
+  'reports_360',
   'enterprise_suite',
   'approvals',
   'sales_fmcg',
@@ -104,6 +109,425 @@ const getInitials = (name: string): string => {
   const parts = (name || 'NV').trim().split(/\s+/);
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0] || ''}${parts[parts.length - 1][0] || ''}`.toUpperCase();
+};
+
+interface ErpFolderBucketDef {
+  id: string;
+  title: string;
+  moduleIds: ErpSubModuleId[];
+}
+
+const ERP_BUSINESS_FOLDERS: ErpFolderBucketDef[] = [
+  {
+    id: 'executive',
+    title: 'Dashboard & Điều hành',
+    moduleIds: [
+      'reports_360',
+      'enterprise_suite',
+      'power_governance',
+      'nexo_tier1_suite',
+      'nexo_apex_suite',
+      'nexo_frontier_suite',
+      'nexo_horizon_suite',
+    ],
+  },
+  {
+    id: 'sales_dms',
+    title: 'Kinh doanh, Bán lẻ & DMS',
+    moduleIds: ['sales_fmcg', 'dms_franchise', 'retail_loyalty', 'omnichannel_tax', 'rental'],
+  },
+  {
+    id: 'supply_mrp',
+    title: 'Kho vận, Mua hàng & Sản xuất',
+    moduleIds: ['procurement_rfq', 'warehouse_wms', 'mrp_qc', 'fleet', 'maintenance'],
+  },
+  {
+    id: 'finance',
+    title: 'Tài chính, Kế toán & Ngân quỹ',
+    moduleIds: ['cash_treasury', 'accounting_gl', 'chain_finance'],
+  },
+  {
+    id: 'fnb_chain',
+    title: 'Chuỗi F&B & Vận hành Cửa hàng',
+    moduleIds: ['chain_ops', 'store_ops', 'pos_restaurant'],
+  },
+  {
+    id: 'workplace',
+    title: 'Tiện ích Chung Toàn Công ty',
+    moduleIds: [
+      'hrm_suite',
+      'discuss',
+      'approvals',
+      'esign',
+      'knowledge_lms',
+      'events_surveys',
+      'docs_sheets_esg',
+      'planning_referrals',
+      'timesheet_budget',
+    ],
+  },
+  {
+    id: 'studio_setup',
+    title: 'Khởi tạo Setup Gốc & Studio',
+    moduleIds: ['studio'],
+  },
+];
+
+interface FolderTileItem {
+  key: string;
+  shortLabel: string;
+  title: string;
+  tagline: string;
+  icon: React.ComponentType<{ className?: string }>;
+  accentTextClass: string;
+  iconTileClass: string;
+  badgeCount: number;
+  onClick: () => void;
+}
+
+interface BuiltErpFolder {
+  id: string;
+  title: string;
+  items: FolderTileItem[];
+  totalBadges: number;
+}
+
+const ErpFolderBrowserView: React.FC<{
+  roleName: string;
+  modules: OdooModuleShowcaseSpec[];
+  state?: ErpSuiteState | null;
+  rbac?: EffectiveErpRbac;
+  searchQuery?: string;
+  onOpenModule: (moduleId: ErpSubModuleId) => void;
+  showAppsTile?: boolean;
+  onOpenAppStore?: () => void;
+  showSettingsTile?: boolean;
+  onOpenSettings?: () => void;
+}> = ({
+  roleName,
+  modules,
+  state = null,
+  rbac,
+  searchQuery = '',
+  onOpenModule,
+  showAppsTile = false,
+  onOpenAppStore,
+  showSettingsTile = false,
+  onOpenSettings,
+}) => {
+  const [openFolderId, setOpenFolderId] = useState<string | null>(null);
+  const [expandAllFolders, setExpandAllFolders] = useState(false);
+
+  const folders = useMemo<BuiltErpFolder[]>(() => {
+    const byId = new Map<ErpSubModuleId, OdooModuleShowcaseSpec>();
+    modules.forEach((m) => byId.set(m.id, m));
+    const assigned = new Set<ErpSubModuleId>();
+
+    const toTile = (mod: OdooModuleShowcaseSpec): FolderTileItem => {
+      const live = rbac ? mod.liveSummary(state, rbac) : { badgeCount: 0 };
+      return {
+        key: mod.id,
+        shortLabel: mod.shortLabel,
+        title: mod.title,
+        tagline: mod.tagline,
+        icon: mod.icon,
+        accentTextClass: mod.accentTextClass,
+        iconTileClass: mod.iconTileClass,
+        badgeCount: live.badgeCount || 0,
+        onClick: () => onOpenModule(mod.id),
+      };
+    };
+
+    const built: BuiltErpFolder[] = [];
+    for (const def of ERP_BUSINESS_FOLDERS) {
+      const items: FolderTileItem[] = [];
+      for (const modId of def.moduleIds) {
+        const spec = byId.get(modId);
+        if (spec) {
+          assigned.add(modId);
+          items.push(toTile(spec));
+        }
+      }
+      if (def.id === 'studio_setup') {
+        if (showAppsTile && onOpenAppStore) {
+          items.push({
+            key: '__apps__',
+            shortLabel: 'Ứng dụng',
+            title: 'Kho Ứng dụng',
+            tagline: 'Cài đặt & bật/tắt phân hệ',
+            icon: Blocks,
+            accentTextClass: 'text-violet-600 dark:text-violet-400',
+            iconTileClass: 'bg-violet-600 text-white',
+            badgeCount: 0,
+            onClick: onOpenAppStore,
+          });
+        }
+        if (showSettingsTile && onOpenSettings) {
+          items.push({
+            key: '__settings__',
+            shortLabel: 'Cài đặt',
+            title: 'Cài đặt & Phân quyền',
+            tagline: 'Cài đặt hệ thống & Ma trận phân quyền RBAC',
+            icon: Settings,
+            accentTextClass: 'text-slate-700 dark:text-slate-300',
+            iconTileClass: 'bg-slate-700 text-white',
+            badgeCount: 0,
+            onClick: onOpenSettings,
+          });
+        }
+      }
+      if (items.length > 0) {
+        built.push({
+          id: def.id,
+          title: def.title,
+          items,
+          totalBadges: items.reduce((s, i) => s + i.badgeCount, 0),
+        });
+      }
+    }
+
+    const leftovers: FolderTileItem[] = [];
+    for (const mod of modules) {
+      if (!assigned.has(mod.id)) {
+        leftovers.push(toTile(mod));
+      }
+    }
+    if (leftovers.length > 0) {
+      built.push({
+        id: 'other',
+        title: 'Phân hệ Mở rộng khác',
+        items: leftovers,
+        totalBadges: leftovers.reduce((s, i) => s + i.badgeCount, 0),
+      });
+    }
+
+    return built;
+  }, [modules, state, rbac, onOpenModule, showAppsTile, onOpenAppStore, showSettingsTile, onOpenSettings]);
+
+  const activeFolder = useMemo(
+    () => (openFolderId ? folders.find((f) => f.id === openFolderId) || null : null),
+    [folders, openFolderId]
+  );
+
+  const hasSearch = searchQuery.trim().length > 0;
+  const showAllExpanded = expandAllFolders || hasSearch;
+
+  if (folders.length === 0) {
+    return (
+      <div className="mx-auto w-full max-w-6xl py-12 text-center text-xs text-slate-500 dark:text-slate-400">
+        Không tìm thấy ứng dụng hoặc thư mục nào khớp từ khóa &ldquo;{searchQuery}&rdquo;.
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-6xl py-2 sm:py-3 space-y-3.5">
+      {/* Top Meta Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+            {folders.length}
+          </span>{' '}
+          thư mục nghiệp vụ theo quyền của{' '}
+          <strong className="font-semibold text-slate-900 dark:text-white">{roleName}</strong>
+          <span className="mx-1.5" aria-hidden="true">
+            ·
+          </span>
+          <span>Bấm vào thư mục để mở các ứng dụng bên trong</span>
+        </p>
+
+        {!hasSearch && (
+          <button
+            type="button"
+            onClick={() => {
+              setExpandAllFolders((prev) => !prev);
+              setOpenFolderId(null);
+            }}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              expandAllFolders
+                ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+            }`}
+          >
+            {expandAllFolders ? (
+              <Folder className="h-3.5 w-3.5" />
+            ) : (
+              <FolderOpen className="h-3.5 w-3.5" />
+            )}
+            <span>{expandAllFolders ? 'Thu gọn thư mục' : 'Mở sẵn tất cả thư mục'}</span>
+          </button>
+        )}
+      </div>
+
+      {/* Mode A: Single Opened Folder Drill-down */}
+      {!showAllExpanded && activeFolder ? (
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setOpenFolderId(null)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Tất cả thư mục</span>
+              </button>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                {activeFolder.title}
+              </h3>
+            </div>
+            <span className="font-mono text-xs text-slate-500 tabular-nums dark:text-slate-400">
+              {activeFolder.items.length} ứng dụng
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-5 sm:gap-x-3 md:grid-cols-6 lg:grid-cols-8">
+            {activeFolder.items.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  title={`${item.title} — ${item.tagline}`}
+                  onClick={item.onClick}
+                  className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
+                >
+                  <div className="relative flex h-14 w-14 sm:h-[60px] sm:w-[60px] items-center justify-center rounded-xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-indigo-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-950 dark:group-hover:border-indigo-700">
+                    <Icon className={`h-6 w-6 sm:h-[26px] sm:w-[26px] ${item.accentTextClass}`} />
+                    {item.badgeCount > 0 && (
+                      <span className="absolute -right-1 -top-1 flex min-w-[18px] items-center justify-center rounded-md bg-rose-600 px-1 py-0.5 font-mono text-[10px] font-bold leading-none text-white tabular-nums shadow-xs">
+                        {item.badgeCount > 99 ? '99+' : item.badgeCount}
+                      </span>
+                    )}
+                  </div>
+                  <span className="mt-1.5 max-w-[96px] text-[12px] font-medium leading-tight text-slate-800 transition-colors group-hover:text-indigo-700 dark:text-slate-200 dark:group-hover:text-indigo-400 line-clamp-1">
+                    {item.shortLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : showAllExpanded ? (
+        /* Mode B: All Folders Expanded Inline */
+        <div className="space-y-3.5">
+          {folders.map((folder) => (
+            <div
+              key={folder.id}
+              className="rounded-2xl border border-slate-200/85 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5 dark:border-slate-800">
+                <div className="flex items-center gap-2">
+                  <FolderOpen className="h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    {folder.title}
+                  </h3>
+                </div>
+                <span className="font-mono text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                  {folder.items.length} ứng dụng
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-x-2 gap-y-3.5 sm:grid-cols-5 sm:gap-x-2.5 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-9">
+                {folder.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      title={`${item.title} — ${item.tagline}`}
+                      onClick={item.onClick}
+                      className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
+                    >
+                      <div className="relative flex h-13 w-13 sm:h-14 sm:w-14 items-center justify-center rounded-xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-indigo-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-950 dark:group-hover:border-indigo-700">
+                        <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${item.accentTextClass}`} />
+                        {item.badgeCount > 0 && (
+                          <span className="absolute -right-1 -top-1 flex min-w-[18px] items-center justify-center rounded-md bg-rose-600 px-1 py-0.5 font-mono text-[10px] font-bold leading-none text-white tabular-nums shadow-xs">
+                            {item.badgeCount > 99 ? '99+' : item.badgeCount}
+                          </span>
+                        )}
+                      </div>
+                      <span className="mt-1.5 max-w-[92px] text-[11.5px] font-medium leading-tight text-slate-800 transition-colors group-hover:text-indigo-700 dark:text-slate-200 dark:group-hover:text-indigo-400 line-clamp-1">
+                        {item.shortLabel}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        /* Mode C: Collapsed iOS-Style 4-Column Business Folder Cards */
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {folders.map((folder) => {
+            const previewItems = folder.items.slice(0, 4);
+            const previewLabels = folder.items
+              .slice(0, 4)
+              .map((i) => i.shortLabel)
+              .join(' · ');
+
+            return (
+              <button
+                key={folder.id}
+                type="button"
+                onClick={() => setOpenFolderId(folder.id)}
+                className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 text-left shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md active:scale-[0.99] cursor-pointer dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  {/* 2x2 Mini App Icon Folder Thumbnail */}
+                  <div className="grid h-[62px] w-[62px] shrink-0 grid-cols-2 gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50/90 p-1.5 dark:border-slate-800 dark:bg-slate-950/75">
+                    {[0, 1, 2, 3].map((slot) => {
+                      const item = previewItems[slot];
+                      if (!item) {
+                        return (
+                          <div
+                            key={slot}
+                            className="h-6 w-6 rounded-md bg-slate-200/50 dark:bg-slate-800/60"
+                          />
+                        );
+                      }
+                      const MiniIcon = item.icon;
+                      return (
+                        <div
+                          key={item.key}
+                          className={`flex h-6 w-6 items-center justify-center rounded-md ${item.iconTileClass}`}
+                        >
+                          <MiniIcon className="h-3.5 w-3.5" />
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-col items-end gap-1 pt-0.5">
+                    <span className="font-mono text-[11px] font-medium text-slate-500 tabular-nums dark:text-slate-400">
+                      {folder.items.length} ứng dụng
+                    </span>
+                    {folder.totalBadges > 0 && (
+                      <span className="rounded-md bg-rose-600 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white tabular-nums">
+                        {folder.totalBadges > 99 ? '99+' : folder.totalBadges}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-3.5 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-slate-900 transition-colors group-hover:text-indigo-700 dark:text-white dark:group-hover:text-indigo-400 line-clamp-1">
+                      {folder.title}
+                    </h3>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-all group-hover:translate-x-0.5 group-hover:text-indigo-600 dark:group-hover:text-indigo-400" />
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    {previewLabels}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 };
 
 /**
@@ -492,12 +916,90 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
   const showSettingsTile =
     !qLower || 'cài đặt cai dat phân quyền rbac hệ thống settings'.includes(qLower);
 
+  const canOpenReport360 = filteredAllowed.some((m) => m.id === 'reports_360');
+
   // =====================================================================
-  // COMPACT HIGH-DENSITY ODOO HOME GRID ("Thư mục" — dense icon tiles)
+  // BUSINESS FOLDER VIEW ("Thư mục" — 2x2 icon folder cards)
+  // =====================================================================
+  if (controlledViewMode === 'folders') {
+    return (
+      <div className="space-y-3">
+        {canOpenReport360 && !qLower && (
+          <div className="mx-auto w-full max-w-6xl">
+            <button
+              type="button"
+              onClick={() => onOpenModule('reports_360')}
+              className="group w-full flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200/90 bg-white px-4 py-2.5 text-left transition-colors hover:border-teal-400 hover:bg-teal-50/40 dark:border-teal-900/70 dark:bg-slate-900 dark:hover:border-teal-700 cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white">
+                  <BarChart3 className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                    Trung tâm Báo cáo Tổng hợp 360° (9 trụ cột ERP)
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    Bán hàng 7 chiều · XNT FEFO · Mua hàng NCC · DMS/COD · Hợp đồng · Thu chi & Tuổi nợ · Xuất Excel 10 sheet & PDF A4 CIP ROAR
+                  </div>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 group-hover:text-teal-800 dark:text-teal-400 whitespace-nowrap">
+                <span>Mở Báo cáo 360°</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </button>
+          </div>
+        )}
+        <ErpFolderBrowserView
+          roleName={rbac.roleName}
+          modules={filteredAllowed}
+          state={state}
+          rbac={rbac}
+          searchQuery={searchQuery}
+          onOpenModule={onOpenModule}
+          showAppsTile={showAppsTile}
+          onOpenAppStore={onOpenAppStore}
+          showSettingsTile={showSettingsTile}
+          onOpenSettings={() =>
+            onOpenSettings ? onOpenSettings() : onOpenModule('enterprise_suite')
+          }
+        />
+      </div>
+    );
+  }
+
+  // =====================================================================
+  // COMPACT HIGH-DENSITY ODOO HOME GRID ("Lưới" — dense icon tiles)
   // =====================================================================
   if (controlledViewMode === 'icons') {
     return (
-      <div className="mx-auto w-full max-w-6xl py-2 sm:py-3">
+      <div className="mx-auto w-full max-w-6xl py-2 sm:py-3 space-y-3.5">
+        {canOpenReport360 && !qLower && (
+          <button
+            type="button"
+            onClick={() => onOpenModule('reports_360')}
+            className="group w-full flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200/90 bg-white px-4 py-2.5 text-left transition-colors hover:border-teal-400 hover:bg-teal-50/40 dark:border-teal-900/70 dark:bg-slate-900 dark:hover:border-teal-700 cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white">
+                <BarChart3 className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                  Trung tâm Báo cáo Tổng hợp 360° (9 trụ cột ERP)
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  Lọc chéo đa chiều · Xuất 1 chạm Excel 10 sheet & In PDF A4 chuẩn CIP ROAR Coffee
+                </div>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 group-hover:text-teal-800 dark:text-teal-400 whitespace-nowrap">
+              <span>Mở ngay</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </button>
+        )}
         <div className="grid grid-cols-3 gap-x-2 gap-y-3.5 sm:grid-cols-5 sm:gap-x-2.5 sm:gap-y-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-9">
           {filteredAllowed.map((mod) => {
             const Icon = mod.icon;
@@ -1218,6 +1720,7 @@ interface DashboardOdooRoleStripProps {
   onOpenFullRoleDashboard: () => void;
   disabledModules?: string[];
   searchQuery?: string;
+  layoutMode?: 'icons' | 'folders';
   onOpenAppStore?: () => void;
   onOpenSettings?: () => void;
 }
@@ -1228,6 +1731,7 @@ export const DashboardOdooRoleStrip: React.FC<DashboardOdooRoleStripProps> = ({
   onOpenFullRoleDashboard,
   disabledModules = [],
   searchQuery = '',
+  layoutMode = 'icons',
   onOpenAppStore,
   onOpenSettings,
 }) => {
@@ -1280,6 +1784,23 @@ export const DashboardOdooRoleStrip: React.FC<DashboardOdooRoleStripProps> = ({
     !qLower || 'ứng dụng app store kho phân hệ cài đặt'.includes(qLower) || 'ung dung'.includes(qLower);
   const showSettingsTile =
     !qLower || 'cài đặt cai dat phân quyền rbac hệ thống settings'.includes(qLower);
+
+  if (layoutMode === 'folders') {
+    return (
+      <ErpFolderBrowserView
+        roleName={effectiveRbac.roleName}
+        modules={allModules}
+        searchQuery={searchQuery}
+        onOpenModule={onLaunchErpModule}
+        showAppsTile={showAppsTile}
+        onOpenAppStore={() => (onOpenAppStore ? onOpenAppStore() : onOpenFullRoleDashboard())}
+        showSettingsTile={showSettingsTile}
+        onOpenSettings={() =>
+          onOpenSettings ? onOpenSettings() : onLaunchErpModule('enterprise_suite')
+        }
+      />
+    );
+  }
 
   return (
     <section className="mx-auto w-full max-w-6xl py-2 sm:py-3">
