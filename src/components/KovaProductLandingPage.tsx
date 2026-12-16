@@ -31,6 +31,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Language } from '../types';
+import { enterDemoMode } from '../utils/workspaceMode';
 import { NexoBrandMark } from './ui/NexoBrandMark';
 import type { PreviewSuiteKey } from './KovaSuiteLivePreview';
 import {
@@ -971,6 +972,17 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
+                  enterDemoMode();
+                }}
+                className="flex-1 min-h-[44px] px-4 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-sm font-semibold text-amber-900 dark:text-amber-200 cursor-pointer"
+              >
+                {isEn ? 'Live Demo (/demo)' : 'Bản Demo (/demo)'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
                   if (isAuthenticated && onBackToApp) onBackToApp();
                   else onOpenLogin();
                 }}
@@ -1022,6 +1034,16 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
               </div>
 
               <div className="hidden sm:flex items-center gap-4">
+                <a
+                  href="/demo"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    enterDemoMode();
+                  }}
+                  className="font-semibold text-amber-700 dark:text-amber-400 hover:underline transition-colors cursor-pointer"
+                >
+                  {isEn ? 'Open Demo (/demo)' : 'Xem Bản Demo có dữ liệu mẫu (/demo)'}
+                </a>
                 {!isAuthenticated && (
                   <button
                     type="button"
@@ -1128,6 +1150,17 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
                       </span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
+                    <a
+                      href="/demo"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        enterDemoMode();
+                      }}
+                      className="font-semibold text-amber-700 dark:text-amber-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>{isEn ? 'Open Demo Sandbox (/demo)' : 'Mở Bản Demo có dữ liệu mẫu (/demo)'}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </a>
                   </div>
                 </form>
               </div>

@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import type {
   ErpActivityLog,
   ErpDebtEntry,
@@ -826,6 +827,38 @@ export function getDefaultSupplyChainCollections() {
 }
 
 export function hydrateSupplyChainState(raw: ErpSuiteState): ErpSuiteState {
+  if (!isDemoWorkspaceMode()) {
+    const next: ErpSuiteState = {
+      ...raw,
+      warehouses: Array.isArray(raw.warehouses) ? raw.warehouses : [],
+      stockRoutes: Array.isArray(raw.stockRoutes) ? raw.stockRoutes : [],
+      stockLots: Array.isArray(raw.stockLots) ? raw.stockLots : [],
+      stockMoves: Array.isArray(raw.stockMoves) ? raw.stockMoves : [],
+      warehouseTransfers: Array.isArray(raw.warehouseTransfers) ? raw.warehouseTransfers : [],
+      salesOrders: Array.isArray(raw.salesOrders) ? raw.salesOrders : [],
+      debtEntries: Array.isArray(raw.debtEntries) ? raw.debtEntries : [],
+      fnbRecipes: Array.isArray(raw.fnbRecipes) ? raw.fnbRecipes : [],
+    };
+    ensureGlAccount(next, '131', 'Phải thu của khách hàng', 'asset');
+    ensureGlAccount(next, '1331', 'Thuế GTGT được khấu trừ', 'asset');
+    ensureGlAccount(next, '156', 'Hàng hóa tồn kho', 'asset');
+    ensureGlAccount(next, '331', 'Phải trả cho người bán', 'liability');
+    ensureGlAccount(next, '3331', 'Thuế GTGT phải nộp (đầu ra)', 'liability');
+    ensureGlAccount(next, '511', 'Doanh thu bán hàng và cung cấp dịch vụ', 'revenue');
+    ensureGlAccount(next, '632', 'Giá vốn hàng bán', 'expense');
+    ensureGlAccount(next, '811', 'Chi phí khác (Hủy hàng hết hạn / hao hụt)', 'expense');
+    const today = todayStr();
+    next.debtEntries = (next.debtEntries || []).map((d) => {
+      if (d.remainingAmountVnd <= 0) {
+        return { ...d, remainingAmountVnd: 0, status: 'paid' as const };
+      }
+      if (d.dueDate && d.dueDate < today && d.status !== 'paid') {
+        return { ...d, status: 'overdue' as const };
+      }
+      return d;
+    });
+    return next;
+  }
   const defaults = getDefaultSupplyChainCollections();
   const rawWarehouses =
     Array.isArray(raw.warehouses) && raw.warehouses.length > 0 ? raw.warehouses : defaults.warehouses;

@@ -2,6 +2,9 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { triggerGuardedChunkReload } from './utils/lazyWithRetry';
+import { installWorkspaceModeFetchInterceptor } from './utils/workspaceMode';
+
+installWorkspaceModeFetchInterceptor();
 
 function isBrowserExtensionNoise(message?: unknown, stack?: unknown, filename?: unknown): boolean {
   const combined = `${String(message ?? '')}\n${String(stack ?? '')}\n${String(filename ?? '')}`;

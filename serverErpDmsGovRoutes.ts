@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import type {
   ErpAccountingPeriod,
   ErpActivityLog,
@@ -238,6 +239,14 @@ export function getDefaultDmsGovSlice(): Required<
 }
 
 export function hydrateDmsGovState(raw: ErpSuiteState): ErpSuiteState {
+  if (!isDemoWorkspaceMode()) {
+    return {
+      ...raw,
+      dmsRoutes: Array.isArray(raw.dmsRoutes) ? raw.dmsRoutes : [],
+      franchiseContracts: Array.isArray(raw.franchiseContracts) ? raw.franchiseContracts : [],
+      branchScopes: Array.isArray(raw.branchScopes) ? raw.branchScopes : [],
+    };
+  }
   const defaults = getDefaultDmsGovSlice();
   return {
     ...raw,

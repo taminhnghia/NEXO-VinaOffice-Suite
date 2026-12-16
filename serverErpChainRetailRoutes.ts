@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import type {
   ErpActivityLog,
   ErpBranchTransfer,
@@ -521,6 +522,18 @@ export function getDefaultChainRetailSlice(): Required<
 }
 
 export function hydrateChainRetailState(raw: ErpSuiteState): ErpSuiteState {
+  if (!isDemoWorkspaceMode()) {
+    return {
+      ...raw,
+      kdsTickets: Array.isArray(raw.kdsTickets) ? raw.kdsTickets : [],
+      branchTransfers: Array.isArray(raw.branchTransfers) ? raw.branchTransfers : [],
+      wastageRecords: Array.isArray(raw.wastageRecords) ? raw.wastageRecords : [],
+      loyaltyMembers: Array.isArray(raw.loyaltyMembers) ? raw.loyaltyMembers : [],
+      giftVouchers: Array.isArray(raw.giftVouchers) ? raw.giftVouchers : [],
+      promoRules: Array.isArray(raw.promoRules) ? raw.promoRules : [],
+      retailReceipts: Array.isArray(raw.retailReceipts) ? raw.retailReceipts : [],
+    };
+  }
   const defaults = getDefaultChainRetailSlice();
   return {
     ...raw,

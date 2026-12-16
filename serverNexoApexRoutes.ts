@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from 'express';
 import crypto from 'crypto';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { isDemoWorkspaceMode, zeroOutSeedObject } from './serverWorkspaceMode.js';
 import type {
   ApexAbacPolicy,
   ApexAbacSimulationResult,
@@ -468,7 +469,10 @@ export function registerNexoApexRoutes(app: Express, deps: RegisterNexoApexDeps)
   const { stateFile, readJsonFile, writeJsonFile, requireMemberSession } = deps;
 
   const getState = (): NexoApexState => {
-    const seed = buildSeedApexState();
+    const demoSeed = buildSeedApexState();
+    const seed = isDemoWorkspaceMode()
+      ? demoSeed
+      : zeroOutSeedObject(demoSeed, ['updatedAt']);
     const loaded = readJsonFile<Partial<NexoApexState>>(stateFile, seed);
     return {
       ...seed,

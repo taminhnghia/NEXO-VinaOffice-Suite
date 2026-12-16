@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import type {
   ErpCashDenominationLine,
   ErpCashShift,
@@ -294,6 +295,15 @@ export function getDefaultCashTreasurySlice(): Required<
 }
 
 export function hydrateCashTreasuryState(raw: ErpSuiteState): ErpSuiteState {
+  if (!isDemoWorkspaceMode()) {
+    return {
+      ...raw,
+      cashVaults: Array.isArray(raw.cashVaults) ? raw.cashVaults : [],
+      cashTransactions: Array.isArray(raw.cashTransactions) ? raw.cashTransactions : [],
+      cashShifts: Array.isArray(raw.cashShifts) ? raw.cashShifts : [],
+      storeRemittances: Array.isArray(raw.storeRemittances) ? raw.storeRemittances : [],
+    };
+  }
   const defaults = getDefaultCashTreasurySlice();
   return {
     ...raw,

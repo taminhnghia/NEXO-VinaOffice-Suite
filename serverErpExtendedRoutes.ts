@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import type {
   ErpActivityLog,
   ErpApprovalRecord,
@@ -529,6 +530,25 @@ export function getDefaultExtendedErpSlice(): Required<
 }
 
 export function hydrateExtendedState(raw: ErpSuiteState): ErpSuiteState {
+  if (!isDemoWorkspaceMode()) {
+    return {
+      ...raw,
+      approvals: Array.isArray(raw.approvals) ? raw.approvals : [],
+      approvalWorkflows: Array.isArray(raw.approvalWorkflows) ? raw.approvalWorkflows : [],
+      esignDocs: Array.isArray(raw.esignDocs) ? raw.esignDocs : [],
+      maintenanceEquipment: Array.isArray(raw.maintenanceEquipment) ? raw.maintenanceEquipment : [],
+      maintenanceRequests: Array.isArray(raw.maintenanceRequests) ? raw.maintenanceRequests : [],
+      shiftPlans: Array.isArray(raw.shiftPlans) ? raw.shiftPlans : [],
+      referrals: Array.isArray(raw.referrals) ? raw.referrals : [],
+      workspaceDocs: Array.isArray(raw.workspaceDocs) ? raw.workspaceDocs : [],
+      spreadsheets: Array.isArray(raw.spreadsheets) ? raw.spreadsheets : [],
+      esgMetrics: Array.isArray(raw.esgMetrics) ? raw.esgMetrics : [],
+      studioApps: Array.isArray(raw.studioApps) ? raw.studioApps : [],
+      activityLogs: Array.isArray(raw.activityLogs) ? raw.activityLogs : [],
+      recordNotes: Array.isArray(raw.recordNotes) ? raw.recordNotes : [],
+      scheduledActivities: Array.isArray(raw.scheduledActivities) ? raw.scheduledActivities : [],
+    };
+  }
   const extDefaults = getDefaultExtendedErpSlice();
   return {
     ...raw,

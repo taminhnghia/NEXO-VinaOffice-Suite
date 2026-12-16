@@ -48,6 +48,11 @@ import {
   notifyWorkspaceCrmChanged,
   subscribeWorkspaceCrmRefresh,
 } from '../utils/memberAuth';
+import { isDemoMode } from '../utils/workspaceMode';
+
+function useServerWorkspaceCrm(): boolean {
+  return isMemberOnlyMode() || isDemoMode();
+}
 
 function createSafeId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 10);
@@ -260,7 +265,7 @@ export function subscribeOwnerCollection<T extends { id: string }>(
   uid: string,
   onData: (items: T[]) => void
 ): Unsubscribe {
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     let active = true;
     const load = async (force = false) => {
       const state = await fetchMemberWorkspaceState(force);
@@ -317,7 +322,7 @@ export async function pushNotification(
   type: NotificationType
 ) {
   const id = createSafeId('ntf');
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch('/api/workspace-crm/notifications', {
       method: 'POST',
       body: JSON.stringify({
@@ -351,7 +356,7 @@ export async function pushNotification(
 }
 
 export async function markNotificationRead(notifId: string) {
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch(`/api/workspace-crm/notifications/${encodeURIComponent(notifId)}`, {
       method: 'PATCH',
       body: JSON.stringify({ read: true }),
@@ -370,7 +375,7 @@ export async function markNotificationRead(notifId: string) {
 export async function markAllNotificationsRead(items: NotificationItem[]) {
   const unread = items.filter((n) => !n.read);
   if (unread.length === 0) return;
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch('/api/workspace-crm/notifications/read-all', {
       method: 'POST',
     });
@@ -427,7 +432,7 @@ export async function createLead(
     assignedTo: clampString(input.assignedTo || '', 80),
   };
 
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch('/api/workspace-crm/leads', {
       method: 'POST',
       body: JSON.stringify({ id, ...payload }),
@@ -457,7 +462,7 @@ export async function bulkImportLeads(
   const slice = leads.slice(0, 100);
   if (slice.length === 0) return 0;
 
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     const items = slice.map((item) => ({
       id: createSafeId('lead'),
       ownerId: uid,
@@ -539,7 +544,7 @@ export async function updateLead(
   if (updates.notes !== undefined) cleanFields.notes = clampString(updates.notes, 1000);
   if (updates.assignedTo !== undefined) cleanFields.assignedTo = clampString(updates.assignedTo, 80);
 
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch(`/api/workspace-crm/leads/${encodeURIComponent(leadId)}`, {
       method: 'PATCH',
       body: JSON.stringify(cleanFields),
@@ -556,7 +561,7 @@ export async function updateLead(
 }
 
 export async function deleteLead(leadId: string) {
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch(`/api/workspace-crm/leads/${encodeURIComponent(leadId)}`, {
       method: 'DELETE',
     });
@@ -599,7 +604,7 @@ export async function createCampaign(
     revenue: 0,
   };
 
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch('/api/workspace-crm/campaigns', {
       method: 'POST',
       body: JSON.stringify({ id, ...payload }),
@@ -637,7 +642,7 @@ export async function updateCampaign(
   if (updates.scriptTemplate !== undefined) cleanFields.scriptTemplate = clampString(updates.scriptTemplate, 2500);
   if (updates.followUpSteps !== undefined) cleanFields.followUpSteps = clampList(updates.followUpSteps, 6, 400);
 
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch(`/api/workspace-crm/campaigns/${encodeURIComponent(campaignId)}`, {
       method: 'PATCH',
       body: JSON.stringify(cleanFields),
@@ -654,7 +659,7 @@ export async function updateCampaign(
 }
 
 export async function deleteCampaign(campaignId: string) {
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch(`/api/workspace-crm/campaigns/${encodeURIComponent(campaignId)}`, {
       method: 'DELETE',
     });
@@ -701,7 +706,7 @@ export async function createOrder(
     assignedTo: clampString(input.assignedTo || '', 80),
   };
 
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch('/api/workspace-crm/orders', {
       method: 'POST',
       body: JSON.stringify({ id, ...payload }),
@@ -744,7 +749,7 @@ export async function updateOrderStatus(
   if (updates.paymentMethod !== undefined) cleanFields.paymentMethod = updates.paymentMethod;
   if (updates.bankCode !== undefined) cleanFields.bankCode = clampString(updates.bankCode, 32);
 
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch(`/api/workspace-crm/orders/${encodeURIComponent(order.id)}`, {
       method: 'PATCH',
       body: JSON.stringify(cleanFields),
@@ -773,7 +778,7 @@ export async function updateOrderStatus(
 }
 
 export async function deleteOrder(orderId: string) {
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch(`/api/workspace-crm/orders/${encodeURIComponent(orderId)}`, {
       method: 'DELETE',
     });
@@ -817,7 +822,7 @@ export async function createTask(
     notes: clampString(input.notes || '', 600),
   };
 
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch('/api/workspace-crm/tasks', {
       method: 'POST',
       body: JSON.stringify({ id, ...payload }),
@@ -838,7 +843,7 @@ export async function createTask(
 }
 
 export async function toggleTaskCompleted(taskId: string, completed: boolean) {
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch(`/api/workspace-crm/tasks/${encodeURIComponent(taskId)}`, {
       method: 'PATCH',
       body: JSON.stringify({ completed }),
@@ -858,7 +863,7 @@ export async function toggleTaskCompleted(taskId: string, completed: boolean) {
 }
 
 export async function deleteTask(taskId: string) {
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch(`/api/workspace-crm/tasks/${encodeURIComponent(taskId)}`, {
       method: 'DELETE',
     });
@@ -876,7 +881,7 @@ export async function deleteTask(taskId: string) {
 // --- Seed Realistic Vietnamese CRM Sample Data ---
 
 export async function seedSampleWorkspace(uid: string) {
-  if (isMemberOnlyMode()) {
+  if (useServerWorkspaceCrm()) {
     await memberAuthFetch('/api/workspace-crm/seed', { method: 'POST' });
     notifyWorkspaceCrmChanged();
     return;

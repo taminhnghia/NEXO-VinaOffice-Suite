@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import type {
   ErpActivityLog,
   ErpDebtEntry,
@@ -379,6 +380,19 @@ export function getDefaultProcSalesProSlice(): Required<
 }
 
 export function hydrateProcSalesProState(raw: ErpSuiteState): ErpSuiteState {
+  if (!isDemoWorkspaceMode()) {
+    return {
+      ...raw,
+      purchaseRequisitions: Array.isArray(raw.purchaseRequisitions) ? raw.purchaseRequisitions : [],
+      vendorPricelists: Array.isArray(raw.vendorPricelists) ? raw.vendorPricelists : [],
+      purchaseReturns: Array.isArray(raw.purchaseReturns) ? raw.purchaseReturns : [],
+      landedCosts: Array.isArray(raw.landedCosts) ? raw.landedCosts : [],
+      salesQuotations: Array.isArray(raw.salesQuotations) ? raw.salesQuotations : [],
+      salesPricelists: Array.isArray(raw.salesPricelists) ? raw.salesPricelists : [],
+      salesReturns: Array.isArray(raw.salesReturns) ? raw.salesReturns : [],
+      salesCommissionRules: Array.isArray(raw.salesCommissionRules) ? raw.salesCommissionRules : [],
+    };
+  }
   const d = getDefaultProcSalesProSlice();
   return {
     ...raw,

@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import type {
   ErpActivityLog,
   ErpApprovalRecord,
@@ -370,6 +371,20 @@ export function getDefaultEnterpriseSlice(): Required<
 
 export function hydrateEnterpriseState(state: ErpSuiteState): ErpSuiteState {
   const defaults = getDefaultEnterpriseSlice();
+  if (!isDemoWorkspaceMode()) {
+    return {
+      ...state,
+      rebatePrograms: Array.isArray(state.rebatePrograms) ? state.rebatePrograms : [],
+      guardrailRules: Array.isArray(state.guardrailRules) ? state.guardrailRules : [],
+      lotRecalls: Array.isArray(state.lotRecalls) ? state.lotRecalls : [],
+      budgetControlPlans: Array.isArray(state.budgetControlPlans) ? state.budgetControlPlans : [],
+      auditDiffLogs: Array.isArray(state.auditDiffLogs) ? state.auditDiffLogs : [],
+      rolePermissions:
+        Array.isArray(state.rolePermissions) && state.rolePermissions.length > 0
+          ? state.rolePermissions
+          : defaults.rolePermissions,
+    };
+  }
   return {
     ...state,
     rebatePrograms:

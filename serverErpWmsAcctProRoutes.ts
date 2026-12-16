@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import type {
   ErpActivityLog,
   ErpCashTransaction,
@@ -332,6 +333,19 @@ export function getDefaultWmsAcctProSlice(): Required<
 }
 
 export function hydrateWmsAcctProState(raw: ErpSuiteState): ErpSuiteState {
+  if (!isDemoWorkspaceMode()) {
+    return {
+      ...raw,
+      warehouseBins: Array.isArray(raw.warehouseBins) ? raw.warehouseBins : [],
+      uomConversions: Array.isArray(raw.uomConversions) ? raw.uomConversions : [],
+      stockReservations: Array.isArray(raw.stockReservations) ? raw.stockReservations : [],
+      wavePicks: Array.isArray(raw.wavePicks) ? raw.wavePicks : [],
+      paymentRuns: Array.isArray(raw.paymentRuns) ? raw.paymentRuns : [],
+      prepaidExpenses: Array.isArray(raw.prepaidExpenses) ? raw.prepaidExpenses : [],
+      employeeAdvances: Array.isArray(raw.employeeAdvances) ? raw.employeeAdvances : [],
+      periodClosings: Array.isArray(raw.periodClosings) ? raw.periodClosings : [],
+    };
+  }
   const d = getDefaultWmsAcctProSlice();
   return {
     ...raw,

@@ -5,6 +5,7 @@ import { hydrateHrProfilesState } from './serverErpHrProfileRoutes.js';
 import { hydrateMarketingAttendanceState } from './serverErpMarketingAttendanceRoutes.js';
 import { hydrateSupplyChainState } from './serverErpSupplyChainRoutes.js';
 import { hydrateCatalogPricingState } from './serverErpCatalogPricingRoutes.js';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import {
   enforceErpResourceCrud,
   maskStateByRbac,
@@ -85,7 +86,7 @@ export function getDefaultErpModulesConfig(): ErpModulesConfig {
   };
 }
 
-export function getDefaultErpSuiteState(): ErpSuiteState {
+export function getDemoErpSuiteState(): ErpSuiteState {
   const today = new Date().toISOString().slice(0, 10);
   const ym = today.slice(0, 7);
   const plusDays = (n: number) => new Date(Date.now() + n * 86400_000).toISOString().slice(0, 10);
@@ -735,6 +736,29 @@ export function getDefaultErpSuiteState(): ErpSuiteState {
       },
     ],
   };
+}
+
+export function createZeroErpSuiteState(): ErpSuiteState {
+  const demo = getDemoErpSuiteState();
+  const zeroed: Record<string, unknown> = { stateVersion: 1 };
+  for (const [key, value] of Object.entries(demo)) {
+    if (key === 'glAccounts' && Array.isArray(value)) {
+      zeroed[key] = value.map((acc) => ({
+        ...acc,
+        openingDebitVnd: 0,
+        openingCreditVnd: 0,
+      }));
+    } else if (Array.isArray(value)) {
+      zeroed[key] = [];
+    } else {
+      zeroed[key] = value;
+    }
+  }
+  return zeroed as unknown as ErpSuiteState;
+}
+
+export function getDefaultErpSuiteState(): ErpSuiteState {
+  return isDemoWorkspaceMode() ? getDemoErpSuiteState() : createZeroErpSuiteState();
 }
 
 function calcBomUnitCost(bom: ErpBom): number {

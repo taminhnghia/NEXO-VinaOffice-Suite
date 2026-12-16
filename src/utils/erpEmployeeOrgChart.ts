@@ -1,5 +1,6 @@
 import type { ErpEmployeeProfile } from '../types/erpTypes';
 import { COMPANY_DEMO_ACCOUNTS } from '../data/erpCompanyOrgMatrix';
+import { isDemoMode } from './workspaceMode';
 
 export const ERP_OPEN_EMPLOYEE_PROFILE_EVENT = 'nexo:erp-open-employee-profile';
 
@@ -59,6 +60,9 @@ export function buildEffectiveEmployeeProfiles(
   stateProfiles: ErpEmployeeProfile[] | undefined
 ): ErpEmployeeProfile[] {
   const real = Array.isArray(stateProfiles) ? stateProfiles : [];
+  if (!isDemoMode()) {
+    return real;
+  }
   const merged: ErpEmployeeProfile[] = [...real];
   const seenCodes = new Set(real.map((p) => p.employeeCode.toLowerCase()));
   const seenRoles = new Set(real.map((p) => (p.rbacRoleId || '').toLowerCase()).filter(Boolean));

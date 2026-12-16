@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from 'express';
 import crypto from 'crypto';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { isDemoWorkspaceMode, zeroOutSeedObject } from './serverWorkspaceMode.js';
 import type {
   FrontierCashflowScenario,
   FrontierCopilotDraft,
@@ -546,7 +547,10 @@ export function registerNexoFrontierRoutes(app: Express, deps: RegisterNexoFront
   const { stateFile, readJsonFile, writeJsonFile, requireMemberSession } = deps;
 
   const getState = (): NexoFrontierState => {
-    const seed = buildSeedState();
+    const demoSeed = buildSeedState();
+    const seed = isDemoWorkspaceMode()
+      ? demoSeed
+      : zeroOutSeedObject(demoSeed, ['updatedAt']);
     const loaded = readJsonFile<Partial<NexoFrontierState>>(stateFile, seed);
     return {
       ...seed,

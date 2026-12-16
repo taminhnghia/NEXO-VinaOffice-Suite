@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import type {
   ErpAttendanceLocation,
   ErpAttendanceRecord,
@@ -107,6 +108,15 @@ function computeLateMinutes(nowDate: Date, shiftStartHHMM: string): number {
  * realistic ROAR Coffee starter records when absent in persisted ERP state.
  */
 export function hydrateMarketingAttendanceState(state: ErpSuiteState): ErpSuiteState {
+  if (!isDemoWorkspaceMode()) {
+    state.attendanceLocations = Array.isArray(state.attendanceLocations) ? state.attendanceLocations : [];
+    state.attendanceRecords = Array.isArray(state.attendanceRecords) ? state.attendanceRecords : [];
+    state.marketingCampaigns = Array.isArray(state.marketingCampaigns) ? state.marketingCampaigns : [];
+    state.marketingTradePrograms = Array.isArray(state.marketingTradePrograms) ? state.marketingTradePrograms : [];
+    state.marketingContents = Array.isArray(state.marketingContents) ? state.marketingContents : [];
+    state.marketingLeads = Array.isArray(state.marketingLeads) ? state.marketingLeads : [];
+    return state;
+  }
   const now = new Date().toISOString();
   const today = now.slice(0, 10);
 

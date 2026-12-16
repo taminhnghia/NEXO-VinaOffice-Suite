@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import type {
   ErpActivityLog,
   ErpChannelPriceConfig,
@@ -499,6 +500,17 @@ export function getDefaultCatalogPricingSlice(): Pick<
 }
 
 export function hydrateCatalogPricingState(state: ErpSuiteState): ErpSuiteState {
+  if (!isDemoWorkspaceMode()) {
+    return {
+      ...state,
+      productCatalog: Array.isArray(state.productCatalog) ? state.productCatalog : [],
+      channelPriceConfigs: Array.isArray(state.channelPriceConfigs) ? state.channelPriceConfigs : [],
+      orderTemplates: Array.isArray(state.orderTemplates) ? state.orderTemplates : [],
+      orderDeposits: Array.isArray(state.orderDeposits) ? state.orderDeposits : [],
+      costAllocationPools: Array.isArray(state.costAllocationPools) ? state.costAllocationPools : [],
+      marginTargetRules: Array.isArray(state.marginTargetRules) ? state.marginTargetRules : [],
+    };
+  }
   const defaults = getDefaultCatalogPricingSlice();
   const baseCatalog =
     Array.isArray(state.productCatalog) && state.productCatalog.length > 0

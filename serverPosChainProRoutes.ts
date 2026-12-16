@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type { Express, Request, Response } from 'express';
+import { isDemoWorkspaceMode, zeroOutSeedObject } from './serverWorkspaceMode.js';
 import type {
   BlindCashCountRecord,
   EndlessAisleOrder,
@@ -679,7 +680,10 @@ function sanitizeForClient(data: StoredPosChainProFile): PosChainProState {
 
 export function registerPosChainProRoutes(app: Express, deps: RouteDeps) {
   const loadState = (): StoredPosChainProFile => {
-    const fallback = createInitialPosChainProData();
+    const demoFallback = createInitialPosChainProData();
+    const fallback = isDemoWorkspaceMode()
+      ? demoFallback
+      : zeroOutSeedObject(demoFallback, ['managerPinHash', 'managerPinConfigured', 'updatedAt']);
     const raw = deps.readJsonFile<Partial<StoredPosChainProFile> | null>(
       deps.posChainProFile,
       null

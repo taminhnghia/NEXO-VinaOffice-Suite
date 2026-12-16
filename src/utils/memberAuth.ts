@@ -1,6 +1,7 @@
 import type { MemberSessionUser } from '../types';
 import { auth } from '../firebase';
 import { getActiveDemoRoleId } from './erpRbacContext';
+import { isDemoMode } from './workspaceMode';
 
 // Session tokens are held strictly in JavaScript memory (never in localStorage/sessionStorage).
 let memberToken: string | null = null;
@@ -110,6 +111,9 @@ export async function memberAuthFetch(input: string, init: RequestInit = {}): Pr
     const demoRole = getActiveDemoRoleId();
     if (demoRole && !headers.has('X-Erp-Active-Role')) {
       headers.set('X-Erp-Active-Role', demoRole);
+    }
+    if (isDemoMode() && !headers.has('X-Nexo-Workspace-Mode')) {
+      headers.set('X-Nexo-Workspace-Mode', 'demo');
     }
     if (init.body && !headers.has('Content-Type')) {
       headers.set('Content-Type', 'application/json');

@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type { Express, Request, Response } from 'express';
+import { isDemoWorkspaceMode, zeroOutSeedObject } from './serverWorkspaceMode.js';
 import type {
   Wms3plBillingInvoice,
   Wms3plClient,
@@ -318,7 +319,10 @@ function suggestOptimalPutawayBin(zone: Wms3plClientStock['zone'], existingCount
 
 export function registerWms3plRoutes(app: Express, deps: RouteDeps) {
   const loadState = (): Wms3plState => {
-    const fallback = createInitialWms3plState();
+    const demoFallback = createInitialWms3plState();
+    const fallback = isDemoWorkspaceMode()
+      ? demoFallback
+      : zeroOutSeedObject(demoFallback, ['updatedAt']);
     const raw = deps.readJsonFile<Partial<Wms3plState> | null>(deps.wms3plFile, null);
     if (!raw || !Array.isArray(raw.clients) || !Array.isArray(raw.waves)) {
       deps.writeJsonFile(deps.wms3plFile, fallback);

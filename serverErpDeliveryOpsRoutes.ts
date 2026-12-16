@@ -1,4 +1,5 @@
 import type express from 'express';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import type {
   ErpAdminCodRemittance,
   ErpBranchCashAuditRecord,
@@ -42,6 +43,13 @@ function todayStr(): string {
 }
 
 export function hydrateDeliveryOpsState(state: ErpSuiteState): ErpSuiteState {
+  if (!isDemoWorkspaceMode()) {
+    state.deliveryTrips = Array.isArray(state.deliveryTrips) ? state.deliveryTrips : [];
+    state.adminCodRemittances = Array.isArray(state.adminCodRemittances) ? state.adminCodRemittances : [];
+    state.debtReminders = Array.isArray(state.debtReminders) ? state.debtReminders : [];
+    state.branchCashAudits = Array.isArray(state.branchCashAudits) ? state.branchCashAudits : [];
+    return state;
+  }
   const now = new Date().toISOString();
   const today = todayStr();
 

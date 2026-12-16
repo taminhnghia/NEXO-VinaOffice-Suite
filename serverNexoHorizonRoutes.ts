@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from 'express';
 import crypto from 'crypto';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { isDemoWorkspaceMode, zeroOutSeedObject } from './serverWorkspaceMode.js';
 import type {
   HorizonAuctionBid,
   HorizonFranchiseContract,
@@ -485,7 +486,10 @@ export function registerNexoHorizonRoutes(app: Express, deps: RegisterNexoHorizo
   const { stateFile, readJsonFile, writeJsonFile, requireMemberSession } = deps;
 
   const getStored = (): StoredHorizonState => {
-    const seed = buildSeedHorizonState();
+    const demoSeed = buildSeedHorizonState();
+    const seed = isDemoWorkspaceMode()
+      ? demoSeed
+      : zeroOutSeedObject(demoSeed, ['updatedAt']);
     const loaded = readJsonFile<Partial<StoredHorizonState>>(stateFile, seed);
     return {
       ...seed,

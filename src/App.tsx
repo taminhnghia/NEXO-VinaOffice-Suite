@@ -42,7 +42,9 @@ import {
 import { auth, BOOTSTRAPPED_ADMIN_EMAILS, db, handleFirestoreError, OperationType } from './firebase';
 import { ErpPrintPreviewModal } from './components/erp/ErpPrintPreviewModal';
 import { ErpExternalPortalView } from './components/erp/ErpExternalPortalView';
+import { DemoWorkspaceBanner } from './components/DemoWorkspaceBanner';
 import { decodePortalPayload, type ErpPortalDocumentPayload } from './utils/erpPortalShare';
+import { isDemoMode } from './utils/workspaceMode';
 import { getT } from './i18n';
 import type {
   Campaign,
@@ -422,11 +424,19 @@ function KovaCRMWorkspace() {
     if (otherPublicParams.some((key) => Boolean(params.get(key)))) {
       return false;
     }
+    if (isDemoMode()) {
+      return false;
+    }
     return true;
   });
   const [showLoginFromLanding, setShowLoginFromLanding] = useState<boolean>(() => {
     const params = new URLSearchParams(window.location.search);
-    return params.get('login') === '1' || params.get('app') === '1' || Boolean(params.get('meet'));
+    return (
+      isDemoMode() ||
+      params.get('login') === '1' ||
+      params.get('app') === '1' ||
+      Boolean(params.get('meet'))
+    );
   });
 
   useEffect(() => {
@@ -694,8 +704,8 @@ function KovaCRMWorkspace() {
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [targetConfig, setTargetConfig] = useState<MonthlyTargetConfig>({
     month: new Date().toISOString().slice(0, 7),
-    teamTargetVnd: 100_000_000,
-    defaultCogsPercent: 45,
+    teamTargetVnd: 0,
+    defaultCogsPercent: 50,
     repTargets: {},
   });
 
@@ -1862,6 +1872,7 @@ function KovaCRMWorkspace() {
     }
     return (
       <>
+        <DemoWorkspaceBanner lang={lang} />
         <AuthGate
           mode="login"
           lang={lang}
@@ -2255,6 +2266,7 @@ function KovaCRMWorkspace() {
           sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-64'
         }`}
       >
+        <DemoWorkspaceBanner lang={lang} />
         {/* Top Workspace Header */}
         <header className="sticky top-0 z-30 h-14 md:h-16 pt-safe bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">

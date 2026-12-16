@@ -4,6 +4,7 @@ import type { ErpRouterDeps } from './serverErpRoutes.js';
 import type { StoredMemberLike } from './serverErpRbacDemoRoutes.js';
 import { COMPANY_DEMO_ACCOUNTS } from './src/data/erpCompanyOrgMatrix.js';
 import { hydrateSupplyChainState } from './serverErpSupplyChainRoutes.js';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import { hydrateProcSalesProState } from './serverErpProcSalesProRoutes.js';
 import { hydrateWmsAcctProState } from './serverErpWmsAcctProRoutes.js';
 import { hydrateCatalogPricingState } from './serverErpCatalogPricingRoutes.js';
@@ -182,6 +183,10 @@ function buildSeedProfileFromCompanyAccount(
 }
 
 export function hydrateHrProfilesState(state: ErpSuiteState): ErpSuiteState {
+  if (!isDemoWorkspaceMode()) {
+    state.employeeProfiles = Array.isArray(state.employeeProfiles) ? state.employeeProfiles : [];
+    return state;
+  }
   if (!Array.isArray(state.employeeProfiles) || state.employeeProfiles.length === 0) {
     state.employeeProfiles = COMPANY_DEMO_ACCOUNTS.map((acc, idx) =>
       buildSeedProfileFromCompanyAccount(acc, idx)

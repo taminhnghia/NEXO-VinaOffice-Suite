@@ -21,6 +21,13 @@ import { ConfirmActionModal } from './ConfirmActionModal';
 import { memberAuthFetch } from '../utils/memberAuth';
 import { useAdminPolicy } from '../utils/staffPermissions';
 import {
+  enterDemoMode,
+  exitDemoMode,
+  getDemoShareUrl,
+  getProductionShareUrl,
+  isDemoMode,
+} from '../utils/workspaceMode';
+import {
   auth,
   connectGoogleWorkspace,
   getWorkspaceAccessToken,
@@ -128,6 +135,20 @@ export const WorkspaceBackupPanel: React.FC<WorkspaceBackupPanelProps> = ({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [copiedEnvLink, setCopiedEnvLink] = useState<'prod' | 'demo' | null>(null);
+  const activeDemoMode = isDemoMode();
+  const prodUrl = getProductionShareUrl();
+  const demoUrl = getDemoShareUrl();
+
+  const handleCopyEnvLink = async (which: 'prod' | 'demo') => {
+    try {
+      await navigator.clipboard.writeText(which === 'demo' ? demoUrl : prodUrl);
+      setCopiedEnvLink(which);
+      window.setTimeout(() => setCopiedEnvLink(null), 2000);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
 
   // Google Drive & Gmail Cloud Vault state
   const [googleConnected, setGoogleConnected] = useState<boolean>(() =>
@@ -497,6 +518,102 @@ export const WorkspaceBackupPanel: React.FC<WorkspaceBackupPanelProps> = ({
               ? 'Bảo vệ vĩnh viễn hơn 85 phân hệ dữ liệu phát sinh (CRM, POS, Kho WMS 3PL, Sổ quỹ, Công nợ, ERP, Tier-1, Frontier, Apex, Horizon...) trực tiếp lên Google Drive & gửi biên nhận qua Gmail để không bao giờ thất thoát khi cập nhật hệ thống.'
               : 'Safeguard all 85+ operational stores directly on your Google Drive & Gmail so generated data is never lost across deployments.'}
           </p>
+        </div>
+      </div>
+
+      {/* PRODUCTION (0 DATA) VS DEMO SANDBOX (/demo) ENVIRONMENT LINKS */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                {lang === 'vi'
+                  ? 'Phân tách Môi trường Production & Bản Demo (/demo)'
+                  : 'Production vs Demo Sandbox (/demo)'}
+              </h3>
+              <span
+                className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                  activeDemoMode
+                    ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-300'
+                    : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                }`}
+              >
+                {activeDemoMode
+                  ? lang === 'vi'
+                    ? 'Đang ở Bản Demo'
+                    : 'Active: Demo'
+                  : lang === 'vi'
+                    ? 'Đang ở Bản Production'
+                    : 'Active: Production'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              {lang === 'vi'
+                ? 'Bản Production khởi tạo sạch ở mức 0 cho vận hành thực tế. Bản Demo chạy dữ liệu mẫu tách biệt hoàn toàn để trình chiếu & đào tạo.'
+                : 'Production starts cleanly at 0 for live operations. Demo runs completely isolated sample data for presentations and training.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-white dark:bg-slate-950/60 p-3 flex flex-col justify-between gap-2">
+            <div>
+              <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                {lang === 'vi' ? 'Link Bản Production (Dữ liệu thật)' : 'Production Link (Live Data)'}
+              </div>
+              <div className="text-[11px] font-mono text-slate-600 dark:text-slate-300 mt-1 break-all">
+                {prodUrl}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => handleCopyEnvLink('prod')}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                {copiedEnvLink === 'prod' ? (lang === 'vi' ? 'Đã copy' : 'Copied') : 'Copy link'}
+              </button>
+              {activeDemoMode && (
+                <button
+                  type="button"
+                  onClick={exitDemoMode}
+                  className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                >
+                  {lang === 'vi' ? 'Chuyển sang Production' : 'Open Production'}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-amber-200 dark:border-amber-900/60 bg-white dark:bg-slate-950/60 p-3 flex flex-col justify-between gap-2">
+            <div>
+              <div className="text-xs font-bold text-amber-700 dark:text-amber-400">
+                {lang === 'vi' ? 'Link Bản Demo (Đầy đủ dữ liệu mẫu)' : 'Demo Link (Full Sample Data)'}
+              </div>
+              <div className="text-[11px] font-mono text-slate-600 dark:text-slate-300 mt-1 break-all">
+                {demoUrl}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => handleCopyEnvLink('demo')}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                {copiedEnvLink === 'demo' ? (lang === 'vi' ? 'Đã copy' : 'Copied') : 'Copy link Demo'}
+              </button>
+              {!activeDemoMode && (
+                <button
+                  type="button"
+                  onClick={enterDemoMode}
+                  className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
+                >
+                  <span>{lang === 'vi' ? 'Mở Bản Demo' : 'Open Demo'}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 

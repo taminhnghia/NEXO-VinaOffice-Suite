@@ -1,5 +1,6 @@
 import type { Express, Request, Response } from 'express';
 import crypto from 'crypto';
+import { isDemoWorkspaceMode, zeroOutSeedObject } from './serverWorkspaceMode.js';
 import type { NexoTier1State } from './src/types/nexoTier1.js';
 
 interface MemberSessionInfo {
@@ -378,7 +379,10 @@ export function registerNexoTier1Routes(app: Express, deps: RegisterNexoTier1Dep
     if (raw && Array.isArray(raw.threeWayMatches) && Array.isArray(raw.budgets)) {
       return raw;
     }
-    const seed = buildSeedState();
+    const demoSeed = buildSeedState();
+    const seed = isDemoWorkspaceMode()
+      ? demoSeed
+      : zeroOutSeedObject(demoSeed, ['updatedAt']);
     deps.writeJsonFile(deps.stateFile, seed);
     return seed;
   };

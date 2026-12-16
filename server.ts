@@ -5,7 +5,13 @@ import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { registerErpRoutes } from './serverErpRoutes.js';
+import { createZeroErpSuiteState, registerErpRoutes } from './serverErpRoutes.js';
+import {
+  getWorkspaceMode,
+  isDemoWorkspaceMode,
+  runWithWorkspaceMode,
+  workspaceModeStorage,
+} from './serverWorkspaceMode.js';
 import { registerErpExtendedRoutes } from './serverErpExtendedRoutes.js';
 import { registerErpSupplyChainRoutes } from './serverErpSupplyChainRoutes.js';
 import { registerErpCashRoutes } from './serverErpCashRoutes.js';
@@ -46,6 +52,14 @@ const PORT = 3000;
 
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '45mb' }));
+
+// Request-scoped workspace mode isolation: Production ('/' default, zero baseline) vs Demo ('/demo', isolated uploads-demo)
+app.use((req, _res, next) => {
+  const headerMode = String(req.headers['x-nexo-workspace-mode'] || '').trim().toLowerCase();
+  const queryMode = typeof req.query.mode === 'string' ? req.query.mode.trim().toLowerCase() : '';
+  const mode = headerMode === 'demo' || queryMode === 'demo' ? 'demo' : 'production';
+  workspaceModeStorage.run(mode, () => next());
+});
 
 // Baseline browser protection headers (iframe-safe: no X-Frame-Options)
 app.use((_req, res, next) => {
@@ -95,8 +109,12 @@ const IS_VERCEL = Boolean(
 const UPLOADS_DIR = IS_VERCEL
   ? path.join('/tmp', 'kova-uploads')
   : path.resolve(__dirname, 'uploads');
+const DEMO_UPLOADS_DIR = IS_VERCEL
+  ? path.join('/tmp', 'kova-uploads-demo')
+  : path.resolve(__dirname, 'uploads-demo');
 const MEDIA_DIR = path.join(UPLOADS_DIR, 'media');
 const SNAPSHOTS_DIR = path.join(UPLOADS_DIR, 'snapshots');
+const DEMO_SNAPSHOTS_DIR = path.join(DEMO_UPLOADS_DIR, 'snapshots');
 const MEDIA_INDEX_FILE = path.join(UPLOADS_DIR, 'media-index.json');
 const WEBHOOK_QUEUE_FILE = path.join(UPLOADS_DIR, 'webhook-events.json');
 const PLAYBOOKS_FILE = path.join(UPLOADS_DIR, 'playbooks.json');
@@ -385,20 +403,53 @@ const DEFAULT_TARGETS: StoredTargetConfig = {
 
 const memoryFileCache = new Map<string, string>();
 
+const SHARED_AUTH_FILES = new Set([
+  'members.json',
+  'admin-policy.json',
+  'auth-tokens.json',
+  'media-index.json',
+]);
+
+function resolveModeFilePath(filePath: string): string {
+  if (!isDemoWorkspaceMode()) return filePath;
+  const normalizedUploads = path.resolve(UPLOADS_DIR);
+  const normalizedTarget = path.resolve(filePath);
+  if (
+    normalizedTarget !== normalizedUploads &&
+    !normalizedTarget.startsWith(normalizedUploads + path.sep)
+  ) {
+    return filePath;
+  }
+  const rel = path.relative(normalizedUploads, normalizedTarget);
+  if (
+    rel === 'media' ||
+    rel.startsWith('media' + path.sep) ||
+    SHARED_AUTH_FILES.has(path.basename(rel))
+  ) {
+    return filePath;
+  }
+  return path.join(DEMO_UPLOADS_DIR, rel);
+}
+
+function getActiveSnapshotsDir(): string {
+  return isDemoWorkspaceMode() ? DEMO_SNAPSHOTS_DIR : SNAPSHOTS_DIR;
+}
+
 function readJsonFile<T>(filePath: string, fallback: T): T {
+  const effectivePath = resolveModeFilePath(filePath);
   try {
-    if (fs.existsSync(filePath)) {
-      const raw = fs.readFileSync(filePath, 'utf8');
-      memoryFileCache.set(filePath, raw);
+    if (fs.existsSync(effectivePath)) {
+      const raw = fs.readFileSync(effectivePath, 'utf8');
+      memoryFileCache.set(effectivePath, raw);
       return JSON.parse(raw) as T;
     }
-    const cached = memoryFileCache.get(filePath);
+    const cached = memoryFileCache.get(effectivePath);
     if (cached) {
       return JSON.parse(cached) as T;
     }
     return fallback;
   } catch {
-    const cached = memoryFileCache.get(filePath);
+    const cached = memoryFileCache.get(effectivePath);
     if (cached) {
       try {
         return JSON.parse(cached) as T;
@@ -411,16 +462,17 @@ function readJsonFile<T>(filePath: string, fallback: T): T {
 }
 
 function writeJsonFile(filePath: string, data: unknown) {
+  const effectivePath = resolveModeFilePath(filePath);
   const serialized = JSON.stringify(data, null, 2);
-  memoryFileCache.set(filePath, serialized);
-  const dir = path.dirname(filePath);
-  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+  memoryFileCache.set(effectivePath, serialized);
+  const dir = path.dirname(effectivePath);
+  const tmpPath = `${effectivePath}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   try {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
     fs.writeFileSync(tmpPath, serialized, 'utf8');
-    fs.renameSync(tmpPath, filePath);
+    fs.renameSync(tmpPath, effectivePath);
   } catch (err) {
     try {
       if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
@@ -4449,6 +4501,9 @@ function getDefaultSalesDocs(): StoredSalesDoc[] {
 }
 
 function readSalesDocsWithDefaults(): StoredSalesDoc[] {
+  if (!isDemoWorkspaceMode()) {
+    return readJsonFile<StoredSalesDoc[]>(SALES_DOCS_FILE, []);
+  }
   const defaults = getDefaultSalesDocs();
   const stored = readJsonFile<StoredSalesDoc[]>(SALES_DOCS_FILE, defaults);
   // Ensure newly added built-in Spec Sheet / POSM docs are available without overwriting existing production docs
@@ -9442,12 +9497,13 @@ function buildFullWorkspaceSnapshot() {
 
 function listServerSnapshots(): Array<{ filename: string; sizeBytes: number; createdAt: string }> {
   try {
-    if (!fs.existsSync(SNAPSHOTS_DIR)) return [];
+    const activeSnapshotsDir = getActiveSnapshotsDir();
+    if (!fs.existsSync(activeSnapshotsDir)) return [];
     const files = fs
-      .readdirSync(SNAPSHOTS_DIR)
+      .readdirSync(activeSnapshotsDir)
       .filter((f) => f.endsWith('.json') && /^[a-zA-Z0-9._-]+$/.test(f))
       .map((filename) => {
-        const full = path.join(SNAPSHOTS_DIR, filename);
+        const full = path.join(activeSnapshotsDir, filename);
         const st = fs.statSync(full);
         return { filename, sizeBytes: st.size, createdAt: st.mtime.toISOString() };
       })
@@ -9462,19 +9518,21 @@ function createServerSnapshot(reason: string): { filename: string; sizeBytes: nu
   const safeReason = reason.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'manual';
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const filename = `kova-snapshot-${stamp}-${safeReason}.json`;
+  const activeSnapshotsDir = getActiveSnapshotsDir();
   const target = path.join(SNAPSHOTS_DIR, filename);
+  const resolvedTarget = path.join(activeSnapshotsDir, filename);
   const payload = buildFullWorkspaceSnapshot();
   writeJsonFile(target, payload);
   // Rotate: keep latest 10 snapshots
   const all = listServerSnapshots();
   for (const old of all.slice(10)) {
     try {
-      fs.unlinkSync(path.join(SNAPSHOTS_DIR, old.filename));
+      fs.unlinkSync(path.join(activeSnapshotsDir, old.filename));
     } catch {
       // ignore rotation errors
     }
   }
-  const st = fs.statSync(target);
+  const st = fs.statSync(resolvedTarget);
   return { filename, sizeBytes: st.size, createdAt: st.mtime.toISOString() };
 }
 
@@ -9610,103 +9668,299 @@ function restoreWorkspaceFromSnapshot(body: Record<string, unknown>): string[] {
   return restoredKeys;
 }
 
-function autoSeedFromInitialBackup(): void {
-  const markerFile = path.join(UPLOADS_DIR, '.initial-backup-seeded-2026-12-16.json');
+function ensureProductionZeroBaseline(): void {
+  const markerFile = path.join(UPLOADS_DIR, '.production-zero-v1.json');
   if (fs.existsSync(markerFile)) return;
 
-  const candidatePaths = [
-    path.resolve(__dirname, 'data', 'nexo-initial-backup.json'),
-    path.resolve(process.cwd(), 'data', 'nexo-initial-backup.json'),
-  ];
-  const backupPath = candidatePaths.find((p) => fs.existsSync(p));
-  if (!backupPath) return;
-
-  try {
-    const raw = fs.readFileSync(backupPath, 'utf-8');
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    if (!parsed || parsed.schemaVersion !== 1 || !parsed.stores || typeof parsed.stores !== 'object') {
-      return;
-    }
-
-    const stores = parsed.stores as Record<string, unknown>;
-    const filteredStores: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(stores)) {
-      if (Array.isArray(v) && v.length > 0) {
-        filteredStores[k] = v;
-      } else if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v as Record<string, unknown>).length > 0) {
-        // Keep non-empty objects only; skip empty {} so new ERP/HRM/Marketing modules hydrate cleanly
-        const obj = v as Record<string, unknown>;
-        const allSubArraysEmpty =
-          k === 'workspaceCrm' &&
-          Object.values(obj).every((sub) => Array.isArray(sub) && sub.length === 0);
-        if (!allSubArraysEmpty) {
-          filteredStores[k] = v;
+  runWithWorkspaceMode('production', () => {
+    try {
+      if (!fs.existsSync(UPLOADS_DIR)) {
+        fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+      }
+      // Remove legacy auto-seed marker so demo seed never pollutes Production
+      const oldSeedMarker = path.join(UPLOADS_DIR, '.initial-backup-seeded-2026-12-16.json');
+      if (fs.existsSync(oldSeedMarker)) {
+        try {
+          fs.unlinkSync(oldSeedMarker);
+        } catch {
+          // ignore
         }
       }
-    }
 
-    // Only write store files that don't already exist on disk (never overwrite existing live data)
-    const nonDestructiveStores: Record<string, unknown> = {};
-    const existingFileCheck: Record<string, string> = {
-      inventory: INVENTORY_FILE,
-      bookingConfig: BOOKING_CONFIG_FILE,
-      pricelists: PRICELISTS_FILE,
-      permissions: PERMISSIONS_FILE,
-      inbox: INBOX_FILE,
-      leadScoring: LEAD_SCORING_FILE,
-      commissionConfig: COMMISSION_CONFIG_FILE,
-      salesDocs: SALES_DOCS_FILE,
-      projects: PROJECTS_FILE,
-      sopWorkflows: SOP_WORKFLOWS_FILE,
-      internalRequests: INTERNAL_REQUESTS_FILE,
-      okrs: OKRS_FILE,
-      optInForms: OPTIN_FORMS_FILE,
-      dripJourneys: DRIP_JOURNEYS_FILE,
-      insidePosts: INSIDE_POSTS_FILE,
-      companyAssets: COMPANY_ASSETS_FILE,
-      vatInvoices: VAT_INVOICES_FILE,
-      warehouses: WAREHOUSES_FILE,
-      stockTransfers: STOCK_TRANSFERS_FILE,
-      fieldVisits: FIELD_VISITS_FILE,
-      dealRooms: DEAL_ROOMS_FILE,
-      payrollConfig: PAYROLL_CONFIG_FILE,
-      salesSquads: SALES_SQUADS_FILE,
-      salesECards: SALES_ECARDS_FILE,
-      b2bPartners: B2B_PARTNERS_FILE,
-      playbooks: PLAYBOOKS_FILE,
-      publicCatalog: PUBLIC_CATALOG_FILE,
-      targets: TARGETS_FILE,
-      workspaceCrm: WORKSPACE_CRM_FILE,
-      erpSuiteState: ERP_SUITE_STATE_FILE,
-      erpModulesConfig: ERP_MODULES_CONFIG_FILE,
-    };
+      const zeroArrayFiles: string[] = [
+        WEBHOOK_QUEUE_FILE,
+        PLAYBOOKS_FILE,
+        INVENTORY_FILE,
+        AUDIT_LOGS_FILE,
+        EXPENSES_FILE,
+        AFFILIATES_FILE,
+        CALL_LOGS_FILE,
+        TICKETS_FILE,
+        QUOTES_FILE,
+        MILESTONES_FILE,
+        CONTRACTS_FILE,
+        BOOKINGS_FILE,
+        CSAT_FILE,
+        SUPPLIERS_FILE,
+        PURCHASE_ORDERS_FILE,
+        SHIFTS_FILE,
+        INBOX_FILE,
+        APPROVALS_FILE,
+        BATCHES_FILE,
+        STOCKTAKES_FILE,
+        SALES_DOCS_FILE,
+        PROJECTS_FILE,
+        SOP_WORKFLOWS_FILE,
+        INTERNAL_REQUESTS_FILE,
+        OKRS_FILE,
+        OPTIN_FORMS_FILE,
+        DRIP_JOURNEYS_FILE,
+        INSIDE_POSTS_FILE,
+        COMPANY_ASSETS_FILE,
+        VAT_INVOICES_FILE,
+        WAREHOUSES_FILE,
+        STOCK_TRANSFERS_FILE,
+        FIELD_VISITS_FILE,
+        DEAL_ROOMS_FILE,
+        PAYROLL_CONFIG_FILE,
+        PAYROLL_RUNS_FILE,
+        SALES_SQUADS_FILE,
+        ROLEPLAY_SESSIONS_FILE,
+        SALES_ECARDS_FILE,
+        B2B_PARTNERS_FILE,
+        VISION_SCANS_FILE,
+        WINBACK_ACTIONS_FILE,
+        ZALO_META_LOGS_FILE,
+        VOIP_QA_FILE,
+        ECOMMERCE_ORDERS_FILE,
+        CARRIER_WAYBILLS_FILE,
+        COD_BATCHES_FILE,
+        EINVOICES_FILE,
+        ECONTRACTS_FILE,
+        POS_RECEIPTS_FILE,
+        CASHFLOW_FILE,
+        WARRANTIES_FILE,
+        CREDIT_LIMITS_FILE,
+        VIETQR_LOGS_FILE,
+        RETURNS_FILE,
+        PROMOTIONS_FILE,
+        REORDER_REMINDERS_FILE,
+        POS_SHIFTS_FILE,
+        VOUCHERS_FILE,
+        PREPAID_WALLETS_FILE,
+        LOYALTY_MEMBERS_FILE,
+        CONSIGNMENTS_FILE,
+        PACKING_SESSIONS_FILE,
+        HANDOVER_MANIFESTS_FILE,
+        OBJECTION_PLAYBOOK_FILE,
+        PRODUCT_BUNDLES_FILE,
+        LOT_EXPIRY_FILE,
+        SLOW_STOCK_PLANS_FILE,
+        LIVE_SESSIONS_FILE,
+        COLLABORATORS_FILE,
+        AD_SPEND_FILE,
+        FIXED_ASSETS_FILE,
+        STAFF_ADVANCES_FILE,
+        SERIAL_NUMBERS_FILE,
+        DEPOSITS_FILE,
+        SUPPLIER_PAYABLES_FILE,
+        POS_EXCHANGES_FILE,
+        REPAIR_TICKETS_FILE,
+        SERVICE_PACKAGES_FILE,
+        DISPATCH_SLOTS_FILE,
+        MAINTENANCE_CYCLES_FILE,
+        EXPENSE_CLAIMS_FILE,
+        TRIAL_REQUESTS_FILE,
+        TENANTS_FILE,
+        ENTERPRISE_WEBHOOK_LOGS_FILE,
+        CUSTOMER_INTERACTION_LOGS_FILE,
+      ];
 
-    for (const [k, v] of Object.entries(filteredStores)) {
-      const targetPath = existingFileCheck[k];
-      if (!targetPath || !fs.existsSync(targetPath)) {
-        nonDestructiveStores[k] = v;
+      for (const fp of zeroArrayFiles) {
+        writeJsonFile(fp, []);
       }
+
+      writeJsonFile(SHIPMENTS_FILE, {});
+      writeJsonFile(DELIVERY_ADDRESSES_FILE, {});
+      writeJsonFile(PORTAL_PROFILES_FILE, {});
+      writeJsonFile(WORKSPACE_CRM_FILE, {
+        leads: [],
+        campaigns: [],
+        orders: [],
+        tasks: [],
+        notifications: [],
+      });
+      writeJsonFile(TARGETS_FILE, {
+        month: new Date().toISOString().slice(0, 7),
+        teamTargetVnd: 0,
+        defaultCogsPercent: 50,
+        repTargets: {},
+      });
+      writeJsonFile(PUBLIC_CATALOG_FILE, {
+        storeName: 'NEXO Store',
+        tagline: 'Đặt hàng nhanh & kết nối trực tiếp',
+        bankCode: '',
+        accountNumber: '',
+        accountName: '',
+        items: [],
+      });
+      writeJsonFile(BRANCHES_STATE_FILE, {
+        branches: [],
+        stockByBranch: {},
+        transfers: [],
+      });
+      writeJsonFile(ERP_SUITE_STATE_FILE, createZeroErpSuiteState());
+
+      // Remove any stale extended module state files so they boot cleanly at 0 in Production
+      for (const staleFile of [
+        POS_CHAIN_PRO_FILE,
+        WMS_3PL_FILE,
+        path.join(UPLOADS_DIR, 'nexo-tier1-state.json'),
+        path.join(UPLOADS_DIR, 'nexo-frontier-state.json'),
+        path.join(UPLOADS_DIR, 'nexo-apex-state.json'),
+        path.join(UPLOADS_DIR, 'nexo-horizon-state.json'),
+      ]) {
+        memoryFileCache.delete(staleFile);
+        if (fs.existsSync(staleFile)) {
+          try {
+            fs.unlinkSync(staleFile);
+          } catch {
+            // ignore
+          }
+        }
+      }
+
+      writeJsonFile(markerFile, {
+        initializedAt: new Date().toISOString(),
+        mode: 'production-zero',
+        clearedStores: zeroArrayFiles.length + 8,
+      });
+      console.log('[NEXO] Production workspace initialized cleanly at ZERO baseline.');
+    } catch (err) {
+      console.error('[NEXO] Failed to initialize Production zero baseline:', err);
     }
-
-    const restoredKeys =
-      Object.keys(nonDestructiveStores).length > 0
-        ? restoreWorkspaceFromSnapshot({ schemaVersion: 1, stores: nonDestructiveStores })
-        : [];
-
-    writeJsonFile(markerFile, {
-      seededAt: new Date().toISOString(),
-      sourceExportedAt: parsed.exportedAt || null,
-      restoredKeys,
-    });
-    console.log(
-      `[NEXO] Auto-seeded ${restoredKeys.length} data stores from bundled initial backup.`
-    );
-  } catch (err) {
-    console.error('[NEXO] Failed to auto-seed initial backup:', err);
-  }
+  });
 }
 
-autoSeedFromInitialBackup();
+function ensureDemoWorkspaceSeeded(force = false): { seeded: boolean; restoredKeys: string[] } {
+  return runWithWorkspaceMode('demo', () => {
+    const markerFile = path.join(DEMO_UPLOADS_DIR, '.demo-seeded-v1.json');
+    if (!force && fs.existsSync(markerFile)) {
+      return { seeded: false, restoredKeys: [] };
+    }
+
+    try {
+      if (!fs.existsSync(DEMO_UPLOADS_DIR)) {
+        fs.mkdirSync(DEMO_UPLOADS_DIR, { recursive: true });
+      }
+      if (!fs.existsSync(DEMO_SNAPSHOTS_DIR)) {
+        fs.mkdirSync(DEMO_SNAPSHOTS_DIR, { recursive: true });
+      }
+
+      if (force) {
+        // Clear existing JSON files inside DEMO_UPLOADS_DIR only (never touches Production UPLOADS_DIR)
+        for (const entry of fs.readdirSync(DEMO_UPLOADS_DIR, { withFileTypes: true })) {
+          if (entry.isFile() && entry.name.endsWith('.json')) {
+            const full = path.join(DEMO_UPLOADS_DIR, entry.name);
+            memoryFileCache.delete(full);
+            try {
+              fs.unlinkSync(full);
+            } catch {
+              // ignore
+            }
+          }
+        }
+      }
+
+      const candidatePaths = [
+        path.resolve(__dirname, 'data', 'nexo-initial-backup.json'),
+        path.resolve(process.cwd(), 'data', 'nexo-initial-backup.json'),
+      ];
+      const backupPath = candidatePaths.find((p) => fs.existsSync(p));
+      let restoredKeys: string[] = [];
+
+      if (backupPath) {
+        const raw = fs.readFileSync(backupPath, 'utf-8');
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        if (parsed && parsed.schemaVersion === 1 && parsed.stores && typeof parsed.stores === 'object') {
+          const stores = parsed.stores as Record<string, unknown>;
+          const filteredStores: Record<string, unknown> = {};
+          for (const [k, v] of Object.entries(stores)) {
+            if (Array.isArray(v) && v.length > 0) {
+              filteredStores[k] = v;
+            } else if (
+              v &&
+              typeof v === 'object' &&
+              !Array.isArray(v) &&
+              Object.keys(v as Record<string, unknown>).length > 0
+            ) {
+              const obj = v as Record<string, unknown>;
+              const allSubArraysEmpty =
+                k === 'workspaceCrm' &&
+                Object.values(obj).every((sub) => Array.isArray(sub) && sub.length === 0);
+              if (!allSubArraysEmpty) {
+                filteredStores[k] = v;
+              }
+            }
+          }
+          if (Object.keys(filteredStores).length > 0) {
+            restoredKeys = restoreWorkspaceFromSnapshot({
+              schemaVersion: 1,
+              stores: filteredStores,
+            });
+          }
+        }
+      }
+
+      fs.writeFileSync(
+        markerFile,
+        JSON.stringify(
+          {
+            seededAt: new Date().toISOString(),
+            mode: 'demo',
+            restoredKeys,
+          },
+          null,
+          2
+        ),
+        'utf8'
+      );
+      console.log(
+        `[NEXO] Demo sandbox (${DEMO_UPLOADS_DIR}) seeded cleanly with ${restoredKeys.length} backup stores + full ERP demo data.`
+      );
+      return { seeded: true, restoredKeys };
+    } catch (err) {
+      console.error('[NEXO] Failed to seed Demo sandbox:', err);
+      return { seeded: false, restoredKeys: [] };
+    }
+  });
+}
+
+ensureProductionZeroBaseline();
+ensureDemoWorkspaceSeeded(false);
+
+app.get('/api/workspace/mode', (_req, res) => {
+  res.json({
+    mode: getWorkspaceMode(),
+    isDemo: isDemoWorkspaceMode(),
+    productionPath: '/',
+    demoPath: '/demo',
+  });
+});
+
+app.post('/api/demo/reset', (req, res) => {
+  if (!isDemoWorkspaceMode()) {
+    const session = requireManagerSession(req, res);
+    if (!session) return;
+  }
+  const result = ensureDemoWorkspaceSeeded(true);
+  res.json({
+    ok: true,
+    mode: 'demo',
+    restoredKeys: result.restoredKeys,
+    resetAt: new Date().toISOString(),
+  });
+});
 
 app.get('/api/admin/backup', (req, res) => {
   const session = requireAdminCapability(req, res, 'backup_restore');
@@ -11164,17 +11418,7 @@ app.delete('/api/members/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-// 8. Authenticated Member Workspace CRM Data Store (Leads, Campaigns, Orders, Tasks, Notifications)
-app.get('/api/workspace-crm/state', (req, res) => {
-  const session = requireMemberSession(req, res);
-  if (!session) return;
-  res.json(readWorkspaceCrm());
-});
-
-app.post('/api/workspace-crm/seed', (req, res) => {
-  const session = requireMemberSession(req, res);
-  if (!session) return;
-  const uid = session.payload.sub;
+function seedWorkspaceCrmState(uid: string): WorkspaceCrmState {
   const now = new Date().toISOString();
   const in1h = new Date(Date.now() + 3600_000).toISOString().slice(0, 16);
   const in3h = new Date(Date.now() + 10800_000).toISOString().slice(0, 16);
@@ -11384,7 +11628,30 @@ app.post('/api/workspace-crm/seed', (req, res) => {
   state.tasks = [...sampleTasks, ...state.tasks];
   state.notifications = [welcomeNotif, ...state.notifications];
   writeWorkspaceCrm(state);
-  res.json(state);
+  return state;
+}
+
+// 8. Authenticated Member Workspace CRM Data Store (Leads, Campaigns, Orders, Tasks, Notifications)
+app.get('/api/workspace-crm/state', (req, res) => {
+  const session = requireMemberSession(req, res);
+  if (!session) return;
+  const current = readWorkspaceCrm();
+  if (
+    isDemoWorkspaceMode() &&
+    current.leads.length === 0 &&
+    current.orders.length === 0 &&
+    current.campaigns.length === 0
+  ) {
+    res.json(seedWorkspaceCrmState(session.payload.sub));
+    return;
+  }
+  res.json(current);
+});
+
+app.post('/api/workspace-crm/seed', (req, res) => {
+  const session = requireMemberSession(req, res);
+  if (!session) return;
+  res.json(seedWorkspaceCrmState(session.payload.sub));
 });
 
 const VALID_CRM_COLLECTIONS = new Set(['leads', 'campaigns', 'orders', 'tasks', 'notifications']);
@@ -18211,6 +18478,11 @@ interface StoredBranchState {
 
 function getBranchState(): StoredBranchState {
   const saved = readJsonFile<StoredBranchState | null>(BRANCHES_STATE_FILE, null);
+  if (!isDemoWorkspaceMode()) {
+    return saved && Array.isArray(saved.branches)
+      ? saved
+      : { branches: [], stockByBranch: {}, transfers: [] };
+  }
   if (saved && Array.isArray(saved.branches) && saved.branches.length > 0) {
     return saved;
   }

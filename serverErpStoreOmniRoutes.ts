@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import type {
   ErpAccountingPeriod,
   ErpActivityLog,
@@ -378,6 +379,18 @@ export function getDefaultStoreOmniSlice(): Required<
 }
 
 export function hydrateStoreOmniState(raw: ErpSuiteState): ErpSuiteState {
+  if (!isDemoWorkspaceMode()) {
+    return {
+      ...raw,
+      stocktakes: Array.isArray(raw.stocktakes) ? raw.stocktakes : [],
+      sopChecklists: Array.isArray(raw.sopChecklists) ? raw.sopChecklists : [],
+      deliveryOrders: Array.isArray(raw.deliveryOrders) ? raw.deliveryOrders : [],
+      vatInvoices: Array.isArray(raw.vatInvoices) ? raw.vatInvoices : [],
+      purchaseVatInvoices: Array.isArray(raw.purchaseVatInvoices) ? raw.purchaseVatInvoices : [],
+      vatSettlements: Array.isArray(raw.vatSettlements) ? raw.vatSettlements : [],
+      accountingPeriods: Array.isArray(raw.accountingPeriods) ? raw.accountingPeriods : [],
+    };
+  }
   const defaults = getDefaultStoreOmniSlice();
   return {
     ...raw,

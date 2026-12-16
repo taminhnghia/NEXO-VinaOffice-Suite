@@ -1,0 +1,53 @@
+{
+  "branches": [
+    {
+      "id": "br_main_hcm",
+      "code": "KHO-HCM",
+      "name": "Kho Tổng TP. Hồ Chí Minh",
+      "address": "128 Nguyễn Huệ, Quận 1, TP.HCM",
+      "managerName": "Minh Nghĩa",
+      "phone": "0904313192",
+      "isMainWarehouse": true,
+      "createdAt": "2026-12-16T13:50:38.022Z"
+    },
+    {
+      "id": "br_showroom_q1",
+      "code": "SR-Q1",
+      "name": "Showroom Trung tâm Quận 1",
+      "address": "45 Lê Lợi, Quận 1, TP.HCM",
+      "managerName": "Thu Hà",
+      "phone": "0909112288",
+      "createdAt": "2026-12-16T13:50:38.022Z"
+    },
+    {
+      "id": "br_hanoi",
+      "code": "CN-HN",
+      "name": "Chi nhánh Hà Nội",
+      "address": "88 Phố Huế, Hai Bà Trưng, Hà Nội",
+      "managerName": "Hoàng Nam",
+      "phone": "0988776655",
+      "createdAt": "2026-12-16T13:50:38.022Z"
+    }
+  ],
+  "stockByBranch": {
+    "br_main_hcm": {
+      "ROAR-ARA-500": 23,
+      "ROAR-COMBO-01": 10,
+      "ROAR-B2B-10KG": 3,
+      "ROAR-GIFT-VIP": 14
+    },
+    "br_showroom_q1": {
+      "ROAR-ARA-500": 11,
+      "ROAR-COMBO-01": 5,
+      "ROAR-B2B-10KG": 2,
+      "ROAR-GIFT-VIP": 6
+    },
+    "br_hanoi": {
+      "ROAR-ARA-500": 8,
+      "ROAR-COMBO-01": 3,
+      "ROAR-B2B-10KG": 1,
+      "ROAR-GIFT-VIP": 5
+    }
+  },
+  "transfers": []
+}

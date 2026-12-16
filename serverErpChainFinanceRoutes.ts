@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import type express from 'express';
+import { isDemoWorkspaceMode } from './serverWorkspaceMode.js';
 import type {
   ErpActivityLog,
   ErpApprovalRecord,
@@ -278,6 +279,15 @@ export function getDefaultChainFinanceSlice(): Required<
 }
 
 export function hydrateChainFinanceState(raw: ErpSuiteState): ErpSuiteState {
+  if (!isDemoWorkspaceMode()) {
+    return {
+      ...raw,
+      reorderRules: Array.isArray(raw.reorderRules) ? raw.reorderRules : [],
+      fixedAssets: Array.isArray(raw.fixedAssets) ? raw.fixedAssets : [],
+      bankReconciliations: Array.isArray(raw.bankReconciliations) ? raw.bankReconciliations : [],
+      automationRules: Array.isArray(raw.automationRules) ? raw.automationRules : [],
+    };
+  }
   const defaults = getDefaultChainFinanceSlice();
   return {
     ...raw,
