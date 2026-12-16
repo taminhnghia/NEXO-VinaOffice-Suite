@@ -38,11 +38,16 @@ export type ErpSubModuleId =
   | 'maintenance'
   | 'planning_referrals'
   | 'docs_sheets_esg'
-  | 'studio';
+  | 'studio'
+  | 'marketing_campaigns'
+  | 'marketing_trade_promo'
+  | 'marketing_content_social'
+  | 'marketing_crm_leads';
 
 export interface ErpModulesConfig {
   preset: ErpIndustryPreset;
   disabledModules: string[];
+  installedExtraApps?: string[];
   updatedAt: string;
 }
 
@@ -679,6 +684,12 @@ export interface ErpScheduledActivity {
 }
 
 // --- Gói E: FMCG Distribution, Retail/F&B Chain, WMS FEFO & AR/AP Sub-Ledgers ---
+export type ErpWarehouseTier =
+  | 'central_hub'
+  | 'dispatch_hub'
+  | 'distribution_wh'
+  | 'dropshipping_hub';
+
 export interface ErpWarehouseSubLocation {
   id: string;
   code: string;
@@ -692,10 +703,18 @@ export interface ErpWarehouseLocation {
   code: string;
   name: string;
   type: 'central_dc' | 'retail_store' | 'fnb_outlet' | 'cold_storage' | 'branch' | 'transit_hub';
+  tier?: ErpWarehouseTier;
+  parentWarehouseId?: string;
+  parentWarehouseName?: string;
+  region?: string;
   address: string;
   managerName: string;
+  managerPhone?: string;
   phone?: string;
   city?: string;
+  capacityUnits?: number;
+  autoReplenishFromParent?: boolean;
+  dropshipPartnerName?: string;
   active?: boolean;
   inboundSteps?: 1 | 2 | 3;
   outboundSteps?: 1 | 2 | 3;
@@ -709,6 +728,7 @@ export interface ErpWarehouseLocation {
   defaultWarehouseId?: string;
   businessLocationType?: 'headquarters' | 'branch' | 'store' | 'warehouse' | 'business_point';
   locations?: ErpWarehouseSubLocation[];
+  createdAt?: string;
   updatedAt?: string;
 }
 
@@ -922,11 +942,17 @@ export interface ErpCashVault {
   name: string;
   branchType: 'hq_safe' | 'retail_drawer' | 'fnb_drawer' | 'bank_account';
   warehouseId?: string;
+  warehouseName?: string;
   accountCode: '111' | '112';
   custodianName: string;
   openingBalanceVnd: number;
   currentBalanceVnd: number;
   floatLimitVnd: number;
+  bankName?: string;
+  bankAccountNo?: string;
+  bankAccountHolder?: string;
+  bankBranch?: string;
+  vietQrEnabled?: boolean;
   active: boolean;
   updatedAt: string;
 }
@@ -1382,8 +1408,20 @@ export interface ErpSuiteState {
   adminCodRemittances?: ErpAdminCodRemittance[];
   debtReminders?: ErpDebtReminderLog[];
   branchCashAudits?: ErpBranchCashAuditRecord[];
-  // Gói S: Odoo-Grade Synced Employee HR Profiles (Member + 34 Company Accounts)
+  // Gói S: Odoo-Grade Synced Employee HR Profiles (Member + 46 Company Accounts)
   employeeProfiles?: ErpEmployeeProfile[];
+  // Gói T: Master Setup & Zero-Start Configuration
+  zeroInitialized?: boolean;
+  // Gói U: Dedicated Marketing Suite (4 Modules)
+  marketingCampaigns?: ErpMarketingCampaign[];
+  marketingTradePrograms?: ErpMarketingTradeProgram[];
+  marketingContents?: ErpMarketingContentItem[];
+  marketingLeads?: ErpMarketingLead[];
+  // Gói V: QR Code & GPS Geofencing Workplace Attendance
+  attendanceLocations?: ErpAttendanceLocation[];
+  attendanceRecords?: ErpAttendanceRecord[];
+  // Gói W: Company Branches & Business Locations
+  businessBranches?: ErpBusinessBranch[];
 }
 
 // --- Gói J: Store Ops (Cycle Count Stocktake & SOP Shift Checklists) ---
@@ -2199,6 +2237,10 @@ export interface ErpRolePermissionMatrix {
   canRecallLots: boolean;
   canOverrideGuardrail: boolean;
   canIssueVatInvoice?: boolean;
+  canEditProducts?: boolean;
+  canDeleteProducts?: boolean;
+  canEditSystemConfig?: boolean;
+  canDeleteSystemConfig?: boolean;
   allowedModules?: ErpSubModuleId[] | ['ALL'];
   allowedBranchScope: string; // 'ALL' or comma-separated branch codes
   resourcePermissions?: Partial<Record<ErpRbacResourceKey, ErpResourceCrudPerm>>;
@@ -2374,6 +2416,178 @@ export interface ErpEmployeeProfile {
   assignedAssets?: string; // Laptop, Xe công ty, Điện thoại...
   syncSource: 'member_account' | 'company_org' | 'hr_manual';
   lastSyncedAt?: string;
+  updatedAt: string;
+}
+
+// --- Gói U: Dedicated Marketing Suite (Campaigns, Trade/POSM, Content/Brand, CRM/Affiliate) ---
+export interface ErpMarketingCampaign {
+  id: string;
+  code: string;
+  name: string;
+  channel:
+    | 'facebook_ads'
+    | 'tiktok_ads'
+    | 'google_ads'
+    | 'shopee_ads'
+    | 'zalo_oa'
+    | 'offline_event'
+    | 'multi_channel';
+  objective: 'awareness' | 'leads' | 'conversions' | 'retention';
+  budgetVnd: number;
+  spentVnd: number;
+  revenueAttributedVnd: number;
+  leadsCount: number;
+  ordersCount: number;
+  ownerName: string;
+  ownerCode?: string;
+  startDate: string;
+  endDate: string;
+  status: 'draft' | 'active' | 'paused' | 'completed';
+  utmCode?: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface ErpMarketingTradeProgram {
+  id: string;
+  code: string;
+  name: string;
+  programType: 'voucher' | 'discount_tier' | 'posm_display' | 'sampling' | 'rebate_npp' | 'combo_bundle';
+  targetChannel: 'gt' | 'mt' | 'horeca' | 'ecom' | 'retail_pos' | 'all';
+  voucherCode?: string;
+  discountPct?: number;
+  budgetVnd: number;
+  usedVnd: number;
+  targetOutlets: number;
+  achievedOutlets: number;
+  linkedSku?: string;
+  ownerName: string;
+  startDate: string;
+  endDate: string;
+  status: 'draft' | 'active' | 'ended';
+  notes?: string;
+  createdAt: string;
+}
+
+export interface ErpMarketingContentItem {
+  id: string;
+  code: string;
+  title: string;
+  contentType: 'short_video' | 'livestream' | 'seo_blog' | 'social_post' | 'brand_asset' | 'pr_release';
+  platform: 'tiktok' | 'facebook' | 'youtube' | 'website' | 'instagram' | 'zalo';
+  assigneeName: string;
+  publishDate: string;
+  viewsCount: number;
+  engagementCount: number;
+  status: 'brief' | 'producing' | 'review' | 'scheduled' | 'published';
+  briefUrl?: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface ErpMarketingLead {
+  id: string;
+  code: string;
+  fullName: string;
+  phone: string;
+  email?: string;
+  companyName?: string;
+  leadType: 'b2b_distributor' | 'horeca_cafe' | 'affiliate_ctv' | 'dropship_partner' | 'retail_vip';
+  sourceChannel: string;
+  stage: 'new' | 'contacted' | 'sampling' | 'proposal' | 'won' | 'lost';
+  expectedValueVnd: number;
+  ownerName: string;
+  notes?: string;
+  createdAt: string;
+}
+
+// --- Gói V: QR Code & GPS Geofencing Workplace Attendance ---
+export interface ErpAttendanceLocation {
+  id: string;
+  code: string;
+  name: string;
+  address: string;
+  warehouseId?: string;
+  latitude: number;
+  longitude: number;
+  radiusMeters: number;
+  shiftStartTime: string;
+  shiftEndTime: string;
+  allowQr: boolean;
+  allowGps: boolean;
+  qrSecret: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface ErpAttendanceRecord {
+  id: string;
+  date: string;
+  employeeCode: string;
+  employeeName: string;
+  departmentName: string;
+  jobTitle?: string;
+  locationId: string;
+  locationName: string;
+  method: 'qr' | 'gps';
+  checkInAt: string;
+  checkOutAt?: string;
+  checkInLat?: number;
+  checkInLng?: number;
+  checkOutLat?: number;
+  checkOutLng?: number;
+  distanceMeters?: number;
+  gpsAccuracyMeters?: number;
+  withinGeofence: boolean;
+  lateMinutes: number;
+  workedHours: number;
+  status: 'on_time' | 'late' | 'outside_radius' | 'checked_out';
+  note?: string;
+  createdAt: string;
+}
+
+// --- Gói W: Company Branches & Business Locations ---
+export type ErpBusinessBranchType =
+  | 'headquarters'
+  | 'regional_branch'
+  | 'sales_office'
+  | 'retail_store'
+  | 'showroom_flagship'
+  | 'roastery_factory'
+  | 'distribution_station'
+  | 'franchise_outlet';
+
+export interface ErpBusinessBranch {
+  id: string;
+  code: string;
+  name: string;
+  branchType: ErpBusinessBranchType;
+  parentBranchId?: string;
+  parentBranchName?: string;
+  region: string;
+  province: string;
+  address: string;
+  taxSubCode?: string;
+  businessLicenseNo?: string;
+  phone: string;
+  email?: string;
+  managerName: string;
+  managerEmployeeCode?: string;
+  linkedWarehouseId?: string;
+  linkedWarehouseName?: string;
+  linkedCashVaultId?: string;
+  linkedCashVaultName?: string;
+  linkedBankVaultId?: string;
+  linkedBankVaultName?: string;
+  latitude?: number;
+  longitude?: number;
+  geofenceRadiusMeters?: number;
+  operatingHours?: string;
+  status: 'active' | 'setup' | 'paused' | 'closed';
+  syncAttendanceLocation?: boolean;
+  linkedAttendanceLocationId?: string;
+  note?: string;
+  createdAt: string;
   updatedAt: string;
 }
 

@@ -98,6 +98,10 @@ const EXECUTIVE_PRIORITY_MODULE_ORDER: ErpSubModuleId[] = [
   'docs_sheets_esg',
   'knowledge_lms',
   'events_surveys',
+  'marketing_campaigns',
+  'marketing_trade_promo',
+  'marketing_content_social',
+  'marketing_crm_leads',
   'studio',
   'nexo_tier1_suite',
   'nexo_frontier_suite',
@@ -135,6 +139,16 @@ const ERP_BUSINESS_FOLDERS: ErpFolderBucketDef[] = [
     id: 'sales_dms',
     title: 'Kinh doanh, Bán lẻ & DMS',
     moduleIds: ['sales_fmcg', 'dms_franchise', 'retail_loyalty', 'omnichannel_tax', 'rental'],
+  },
+  {
+    id: 'marketing_growth',
+    title: 'Marketing, Thương hiệu & Tăng trưởng',
+    moduleIds: [
+      'marketing_campaigns',
+      'marketing_trade_promo',
+      'marketing_content_social',
+      'marketing_crm_leads',
+    ],
   },
   {
     id: 'supply_mrp',

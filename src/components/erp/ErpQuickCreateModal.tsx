@@ -55,6 +55,10 @@ export const ERP_QUICK_CREATE_LABEL: Record<ErpSubModuleId, string> = {
   knowledge_lms: 'Viết Bài kiến thức',
   events_surveys: 'Tạo Sự kiện mới',
   studio: 'Thêm Bản ghi Studio',
+  marketing_campaigns: 'Tạo Chiến dịch Marketing',
+  marketing_trade_promo: 'Tạo CT Trade & POSM',
+  marketing_content_social: 'Thêm Lịch Content / Livestream',
+  marketing_crm_leads: 'Thêm Lead Đối tác / B2B',
 };
 
 const ERP_QUICK_GUIDE: Record<ErpSubModuleId, string> = {
@@ -124,6 +128,14 @@ const ERP_QUICK_GUIDE: Record<ErpSubModuleId, string> = {
     'Bước 1: Nhập tên sự kiện, ngày tổ chức, địa điểm và sức chứa để mở danh sách đăng ký & check-in QR.',
   studio:
     'Bước 1: Chọn ứng dụng nội bộ đã thiết kế trong NEXO Studio và nhập nhanh dữ liệu bản ghi mới.',
+  marketing_campaigns:
+    'Tạo và theo dõi chiến dịch quảng cáo đa kênh, ngân sách chi tiêu, Lead và chỉ số ROAS ngay tại phân hệ Chiến dịch Marketing.',
+  marketing_trade_promo:
+    'Thiết lập chương trình khuyến mãi, mã Voucher, cấp phát POSM và chiết khấu trưng bày điểm bán GT/MT/HoReCa.',
+  marketing_content_social:
+    'Lên lịch sản xuất Video ngắn, Livestream, bài SEO và theo dõi lượt xem, tương tác đa nền tảng.',
+  marketing_crm_leads:
+    'Tiếp nhận và phân bổ Lead NPP, quán cà phê HORECA, Affiliate/CTV và đối tác Dropshipping theo từng chặng phễu.',
 };
 
 export const ErpQuickCreateModal: React.FC<ErpQuickCreateModalProps> = ({

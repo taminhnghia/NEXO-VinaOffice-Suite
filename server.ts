@@ -20,6 +20,7 @@ import { registerErpEnterpriseRoutes } from './serverErpEnterpriseRoutes.js';
 import { registerErpRbacDemoRoutes } from './serverErpRbacDemoRoutes.js';
 import { registerErpDeliveryOpsRoutes } from './serverErpDeliveryOpsRoutes.js';
 import { registerErpHrProfileRoutes } from './serverErpHrProfileRoutes.js';
+import { registerErpMarketingAttendanceRoutes } from './serverErpMarketingAttendanceRoutes.js';
 import { registerPosChainProRoutes } from './serverPosChainProRoutes.js';
 import { registerWms3plRoutes } from './serverWms3plRoutes.js';
 import { registerNexoTier1Routes } from './serverNexoTier1Routes.js';
@@ -20261,6 +20262,15 @@ registerErpHrProfileRoutes(app, {
   requireMemberSession,
   requireManagerSession,
   readMembers,
+});
+
+registerErpMarketingAttendanceRoutes(app, {
+  erpSuiteStateFile: ERP_SUITE_STATE_FILE,
+  erpModulesConfigFile: ERP_MODULES_CONFIG_FILE,
+  readJsonFile,
+  writeJsonFile,
+  requireMemberSession,
+  requireManagerSession,
 });
 
 registerMeetHttpRoutes(app, {

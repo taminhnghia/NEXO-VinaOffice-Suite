@@ -27,7 +27,9 @@ import {
   Factory,
   FileSignature,
   FileSpreadsheet,
+  Film,
   Folder,
+  Gift,
   Grid2x2,
   Grid3x3,
   HardDrive,
@@ -35,6 +37,7 @@ import {
   Home,
   Link2,
   MapPin,
+  Megaphone,
   MessageSquare,
   Plus,
   Printer,
@@ -51,6 +54,7 @@ import {
   Tv,
   UserCheck,
   UserCircle2,
+  UserPlus,
   Users,
   UtensilsCrossed,
   Warehouse,
@@ -96,6 +100,8 @@ const ErpNexoFrontierSuitePanel = lazy(() => import('./erp/ErpNexoFrontierSuiteP
 const ErpNexoApexSuitePanel = lazy(() => import('./erp/ErpNexoApexSuitePanel').then((m) => ({ default: m.ErpNexoApexSuitePanel })));
 const ErpNexoHorizonSuitePanel = lazy(() => import('./erp/ErpNexoHorizonSuitePanel').then((m) => ({ default: m.ErpNexoHorizonSuitePanel })));
 const ErpReport360HubPanel = lazy(() => import('./erp/ErpReport360HubPanel').then((m) => ({ default: m.ErpReport360HubPanel })));
+const ErpMarketingSuitePanel = lazy(() => import('./erp/ErpMarketingSuitePanel').then((m) => ({ default: m.ErpMarketingSuitePanel })));
+const ErpQrGpsAttendancePanel = lazy(() => import('./erp/ErpQrGpsAttendancePanel').then((m) => ({ default: m.ErpQrGpsAttendancePanel })));
 import { ERP_QUICK_CREATE_LABEL, ErpQuickCreateModal } from './erp/ErpQuickCreateModal';
 import { ErpCommandPalette } from './erp/ErpCommandPalette';
 import { ErpRecordDetailDrawer, type ErpDetailTarget } from './erp/ErpRecordDetailDrawer';
@@ -312,6 +318,10 @@ const ERP_MODULE_ACCENT: Record<ErpSubModuleId, ToolbarAccentKey> = {
   docs_sheets_esg: 'blue',
   knowledge_lms: 'violet',
   events_surveys: 'rose',
+  marketing_campaigns: 'violet',
+  marketing_trade_promo: 'amber',
+  marketing_content_social: 'rose',
+  marketing_crm_leads: 'indigo',
 };
 
 const ERP_MODULES: ErpModuleTabDef[] = [
@@ -504,8 +514,40 @@ const ERP_MODULES: ErpModuleTabDef[] = [
     group: 'core',
     label: 'Ngày nghỉ & Nhân sự (HRM)',
     shortLabel: 'Ngày nghỉ & NS',
-    subtitle: 'Đơn nghỉ phép, hồ sơ 34 nhân sự, sơ đồ tổ chức, hợp đồng lao động & đánh giá 360°',
+    subtitle: '46 vị trí nhân sự đa cấp, chấm công QR & GPS, sơ đồ tổ chức đa tầng, hợp đồng lao động & đánh giá 360°',
     icon: Users,
+  },
+  {
+    id: 'marketing_campaigns',
+    group: 'core',
+    label: 'Chiến dịch Marketing & ROAS',
+    shortLabel: 'Chiến dịch MKT',
+    subtitle: 'Quản lý chiến dịch Ads đa kênh, ngân sách chi tiêu, Lead & đo hiệu quả ROAS',
+    icon: Megaphone,
+  },
+  {
+    id: 'marketing_trade_promo',
+    group: 'core',
+    label: 'Trade Marketing, POSM & KM',
+    shortLabel: 'Trade & POSM',
+    subtitle: 'Chương trình Voucher, chiết khấu bậc thang, trưng bày POSM & Rebate NPP',
+    icon: Gift,
+  },
+  {
+    id: 'marketing_content_social',
+    group: 'collab',
+    label: 'Nội dung, Social & Livestream',
+    shortLabel: 'Content & Social',
+    subtitle: 'Lịch biên tập TikTok, Facebook, Zalo, Livestream & kiểm duyệt ấn phẩm thương hiệu',
+    icon: Film,
+  },
+  {
+    id: 'marketing_crm_leads',
+    group: 'core',
+    label: 'Phễu Lead Marketing & CRM',
+    shortLabel: 'Lead & Phễu MKT',
+    subtitle: 'Thu thập & phân bổ Lead NPP, HORECA, Affiliate/CTV và đối tác Dropshipping',
+    icon: UserPlus,
   },
   {
     id: 'maintenance',
@@ -3028,6 +3070,18 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
             <ErpNexoHorizonSuitePanel onPreviewInvestorRoom={onOpenInvestorRoomPreview} />
           )}
 
+          {(effectiveActive === 'marketing_campaigns' ||
+            effectiveActive === 'marketing_trade_promo' ||
+            effectiveActive === 'marketing_content_social' ||
+            effectiveActive === 'marketing_crm_leads') && (
+            <ErpMarketingSuitePanel
+              mode={effectiveActive}
+              state={state}
+              currentUserName={currentUserName}
+              onStateUpdated={mergeErpState}
+            />
+          )}
+
           {(effectiveActive === 'mrp_qc' ||
             effectiveActive === 'accounting_gl' ||
             effectiveActive === 'procurement_rfq' ||
@@ -3037,9 +3091,25 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
               state={state}
               onStateChange={mergeErpState}
               onNavigateModule={handleOpenErpModule}
-              isManager={isManager}
+              isManager={effectiveIsManager}
+              currentUserName={currentUserName}
+              canEditConfig={effectiveRbac.canEditSystemConfig}
+              canDeleteConfig={effectiveRbac.canDeleteSystemConfig}
               onOpenDetail={handleOpenDetailGuarded}
             />
+          )}
+
+          {effectiveActive === 'timesheet_budget' && (
+            <div className="mb-5">
+              <ErpQrGpsAttendancePanel
+                state={state}
+                isManager={effectiveIsManager}
+                canEditConfig={effectiveRbac.canEditSystemConfig}
+                canDeleteConfig={effectiveRbac.canDeleteSystemConfig}
+                currentUserName={currentUserName}
+                onStateUpdated={mergeErpState}
+              />
+            </div>
           )}
 
           {(effectiveActive === 'pos_restaurant' ||
@@ -3145,6 +3215,7 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
 
           <ErpEmployeeProfileModal
             profiles={state.employeeProfiles || []}
+            state={state}
             onNavigateModule={handleOpenErpModule}
           />
         </>

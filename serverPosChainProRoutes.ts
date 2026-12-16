@@ -755,6 +755,138 @@ export function registerPosChainProRoutes(app: Express, deps: RouteDeps) {
     res.json({ ok: true, state: sanitizeForClient(state) });
   });
 
+  // Create a new table block on the visual floor plan
+  app.post('/api/pos-chain-pro/tables', (req, res) => {
+    const session = deps.requireMemberSession(req, res);
+    if (!session) return;
+    const body = req.body ?? {};
+    const name = String(body.name || '').trim();
+    if (!name) {
+      res.status(400).json({ error: 'Vui lòng nhập tên bàn.' });
+      return;
+    }
+    const state = loadState();
+    const zone = String(body.zone || 'Sảnh chính').trim() || 'Sảnh chính';
+    const seats = Math.max(1, Math.min(30, Math.round(Number(body.seats) || 4)));
+    const allowedShapes = ['rect', 'square', 'round', 'wide'] as const;
+    const shape = allowedShapes.includes(body.shape)
+      ? (body.shape as FloorTableRecord['shape'])
+      : 'rect';
+    const rawCode = String(body.code || '').trim();
+    const code =
+      rawCode ||
+      `TB${String(state.floorTables.length + 1).padStart(2, '0')}`;
+
+    // Compute smart non-overlapping default position if not explicitly supplied
+    const countInZone = state.floorTables.filter((t) => t.zone === zone).length;
+    const defaultX = 16 + ((countInZone % 4) * 22);
+    const defaultY = 24 + (Math.floor(countInZone / 4) % 3) * 26;
+    const x =
+      typeof body.x === 'number' && Number.isFinite(body.x)
+        ? Math.max(8, Math.min(90, Math.round(body.x)))
+        : Math.min(88, defaultX);
+    const y =
+      typeof body.y === 'number' && Number.isFinite(body.y)
+        ? Math.max(12, Math.min(84, Math.round(body.y)))
+        : Math.min(82, defaultY);
+
+    const newTable: FloorTableRecord = {
+      id: `tbl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      code,
+      name,
+      zone,
+      seats,
+      shape,
+      x,
+      y,
+      status: 'available',
+      guestCount: 0,
+      orders: [],
+    };
+    state.floorTables.push(newTable);
+    saveState(state);
+    res.json({ ok: true, table: newTable, state: sanitizeForClient(state) });
+  });
+
+  // Edit table block metadata (name, code, zone, seats, shape, coordinates)
+  app.patch('/api/pos-chain-pro/tables/:tableId', (req, res) => {
+    const session = deps.requireMemberSession(req, res);
+    if (!session) return;
+    const tableId = String(req.params.tableId || '').trim();
+    const body = req.body ?? {};
+    const state = loadState();
+    const idx = state.floorTables.findIndex((t) => t.id === tableId);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Không tìm thấy bàn cần chỉnh sửa.' });
+      return;
+    }
+    const curr = state.floorTables[idx];
+    const nextName = String(body.name ?? curr.name).trim();
+    if (!nextName) {
+      res.status(400).json({ error: 'Tên bàn không được để trống.' });
+      return;
+    }
+    const nextCode = String(body.code ?? curr.code).trim() || curr.code;
+    const nextZone = String(body.zone ?? curr.zone).trim() || curr.zone;
+    const nextSeats =
+      body.seats !== undefined && Number.isFinite(Number(body.seats))
+        ? Math.max(1, Math.min(30, Math.round(Number(body.seats))))
+        : curr.seats;
+    const allowedShapes = ['rect', 'square', 'round', 'wide'] as const;
+    const nextShape = allowedShapes.includes(body.shape)
+      ? (body.shape as FloorTableRecord['shape'])
+      : curr.shape || 'rect';
+    const nextX =
+      typeof body.x === 'number' && Number.isFinite(body.x)
+        ? Math.max(4, Math.min(94, Math.round(body.x)))
+        : curr.x;
+    const nextY =
+      typeof body.y === 'number' && Number.isFinite(body.y)
+        ? Math.max(8, Math.min(88, Math.round(body.y)))
+        : curr.y;
+
+    state.floorTables[idx] = {
+      ...curr,
+      name: nextName,
+      code: nextCode,
+      zone: nextZone,
+      seats: nextSeats,
+      shape: nextShape,
+      x: nextX,
+      y: nextY,
+    };
+    saveState(state);
+    res.json({ ok: true, table: state.floorTables[idx], state: sanitizeForClient(state) });
+  });
+
+  // Delete a table block from the floor plan
+  app.delete('/api/pos-chain-pro/tables/:tableId', (req, res) => {
+    const session = deps.requireMemberSession(req, res);
+    if (!session) return;
+    const tableId = String(req.params.tableId || '').trim();
+    const state = loadState();
+    const idx = state.floorTables.findIndex((t) => t.id === tableId);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Không tìm thấy bàn để xóa.' });
+      return;
+    }
+    const target = state.floorTables[idx];
+    const hasOpenOrders = target.orders.some((o) => o.status !== 'voided');
+    if (hasOpenOrders) {
+      res.status(400).json({
+        error: `Bàn "${target.name}" đang có món chưa thanh toán. Vui lòng thanh toán hoặc chuyển bàn trước khi xóa.`,
+      });
+      return;
+    }
+    state.floorTables.splice(idx, 1);
+    // Clean up any reservation linked to this table
+    state.reservationsWaitlist = state.reservationsWaitlist.map((r) =>
+      r.tableId === tableId ? { ...r, tableId: undefined, tableName: undefined } : r,
+    );
+    saveState(state);
+    res.json({ ok: true, deletedId: tableId, state: sanitizeForClient(state) });
+  });
+
   // Add order item with modifiers/toppings/course/seat to table
   app.post('/api/pos-chain-pro/tables/:tableId/order', (req, res) => {
     const session = deps.requireMemberSession(req, res);

@@ -49,12 +49,15 @@ export interface FloorTableOrderItem {
   createdAt: string;
 }
 
+export type FloorTableShape = 'rect' | 'square' | 'round' | 'wide';
+
 export interface FloorTableRecord {
   id: string;
   code: string;
   name: string;
-  zone: 'Sảnh chính' | 'Sân vườn' | 'Phòng VIP';
+  zone: string;
   seats: number;
+  shape?: FloorTableShape;
   x: number; // 0..100 percentage position on visual floor plan
   y: number; // 0..100 percentage position on visual floor plan
   status: FloorTableStatus;

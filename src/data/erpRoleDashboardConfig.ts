@@ -14,7 +14,10 @@ import {
   Factory,
   FileSignature,
   FileSpreadsheet,
+  Film,
+  Gift,
   MapPin,
+  Megaphone,
   MessageSquare,
   QrCode,
   Scale,
@@ -24,6 +27,7 @@ import {
   Sparkles,
   Stamp,
   UserCheck,
+  UserPlus,
   Users,
   UtensilsCrossed,
   Warehouse,
@@ -730,6 +734,94 @@ export const ODOO_MODULE_SHOWCASE: Record<ErpSubModuleId, OdooModuleShowcaseSpec
       secondary: 'Quản lý khách mời & chiến dịch',
       badgeCount: 0,
     }),
+  },
+  marketing_campaigns: {
+    id: 'marketing_campaigns',
+    title: 'Chiến dịch Marketing & Ngân sách ROAS',
+    shortLabel: 'Chiến dịch MKT',
+    tagline: 'Lập kế hoạch chiến dịch đa kênh, theo dõi ngân sách chi tiêu, lượt tiếp cận, Lead & ROAS',
+    categoryLabel: 'Marketing & Thương hiệu',
+    icon: Megaphone,
+    iconTileClass: 'bg-fuchsia-600 text-white shadow-fuchsia-600/25',
+    accentTextClass: 'text-fuchsia-700 dark:text-fuchsia-400',
+    previewKind: 'executive_cockpit',
+    highlights: ['Quản trị ngân sách & ROAS đa kênh', 'Liên kết trực tiếp khách hàng & đơn SO'],
+    liveSummary: (s) => {
+      const list = s?.marketingCampaigns || [];
+      const active = list.filter((c) => c.status === 'active').length;
+      const spend = list.reduce((sum, c) => sum + (c.spentVnd || 0), 0);
+      return {
+        primary: `${list.length} chiến dịch · ${active} đang chạy`,
+        secondary: `Chi tiêu ${fmtCompactVnd(spend)}`,
+        badgeCount: active,
+      };
+    },
+  },
+  marketing_trade_promo: {
+    id: 'marketing_trade_promo',
+    title: 'Trade Marketing, POSM & Chương trình KM',
+    shortLabel: 'Trade & POSM',
+    tagline: 'Triển khai trưng bày điểm bán GT/MT/HoReCa, cấp phát POSM & chương trình chiết khấu',
+    categoryLabel: 'Marketing & Thương hiệu',
+    icon: Gift,
+    iconTileClass: 'bg-amber-600 text-white shadow-amber-600/25',
+    accentTextClass: 'text-amber-700 dark:text-amber-400',
+    previewKind: 'dms_route',
+    highlights: ['Trưng bày kệ điểm bán GT/MT/HoReCa', 'Theo dõi ngân sách & SKU áp dụng'],
+    liveSummary: (s) => {
+      const list = s?.marketingTradePrograms || [];
+      const running = list.filter((p) => p.status === 'active').length;
+      return {
+        primary: `${list.length} CT Trade · ${running} đang chạy`,
+        secondary: 'POSM, Sampling & Chiết khấu trưng bày',
+        badgeCount: running,
+      };
+    },
+  },
+  marketing_content_social: {
+    id: 'marketing_content_social',
+    title: 'Nội dung, Social Media & Lịch đăng bài',
+    shortLabel: 'Content & Social',
+    tagline: 'Lịch biên tập đa nền tảng (Facebook, TikTok, Zalo, YouTube), duyệt bài & đo tương tác',
+    categoryLabel: 'Marketing & Thương hiệu',
+    icon: Film,
+    iconTileClass: 'bg-rose-600 text-white shadow-rose-600/25',
+    accentTextClass: 'text-rose-700 dark:text-rose-400',
+    previewKind: 'collab_chat',
+    highlights: ['Lịch nội dung & kiểm duyệt Brand', 'Theo dõi lượt xem, tương tác & link bài'],
+    liveSummary: (s) => {
+      const list = s?.marketingContents || [];
+      const published = list.filter((i) => i.status === 'published').length;
+      return {
+        primary: `${list.length} nội dung · ${published} đã đăng`,
+        secondary: 'TikTok, Facebook, Zalo OA & Video',
+        badgeCount: list.filter((i) => i.status === 'review').length,
+      };
+    },
+  },
+  marketing_crm_leads: {
+    id: 'marketing_crm_leads',
+    title: 'Phễu Lead Marketing & Chuyển đổi CRM',
+    shortLabel: 'Lead & Phễu MKT',
+    tagline: 'Thu thập Lead từ quảng cáo/Trade/Sự kiện, phân công Sales phụ trách & theo dõi tỷ lệ chốt',
+    categoryLabel: 'Marketing & Thương hiệu',
+    icon: UserPlus,
+    iconTileClass: 'bg-indigo-600 text-white shadow-indigo-600/25',
+    accentTextClass: 'text-indigo-700 dark:text-indigo-400',
+    previewKind: 'sales_orders',
+    highlights: ['Phân bổ Lead tự động cho đội Sales', 'Theo dõi giá trị ước tính & tỷ lệ chốt'],
+    liveSummary: (s) => {
+      const list = s?.marketingLeads || [];
+      const fresh = list.filter((l) => l.stage === 'new').length;
+      const wonVal = list
+        .filter((l) => l.stage === 'won')
+        .reduce((sum, l) => sum + (l.expectedValueVnd || 0), 0);
+      return {
+        primary: `${list.length} Lead · ${fresh} mới tiếp nhận`,
+        secondary: `Đã chốt ${fmtCompactVnd(wonVal)}`,
+        badgeCount: fresh,
+      };
+    },
   },
 };
 

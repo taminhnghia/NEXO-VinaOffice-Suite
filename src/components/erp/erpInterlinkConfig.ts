@@ -110,6 +110,17 @@ export const ERP_WORKFLOW_FLOWS: Record<string, ErpWorkflowFlow> = {
       { moduleId: 'knowledge_lms', label: 'Đào tạo SOP' },
     ],
   },
+  marketing_growth: {
+    id: 'marketing_growth',
+    title: 'Chu trình Marketing, Trade POSM & Phễu Lead CRM',
+    steps: [
+      { moduleId: 'marketing_campaigns', label: 'Chiến dịch MKT' },
+      { moduleId: 'marketing_content_social', label: 'Content & Social' },
+      { moduleId: 'marketing_trade_promo', label: 'Trade & POSM' },
+      { moduleId: 'marketing_crm_leads', label: 'Lead & Phễu MKT' },
+      { moduleId: 'sales_fmcg', label: 'Chốt đơn SO' },
+    ],
+  },
 };
 
 export const ERP_INTERLINK_GRAPH: Record<ErpSubModuleId, ErpModuleInterlinkMeta> = {
@@ -543,6 +554,58 @@ export const ERP_INTERLINK_GRAPH: Record<ErpSubModuleId, ErpModuleInterlinkMeta>
     workspaceLinks: [
       { tab: 'campaigns', label: 'Chiến dịch', relation: 'Mời khách qua Zalo/FB' },
       { tab: 'leads', label: 'Khách hàng', relation: 'Lưu danh sách check-in QR' },
+    ],
+  },
+  marketing_campaigns: {
+    flowId: 'marketing_growth',
+    erpLinks: [
+      { moduleId: 'marketing_content_social', relation: 'Nội dung & video chạy quảng cáo', direction: 'upstream' },
+      { moduleId: 'marketing_crm_leads', relation: 'Đổ Lead về phễu phân bổ Sales', direction: 'downstream' },
+      { moduleId: 'marketing_trade_promo', relation: 'Kết hợp Voucher & POSM điểm bán', direction: 'related' },
+      { moduleId: 'reports_360', relation: 'Tổng hợp ROAS & chi phí Marketing', direction: 'downstream' },
+    ],
+    workspaceLinks: [
+      { tab: 'campaigns', label: 'Chiến dịch', relation: 'Gửi tin nhắn chăm sóc tự động' },
+      { tab: 'reports', label: 'Báo cáo', relation: 'Hiệu quả ngân sách Marketing' },
+    ],
+  },
+  marketing_trade_promo: {
+    flowId: 'marketing_growth',
+    erpLinks: [
+      { moduleId: 'dms_franchise', relation: 'Triển khai trưng bày POSM tại tuyến DMS', direction: 'downstream' },
+      { moduleId: 'sales_fmcg', relation: 'Áp dụng chiết khấu bậc thang & Rebate đơn SO', direction: 'downstream' },
+      { moduleId: 'marketing_campaigns', relation: 'Đồng bộ chiến dịch kích hoạt điểm bán', direction: 'upstream' },
+      { moduleId: 'retail_loyalty', relation: 'Đồng bộ mã Voucher & Combo POS', direction: 'related' },
+    ],
+    workspaceLinks: [
+      { tab: 'inventory', label: 'Danh mục SKU', relation: 'Chọn SKU áp dụng khuyến mãi' },
+      { tab: 'pos', label: 'POS Quầy', relation: 'Áp mã Voucher tại cửa hàng' },
+    ],
+  },
+  marketing_content_social: {
+    flowId: 'marketing_growth',
+    erpLinks: [
+      { moduleId: 'marketing_campaigns', relation: 'Cung cấp Creative & Video chạy Ads', direction: 'downstream' },
+      { moduleId: 'marketing_crm_leads', relation: 'Thu Lead từ Livestream & Social', direction: 'downstream' },
+      { moduleId: 'docs_sheets_esg', relation: 'Lưu trữ bộ nhận diện & ấn phẩm Brand', direction: 'related' },
+      { moduleId: 'discuss', relation: 'Duyệt nội dung & kịch bản cùng nhóm', direction: 'related' },
+    ],
+    workspaceLinks: [
+      { tab: 'inbox', label: 'Hộp thư đa kênh', relation: 'Trả lời bình luận & tin nhắn khách' },
+      { tab: 'tasks', label: 'Công việc', relation: 'Lịch sản xuất & đăng bài' },
+    ],
+  },
+  marketing_crm_leads: {
+    flowId: 'marketing_growth',
+    erpLinks: [
+      { moduleId: 'marketing_campaigns', relation: 'Nguồn Lead từ chiến dịch quảng cáo', direction: 'upstream' },
+      { moduleId: 'sales_fmcg', relation: 'Chuyển đổi Lead thành đơn bán hàng SO', direction: 'downstream' },
+      { moduleId: 'dms_franchise', relation: 'Mở mới điểm bán NPP & HORECA trên tuyến', direction: 'downstream' },
+      { moduleId: 'esign', relation: 'Ký hợp đồng đại lý / đối tác phân phối', direction: 'downstream' },
+    ],
+    workspaceLinks: [
+      { tab: 'leads', label: 'Khách hàng CRM', relation: 'Hồ sơ & lịch sử tương tác' },
+      { tab: 'orders', label: 'Đơn hàng', relation: 'Theo dõi đơn đầu tiên' },
     ],
   },
 };

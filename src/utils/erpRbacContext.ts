@@ -63,10 +63,89 @@ export interface EffectiveErpRbac {
   canRecallLots: boolean;
   canOverrideGuardrail: boolean;
   canIssueVatInvoice: boolean;
+  canEditProducts: boolean;
+  canDeleteProducts: boolean;
+  canEditSystemConfig: boolean;
+  canDeleteSystemConfig: boolean;
   approvalLimitVnd: number;
   allowedBranchScope: string;
   allowedModules: ErpSubModuleId[] | ['ALL'];
   resourcePermissions: Record<ErpRbacResourceKey, ErpResourceCrudPerm>;
+}
+
+export function deriveRoleEditDeleteDefaults(
+  roleId: string,
+  flags: {
+    canManagePricing: boolean;
+    canClosePeriod: boolean;
+    canOverrideGuardrail: boolean;
+    canEditProducts?: boolean;
+    canDeleteProducts?: boolean;
+    canEditSystemConfig?: boolean;
+    canDeleteSystemConfig?: boolean;
+  }
+): {
+  canEditProducts: boolean;
+  canDeleteProducts: boolean;
+  canEditSystemConfig: boolean;
+  canDeleteSystemConfig: boolean;
+} {
+  const id = String(roleId || '').toLowerCase();
+  const isExecutiveOrAdmin = [
+    'ceo',
+    'bod_member',
+    'system_admin',
+    'it_admin',
+    'erp_admin',
+    'coo',
+  ].includes(id);
+
+  const canEditProducts =
+    typeof flags.canEditProducts === 'boolean'
+      ? flags.canEditProducts
+      : isExecutiveOrAdmin ||
+        flags.canManagePricing ||
+        flags.canOverrideGuardrail ||
+        [
+          'cmo',
+          'cco',
+          'sales_director',
+          'supply_chain_director',
+          'trade_manager',
+          'trade_marketing_manager',
+          'branding_manager',
+          'brand_manager',
+          'procurement_manager',
+          'store_operations_manager',
+          'fnb_operations_manager',
+        ].includes(id);
+
+  const canDeleteProducts =
+    typeof flags.canDeleteProducts === 'boolean'
+      ? flags.canDeleteProducts
+      : isExecutiveOrAdmin ||
+        flags.canOverrideGuardrail ||
+        ['cfo', 'cco', 'sales_director', 'supply_chain_director'].includes(id);
+
+  const canEditSystemConfig =
+    typeof flags.canEditSystemConfig === 'boolean'
+      ? flags.canEditSystemConfig
+      : isExecutiveOrAdmin ||
+        flags.canOverrideGuardrail ||
+        flags.canClosePeriod ||
+        ['cfo', 'hr_director', 'hr_manager', 'chief_accountant', 'supply_chain_director'].includes(id);
+
+  const canDeleteSystemConfig =
+    typeof flags.canDeleteSystemConfig === 'boolean'
+      ? flags.canDeleteSystemConfig
+      : isExecutiveOrAdmin || flags.canOverrideGuardrail;
+
+  return {
+    canEditProducts,
+    canDeleteProducts,
+    canEditSystemConfig,
+    canDeleteSystemConfig,
+  };
 }
 
 export function resolveEffectiveErpRbac(
@@ -78,9 +157,9 @@ export function resolveEffectiveErpRbac(
 
   // 1. If a manager/admin explicitly picked a Demo Role to simulate, use that role
   let resolvedRoleId: string | null = baseIsManager ? demoRoleId : null;
-  let isDemoImpersonating = Boolean(baseIsManager && demoRoleId);
+  const isDemoImpersonating = Boolean(baseIsManager && demoRoleId);
 
-  // 2. Otherwise check if the logged-in member matches one of the 34 company accounts
+  // 2. Otherwise check if the logged-in member matches one of the 46 company accounts
   if (!resolvedRoleId && activeUser) {
     const matched =
       findCompanyAccountByIdentifier(activeUser.email) ||
@@ -100,16 +179,32 @@ export function resolveEffectiveErpRbac(
     (r) => r.roleId === fallbackSpec.roleId
   );
 
+  const canClosePeriod = liveMatrix ? liveMatrix.canClosePeriod : fallbackSpec.canClosePeriod;
+  const canManagePricing = liveMatrix ? liveMatrix.canManagePricing : fallbackSpec.canManagePricing;
+  const canOverrideGuardrail = liveMatrix
+    ? liveMatrix.canOverrideGuardrail
+    : fallbackSpec.canOverrideGuardrail;
+
   const mergedRole = {
     roleId: fallbackSpec.roleId,
     departmentId: liveMatrix?.departmentId || fallbackSpec.departmentId,
     canApproveOrders: liveMatrix ? liveMatrix.canApproveOrders : fallbackSpec.canApproveOrders,
-    canClosePeriod: liveMatrix ? liveMatrix.canClosePeriod : fallbackSpec.canClosePeriod,
-    canManagePricing: liveMatrix ? liveMatrix.canManagePricing : fallbackSpec.canManagePricing,
-    canOverrideGuardrail: liveMatrix ? liveMatrix.canOverrideGuardrail : fallbackSpec.canOverrideGuardrail,
+    canClosePeriod,
+    canManagePricing,
+    canOverrideGuardrail,
     allowedModules: liveMatrix?.allowedModules || fallbackSpec.allowedModules,
     resourcePermissions: liveMatrix?.resourcePermissions,
   };
+
+  const editDelete = deriveRoleEditDeleteDefaults(fallbackSpec.roleId, {
+    canManagePricing,
+    canClosePeriod,
+    canOverrideGuardrail,
+    canEditProducts: liveMatrix?.canEditProducts,
+    canDeleteProducts: liveMatrix?.canDeleteProducts,
+    canEditSystemConfig: liveMatrix?.canEditSystemConfig,
+    canDeleteSystemConfig: liveMatrix?.canDeleteSystemConfig,
+  });
 
   return {
     roleId: fallbackSpec.roleId,
@@ -125,6 +220,10 @@ export function resolveEffectiveErpRbac(
     canRecallLots: liveMatrix ? liveMatrix.canRecallLots : fallbackSpec.canRecallLots,
     canOverrideGuardrail: mergedRole.canOverrideGuardrail,
     canIssueVatInvoice: liveMatrix?.canIssueVatInvoice ?? fallbackSpec.canIssueVatInvoice,
+    canEditProducts: editDelete.canEditProducts,
+    canDeleteProducts: editDelete.canDeleteProducts,
+    canEditSystemConfig: editDelete.canEditSystemConfig,
+    canDeleteSystemConfig: editDelete.canDeleteSystemConfig,
     approvalLimitVnd: liveMatrix?.approvalLimitVnd ?? fallbackSpec.approvalLimitVnd,
     allowedBranchScope: liveMatrix?.allowedBranchScope || fallbackSpec.allowedBranchScope,
     allowedModules: mergedRole.allowedModules,

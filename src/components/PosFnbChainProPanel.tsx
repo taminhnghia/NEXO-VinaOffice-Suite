@@ -7,10 +7,12 @@ import {
   ChefHat,
   Clock,
   Coffee,
+  Copy,
   Flame,
   IceCream,
   LayoutGrid,
   Move,
+  Pencil,
   Plus,
   Receipt,
   RefreshCw,
@@ -18,6 +20,7 @@ import {
   ShoppingBag,
   Split,
   Tablet,
+  Trash2,
   Users,
   UtensilsCrossed,
   X,
@@ -25,6 +28,7 @@ import {
 import type { Language } from '../types';
 import type {
   FloorTableRecord,
+  FloorTableShape,
   FnbCourseId,
   FnbMenuItemPro,
   FnbStationId,
@@ -101,6 +105,17 @@ export const PosFnbChainProPanel: React.FC<PosFnbChainProPanelProps> = ({
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [localCoords, setLocalCoords] = useState<Record<string, { x: number; y: number }>>({});
 
+  // Floor table block CRUD modal & inline delete confirm
+  const [tableModalMode, setTableModalMode] = useState<'create' | 'edit' | null>(null);
+  const [editingTableId, setEditingTableId] = useState<string | null>(null);
+  const [tblName, setTblName] = useState('');
+  const [tblCode, setTblCode] = useState('');
+  const [tblZone, setTblZone] = useState('Sảnh chính');
+  const [tblCustomZone, setTblCustomZone] = useState('');
+  const [tblSeats, setTblSeats] = useState(4);
+  const [tblShape, setTblShape] = useState<FloorTableShape>('rect');
+  const [confirmDeleteTableId, setConfirmDeleteTableId] = useState<string | null>(null);
+
   // Modifier composer modal state
   const [activeMenuForOrder, setActiveMenuForOrder] = useState<FnbMenuItemPro | null>(null);
   const [selectedMods, setSelectedMods] = useState<Record<string, string[]>>({});
@@ -143,6 +158,15 @@ export const PosFnbChainProPanel: React.FC<PosFnbChainProPanelProps> = ({
   const selectedTable: FloorTableRecord | undefined =
     state.floorTables.find((t) => t.id === selectedTableId) || state.floorTables[0];
 
+  const allZones = useMemo(() => {
+    const base = ['Sảnh chính', 'Sân vườn', 'Phòng VIP'];
+    const set = new Set<string>(base);
+    for (const t of state.floorTables) {
+      if (t.zone && t.zone.trim()) set.add(t.zone.trim());
+    }
+    return Array.from(set);
+  }, [state.floorTables]);
+
   const filteredTables = useMemo(
     () =>
       zoneFilter === 'all'
@@ -168,14 +192,19 @@ export const PosFnbChainProPanel: React.FC<PosFnbChainProPanelProps> = ({
 
   const callApi = async (
     url: string,
-    method: 'POST' | 'PATCH',
-    body: Record<string, unknown>,
+    method: 'POST' | 'PATCH' | 'DELETE',
+    body?: Record<string, unknown>,
     okMsg?: string
   ) => {
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await memberAuthFetch(url, { method, body: JSON.stringify(body) });
+      const res = await memberAuthFetch(
+        url,
+        method === 'DELETE'
+          ? { method }
+          : { method, body: JSON.stringify(body ?? {}) }
+      );
       const data = await res.json();
       if (!res.ok) {
         setFeedback({ kind: 'err', text: data.error || 'Thao tác thất bại.' });
@@ -213,6 +242,131 @@ export const PosFnbChainProPanel: React.FC<PosFnbChainProPanelProps> = ({
         { tableId: id, x: Math.round(coords.x), y: Math.round(coords.y) },
         isEn ? 'Saved table floor coordinates.' : 'Đã lưu vị trí bàn mới trên sơ đồ.'
       );
+    }
+  };
+
+  // Floor table block CRUD helpers
+  const openCreateTableModal = () => {
+    const activeZ = zoneFilter !== 'all' ? zoneFilter : 'Sảnh chính';
+    const nextNum = state.floorTables.length + 1;
+    const prefix = activeZ === 'Phòng VIP' ? 'Phòng VIP ' : activeZ === 'Sân vườn' ? 'Sân vườn B' : 'Bàn A';
+    setTableModalMode('create');
+    setEditingTableId(null);
+    setTblName(`${prefix}${String(nextNum).padStart(2, '0')}`);
+    setTblCode(`TB${String(nextNum).padStart(2, '0')}`);
+    setTblZone(activeZ);
+    setTblCustomZone('');
+    setTblSeats(activeZ === 'Phòng VIP' ? 8 : 4);
+    setTblShape(activeZ === 'Phòng VIP' ? 'wide' : 'rect');
+    setConfirmDeleteTableId(null);
+  };
+
+  const openEditTableModal = (t: FloorTableRecord) => {
+    setTableModalMode('edit');
+    setEditingTableId(t.id);
+    setTblName(t.name);
+    setTblCode(t.code);
+    setTblZone(t.zone);
+    setTblCustomZone('');
+    setTblSeats(t.seats);
+    setTblShape(t.shape || 'rect');
+    setConfirmDeleteTableId(null);
+  };
+
+  const handleSaveTableBlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const finalName = tblName.trim();
+    const finalZone = tblCustomZone.trim() || tblZone.trim() || 'Sảnh chính';
+    if (!finalName) return;
+
+    if (tableModalMode === 'create') {
+      const data = await callApi(
+        '/api/pos-chain-pro/tables',
+        'POST',
+        {
+          name: finalName,
+          code: tblCode.trim(),
+          zone: finalZone,
+          seats: tblSeats,
+          shape: tblShape,
+        },
+        isEn
+          ? `Added table block "${finalName}".`
+          : `Đã thêm khối bàn "${finalName}" vào khu vực ${finalZone}.`
+      );
+      if (data?.table?.id) {
+        setSelectedTableId(data.table.id);
+        if (zoneFilter !== 'all' && zoneFilter !== finalZone) {
+          setZoneFilter(finalZone);
+        }
+        setTableModalMode(null);
+      }
+      return;
+    }
+
+    if (tableModalMode === 'edit' && editingTableId) {
+      const data = await callApi(
+        `/api/pos-chain-pro/tables/${editingTableId}`,
+        'PATCH',
+        {
+          name: finalName,
+          code: tblCode.trim(),
+          zone: finalZone,
+          seats: tblSeats,
+          shape: tblShape,
+        },
+        isEn
+          ? `Updated table "${finalName}".`
+          : `Đã cập nhật khối bàn "${finalName}".`
+      );
+      if (data?.ok) {
+        setTableModalMode(null);
+        setEditingTableId(null);
+      }
+    }
+  };
+
+  const handleDuplicateTableBlock = async (t: FloorTableRecord) => {
+    const pos = localCoords[t.id] || { x: t.x, y: t.y };
+    const nextX = pos.x + 14 > 88 ? Math.max(12, pos.x - 14) : pos.x + 14;
+    const nextY = pos.y + 12 > 82 ? Math.max(16, pos.y - 12) : pos.y + 12;
+    const copyName = `${t.name} (mới)`;
+    const data = await callApi(
+      '/api/pos-chain-pro/tables',
+      'POST',
+      {
+        name: copyName,
+        code: `${t.code}C`,
+        zone: t.zone,
+        seats: t.seats,
+        shape: t.shape || 'rect',
+        x: Math.round(nextX),
+        y: Math.round(nextY),
+      },
+      isEn ? `Duplicated "${t.name}".` : `Đã nhân bản khối bàn "${copyName}".`
+    );
+    if (data?.table?.id) {
+      setSelectedTableId(data.table.id);
+    }
+  };
+
+  const handleDeleteTableBlock = async (t: FloorTableRecord) => {
+    const data = await callApi(
+      `/api/pos-chain-pro/tables/${t.id}`,
+      'DELETE',
+      undefined,
+      isEn ? `Deleted table "${t.name}".` : `Đã xóa khối bàn "${t.name}" khỏi sơ đồ.`
+    );
+    if (data?.ok) {
+      setConfirmDeleteTableId(null);
+      if (editingTableId === t.id) {
+        setTableModalMode(null);
+        setEditingTableId(null);
+      }
+      if (selectedTableId === t.id) {
+        const remaining = (data.state?.floorTables as FloorTableRecord[] | undefined) || [];
+        setSelectedTableId(remaining[0]?.id || '');
+      }
     }
   };
 
@@ -471,15 +625,15 @@ export const PosFnbChainProPanel: React.FC<PosFnbChainProPanelProps> = ({
           <div className="xl:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                {(['all', 'Sảnh chính', 'Sân vườn', 'Phòng VIP'] as const).map((z) => (
+                {(['all', ...allZones] as const).map((z) => (
                   <button
                     key={z}
                     type="button"
                     onClick={() => setZoneFilter(z)}
-                    className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
                       zoneFilter === z
                         ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'
                     }`}
                   >
                     {z === 'all' ? (isEn ? 'All Zones' : 'Toàn bộ sơ đồ') : z}
@@ -487,98 +641,236 @@ export const PosFnbChainProPanel: React.FC<PosFnbChainProPanelProps> = ({
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setDragMode((v) => !v)}
-                className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border ${
-                  dragMode
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300'
-                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                <Move className="w-3.5 h-3.5" />
-                <span>
-                  {dragMode
-                    ? isEn
-                      ? 'Dragging ON (Move tables)'
-                      : 'Đang sửa Sơ đồ (Kéo thả bàn)'
-                    : isEn
-                    ? 'Edit Floor Layout'
-                    : 'Kéo thả sắp xếp bàn'}
-                </span>
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={openCreateTableModal}
+                  className="h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white transition-colors whitespace-nowrap"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{isEn ? 'Add Table' : 'Thêm khối bàn'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDragMode((v) => !v);
+                    setConfirmDeleteTableId(null);
+                  }}
+                  className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border whitespace-nowrap transition-colors ${
+                    dragMode
+                      ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <Move className="w-3.5 h-3.5" />
+                  <span>
+                    {dragMode
+                      ? isEn
+                        ? 'Editing ON (Drag / Edit / Delete)'
+                        : 'Đang sửa sơ đồ (Kéo / Sửa / Xóa)'
+                      : isEn
+                      ? 'Edit Floor Layout'
+                      : 'Sửa & Kéo thả bàn'}
+                  </span>
+                </button>
+              </div>
             </div>
+
+            {dragMode && (
+              <div className="rounded-lg border border-indigo-200/80 dark:border-indigo-900 bg-indigo-50/70 dark:bg-indigo-950/30 px-3 py-2 text-[11px] text-indigo-800 dark:text-indigo-200 flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {isEn
+                    ? 'Drag any table block to reposition. Click the Edit, Copy, or Delete icon on each block to customize your floor plan.'
+                    : 'Kéo thả khối bàn để đổi vị trí. Chạm biểu tượng Sửa / Nhân bản / Xóa ngay trên góc từng khối bàn để chỉnh sửa sơ đồ.'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDragMode(false);
+                    setConfirmDeleteTableId(null);
+                  }}
+                  className="font-bold text-indigo-700 dark:text-indigo-300 hover:underline cursor-pointer"
+                >
+                  {isEn ? 'Done' : 'Xong'}
+                </button>
+              </div>
+            )}
+
+            {/* Inline Delete Confirmation Banner when deleting a table block on canvas */}
+            {confirmDeleteTableId && (() => {
+              const target = state.floorTables.find((x) => x.id === confirmDeleteTableId);
+              if (!target) return null;
+              return (
+                <div className="rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs text-rose-800 dark:text-rose-200 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Xác nhận xóa khối bàn <strong>{target.name}</strong> ({target.zone}) khỏi sơ đồ?
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleDeleteTableBlock(target)}
+                      className="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
+                    >
+                      Xóa ngay
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteTableId(null)}
+                      className="px-2.5 py-1 rounded-md border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-semibold cursor-pointer"
+                    >
+                      Hủy
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Interactive Canvas */}
             <div
               ref={canvasRef}
               onPointerMove={handleCanvasPointerMove}
               onPointerUp={handleCanvasPointerUp}
-              className="relative h-[380px] rounded-xl border border-slate-200 dark:border-slate-800 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:20px_20px] bg-slate-50/70 dark:bg-slate-950 overflow-hidden select-none touch-none"
+              className="relative h-[400px] rounded-xl border border-slate-200 dark:border-slate-800 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:20px_20px] bg-slate-50/70 dark:bg-slate-950 overflow-hidden select-none touch-none"
             >
-              {filteredTables.map((t) => {
-                const pos = localCoords[t.id] || { x: t.x, y: t.y };
-                const isSelected = selectedTable?.id === t.id;
-                const total = tableSubtotal(t);
-                const mins = minutesSince(t.seatedAt);
-                const unfiredCount = t.orders.filter(
-                  (o) => !o.courseFired && o.status !== 'voided'
-                ).length;
-
-                const toneClass =
-                  t.status === 'occupied'
-                    ? 'border-amber-400 bg-amber-50/95 dark:bg-amber-950/70 text-amber-950 dark:text-amber-100'
-                    : t.status === 'billing'
-                    ? 'border-indigo-500 bg-indigo-50/95 dark:bg-indigo-950/70 text-indigo-950 dark:text-indigo-100'
-                    : t.status === 'reserved'
-                    ? 'border-violet-400 bg-violet-50/95 dark:bg-violet-950/70 text-violet-950 dark:text-violet-100'
-                    : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100';
-
-                return (
+              {filteredTables.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
+                  <span>Khu vực này chưa có khối bàn nào.</span>
                   <button
-                    key={t.id}
                     type="button"
-                    onPointerDown={() => {
-                      setSelectedTableId(t.id);
-                      if (dragMode) setDraggingId(t.id);
-                    }}
-                    style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-32 rounded-xl border-2 p-2.5 text-left transition-shadow ${toneClass} ${
-                      isSelected ? 'ring-2 ring-indigo-500 ring-offset-1 dark:ring-offset-slate-950 shadow-md' : 'shadow-xs'
-                    } ${dragMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
+                    onClick={openCreateTableModal}
+                    className="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="font-display text-xs font-extrabold truncate">{t.name}</span>
-                      <span className="font-mono-num text-[10px] opacity-75">
-                        {t.guestCount || t.seats}g
-                      </span>
-                    </div>
-                    <div className="mt-1 text-[10px] font-semibold opacity-80">
-                      {t.status === 'occupied'
-                        ? `${mins}p · ${t.orders.length} món`
-                        : t.status === 'billing'
-                        ? isEn
-                          ? 'Requesting bill'
-                          : 'Chờ thanh toán'
-                        : t.status === 'reserved'
-                        ? `Đặt ${t.reservationTime || ''}`
-                        : isEn
-                        ? 'Available'
-                        : 'Bàn trống'}
-                    </div>
-                    {total > 0 && (
-                      <div className="mt-1 font-mono-num text-[11px] font-bold tabular-nums">
-                        {fmtVnd(total)}
-                      </div>
-                    )}
-                    {unfiredCount > 0 && (
-                      <div className="mt-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
-                        {unfiredCount} món chờ lên đợt
-                      </div>
-                    )}
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Thêm khối bàn đầu tiên</span>
                   </button>
-                );
-              })}
+                </div>
+              ) : (
+                filteredTables.map((t) => {
+                  const pos = localCoords[t.id] || { x: t.x, y: t.y };
+                  const isSelected = selectedTable?.id === t.id;
+                  const total = tableSubtotal(t);
+                  const mins = minutesSince(t.seatedAt);
+                  const unfiredCount = t.orders.filter(
+                    (o) => !o.courseFired && o.status !== 'voided'
+                  ).length;
+
+                  const toneClass =
+                    t.status === 'occupied'
+                      ? 'border-amber-400 bg-amber-50/95 dark:bg-amber-950/70 text-amber-950 dark:text-amber-100'
+                      : t.status === 'billing'
+                      ? 'border-indigo-500 bg-indigo-50/95 dark:bg-indigo-950/70 text-indigo-950 dark:text-indigo-100'
+                      : t.status === 'reserved'
+                      ? 'border-violet-400 bg-violet-50/95 dark:bg-violet-950/70 text-violet-950 dark:text-violet-100'
+                      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100';
+
+                  const shapeClass =
+                    t.shape === 'round'
+                      ? 'w-28 h-28 rounded-full flex flex-col items-center justify-center text-center px-3'
+                      : t.shape === 'wide'
+                      ? 'w-44 rounded-xl p-2.5 text-left'
+                      : t.shape === 'square'
+                      ? 'w-28 rounded-xl p-2.5 text-left'
+                      : 'w-32 rounded-xl p-2.5 text-left';
+
+                  return (
+                    <div
+                      key={t.id}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedTableId(t.id);
+                        }
+                      }}
+                      onPointerDown={() => {
+                        setSelectedTableId(t.id);
+                        if (dragMode) setDraggingId(t.id);
+                      }}
+                      style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+                      className={`group absolute -translate-x-1/2 -translate-y-1/2 border-2 transition-shadow ${shapeClass} ${toneClass} ${
+                        isSelected
+                          ? 'ring-2 ring-indigo-500 ring-offset-1 dark:ring-offset-slate-950 shadow-md z-20'
+                          : 'shadow-xs z-10'
+                      } ${dragMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
+                    >
+                      {/* Floating Edit / Duplicate / Delete Micro-Controls when Edit Mode is ON */}
+                      {dragMode && (
+                        <div
+                          onPointerDown={(e) => e.stopPropagation()}
+                          className="absolute -top-3.5 right-1 flex items-center gap-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 shadow-sm z-30"
+                        >
+                          <button
+                            type="button"
+                            title="Chỉnh sửa khối bàn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditTableModal(t);
+                            }}
+                            className="p-1 rounded text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 dark:text-slate-300 dark:hover:bg-indigo-950 cursor-pointer"
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Nhân bản khối bàn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDuplicateTableBlock(t);
+                            }}
+                            className="p-1 rounded text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-emerald-950 cursor-pointer"
+                          >
+                            <Copy className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Xóa khối bàn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setConfirmDeleteTableId(t.id);
+                            }}
+                            className="p-1 rounded text-slate-600 hover:bg-rose-50 hover:text-rose-600 dark:text-slate-300 dark:hover:bg-rose-950 cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      )}
+
+                      <div className={`flex items-center gap-1 ${t.shape === 'round' ? 'justify-center' : 'justify-between'}`}>
+                        <span className="font-display text-xs font-extrabold truncate">{t.name}</span>
+                        <span className="font-mono-num text-[10px] opacity-75 shrink-0">
+                          {t.guestCount || t.seats}g
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[10px] font-semibold opacity-80 truncate max-w-full">
+                        {t.status === 'occupied'
+                          ? `${mins}p · ${t.orders.length} món`
+                          : t.status === 'billing'
+                          ? isEn
+                            ? 'Requesting bill'
+                            : 'Chờ thanh toán'
+                          : t.status === 'reserved'
+                          ? `Đặt ${t.reservationTime || ''}`
+                          : isEn
+                          ? 'Available'
+                          : 'Bàn trống'}
+                      </div>
+                      {total > 0 && (
+                        <div className="mt-1 font-mono-num text-[11px] font-bold tabular-nums">
+                          {fmtVnd(total)}
+                        </div>
+                      )}
+                      {unfiredCount > 0 && (
+                        <div className="mt-0.5 text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                          {unfiredCount} món chờ lên đợt
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
             </div>
 
             {/* Quick Menu Grid to add to Selected Table */}
@@ -632,13 +924,22 @@ export const PosFnbChainProPanel: React.FC<PosFnbChainProPanelProps> = ({
               <>
                 <div className="flex items-start justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
                         {selectedTable.name}
                       </h3>
                       <span className="text-xs text-slate-500">
                         {selectedTable.zone} · {selectedTable.seats} ghế
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => openEditTableModal(selectedTable)}
+                        title="Chỉnh sửa khối bàn này"
+                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                        <span>Sửa bàn</span>
+                      </button>
                     </div>
                     {selectedTable.reservationName && (
                       <div className="text-xs text-violet-600 dark:text-violet-400 mt-0.5">
@@ -1596,6 +1897,211 @@ export const PosFnbChainProPanel: React.FC<PosFnbChainProPanelProps> = ({
               )
             </button>
           </div>
+        </div>
+      )}
+
+      {/* TABLE BLOCK CREATE / EDIT / DELETE MODAL */}
+      {tableModalMode && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+          <form
+            onSubmit={handleSaveTableBlock}
+            className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                  {tableModalMode === 'create'
+                    ? isEn
+                      ? 'Add New Table Block'
+                      : 'Thêm khối bàn mới lên sơ đồ'
+                    : isEn
+                    ? 'Edit Table Block'
+                    : 'Chỉnh sửa khối bàn'}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Tùy chỉnh tên bàn, khu vực, số ghế và hình dáng hiển thị trên sơ đồ.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setTableModalMode(null);
+                  setConfirmDeleteTableId(null);
+                }}
+                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 text-xs">
+              <div className="col-span-2">
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  Tên khối bàn *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={tblName}
+                  onChange={(e) => setTblName(e.target.value)}
+                  placeholder="VD: Bàn A05, Quầy Bar 01..."
+                  className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  Mã bàn
+                </label>
+                <input
+                  type="text"
+                  value={tblCode}
+                  onChange={(e) => setTblCode(e.target.value)}
+                  placeholder="A05"
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-slate-900 dark:text-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  Khu vực / Tầng
+                </label>
+                <select
+                  value={tblZone}
+                  onChange={(e) => setTblZone(e.target.value)}
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+                >
+                  {allZones.map((z) => (
+                    <option key={z} value={z}>
+                      {z}
+                    </option>
+                  ))}
+                  {(['Tầng 2', 'Quầy Bar', 'Sân thượng'] as const)
+                    .filter((z) => !allZones.includes(z))
+                    .map((z) => (
+                      <option key={z} value={z}>
+                        {z}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  Số ghế (1–30)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={tblSeats}
+                  onChange={(e) => setTblSeats(Math.max(1, Math.min(30, Number(e.target.value) || 2)))}
+                  className="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-slate-900 dark:text-white"
+                />
+              </div>
+            </div>
+
+            <div className="text-xs">
+              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                Hoặc tạo khu vực mới (tùy chọn)
+              </label>
+              <input
+                type="text"
+                value={tblCustomZone}
+                onChange={(e) => setTblCustomZone(e.target.value)}
+                placeholder="Để trống nếu dùng khu vực đã chọn ở trên (VD: Khu Máy Lạnh)"
+                className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white"
+              />
+            </div>
+
+            <div className="text-xs">
+              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                Hình dáng & Kích thước khối bàn
+              </label>
+              <div className="grid grid-cols-4 gap-1.5">
+                {(
+                  [
+                    { id: 'rect', label: 'Chữ nhật' },
+                    { id: 'square', label: 'Vuông gọn' },
+                    { id: 'round', label: 'Bàn tròn' },
+                    { id: 'wide', label: 'Bàn dài VIP' },
+                  ] as const
+                ).map((sh) => (
+                  <button
+                    key={sh.id}
+                    type="button"
+                    onClick={() => setTblShape(sh.id)}
+                    className={`py-2 px-2 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors ${
+                      tblShape === sh.id
+                        ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300'
+                        : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {sh.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              {tableModalMode === 'edit' && editingTableId ? (() => {
+                const target = state.floorTables.find((x) => x.id === editingTableId);
+                if (!target) return <span />;
+                const confirming = confirmDeleteTableId === target.id;
+                return confirming ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleDeleteTableBlock(target)}
+                      className="h-9 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Xác nhận xóa
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteTableId(null)}
+                      className="h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 cursor-pointer"
+                    >
+                      Hủy
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setConfirmDeleteTableId(target.id)}
+                    className="h-9 px-3 rounded-lg border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Xóa bàn</span>
+                  </button>
+                );
+              })() : (
+                <span />
+              )}
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTableModalMode(null);
+                    setConfirmDeleteTableId(null);
+                  }}
+                  className="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  Đóng
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy || !tblName.trim()}
+                  className="h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                >
+                  {tableModalMode === 'create' ? 'Thêm lên sơ đồ' : 'Lưu thay đổi'}
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
       )}
     </div>

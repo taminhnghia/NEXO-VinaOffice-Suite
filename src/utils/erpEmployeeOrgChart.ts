@@ -1,4 +1,5 @@
 import type { ErpEmployeeProfile } from '../types/erpTypes';
+import { COMPANY_DEMO_ACCOUNTS } from '../data/erpCompanyOrgMatrix';
 
 export const ERP_OPEN_EMPLOYEE_PROFILE_EVENT = 'nexo:erp-open-employee-profile';
 
@@ -49,6 +50,88 @@ export function getInitials(fullName?: string): string {
 }
 
 /**
+ * Merges real HR employeeProfiles in state with synthesized baseline profiles from
+ * COMPANY_DEMO_ACCOUNTS (46 FMCG positions) so clicking ANY employee or position
+ * always opens their full 360° dossier and complete multi-tier reporting tree,
+ * even immediately after a zero-state reset.
+ */
+export function buildEffectiveEmployeeProfiles(
+  stateProfiles: ErpEmployeeProfile[] | undefined
+): ErpEmployeeProfile[] {
+  const real = Array.isArray(stateProfiles) ? stateProfiles : [];
+  const merged: ErpEmployeeProfile[] = [...real];
+  const seenCodes = new Set(real.map((p) => p.employeeCode.toLowerCase()));
+  const seenRoles = new Set(real.map((p) => (p.rbacRoleId || '').toLowerCase()).filter(Boolean));
+  const seenEmails = new Set(real.map((p) => p.workEmail.toLowerCase()));
+  const now = new Date().toISOString();
+
+  for (const acc of COMPANY_DEMO_ACCOUNTS) {
+    if (
+      seenCodes.has(acc.employeeCode.toLowerCase()) ||
+      seenRoles.has(acc.roleId.toLowerCase()) ||
+      seenEmails.has(acc.email.toLowerCase())
+    ) {
+      continue;
+    }
+    merged.push({
+      id: `org_${acc.roleId}`,
+      employeeCode: acc.employeeCode,
+      rbacRoleId: acc.roleId,
+      linkedUsername: acc.username,
+      fullName: acc.fullName,
+      workEmail: acc.email,
+      workPhone: acc.phone,
+      departmentId: acc.departmentId,
+      departmentName: acc.departmentName,
+      jobTitle: acc.titleVi,
+      managerName: acc.reportsTo,
+      workLocation: acc.allowedBranchScope === 'ALL' ? 'Trụ sở chính · Toàn quốc' : acc.allowedBranchScope,
+      contractType: 'indefinite',
+      hireDate: '2025-01-01',
+      employmentStatus: 'active',
+      gender: 'other',
+      dateOfBirth: '',
+      nationality: 'Việt Nam',
+      nationalId: '',
+      nationalIdIssueDate: '',
+      nationalIdIssuePlace: '',
+      personalTaxCode: '',
+      socialInsuranceNo: '',
+      healthInsuranceNo: '',
+      maritalStatus: 'single',
+      dependentsCount: 0,
+      hometown: '',
+      permanentAddress: '',
+      currentAddress: '',
+      emergencyContactName: '',
+      emergencyContactPhone: '',
+      emergencyContactRelation: '',
+      educationLevel: 'bachelor',
+      major: acc.departmentName,
+      university: '',
+      graduationYear: '',
+      certifications: [],
+      driverLicenseClass: acc.roleId === 'delivery_driver' ? 'C' : 'none',
+      bankName: '',
+      bankAccountNo: '',
+      bankAccountHolder: acc.fullName,
+      bankBranch: '',
+      baseSalaryVnd: 0,
+      positionAllowanceVnd: 0,
+      mealAllowanceVnd: 0,
+      transportPhoneAllowanceVnd: 0,
+      insuranceSalaryVnd: 0,
+      annualLeaveDays: 12,
+      benefits: [],
+      syncSource: 'company_org',
+      updatedAt: now,
+    });
+  }
+
+  return merged;
+}
+
+/**
  * Resolves an employee profile by ID, code, username, email, roleId, or full/partial name.
  */
 export function resolveEmployeeProfile(
@@ -86,17 +169,16 @@ export function resolveEmployeeProfile(
     const qBeforeParen = normalizeVn(rawName.split('(')[0]);
     const qParen = extractParenToken(rawName);
 
-    // 1. Exact fullName match
     const exactName = profiles.find(
-      (p) => normalizeVn(p.fullName) === qNorm || (qBeforeParen && normalizeVn(p.fullName) === qBeforeParen)
+      (p) =>
+        normalizeVn(p.fullName) === qNorm ||
+        (qBeforeParen && normalizeVn(p.fullName) === qBeforeParen)
     );
     if (exactName) return exactName;
 
-    // 2. Exact jobTitle match
     const exactTitle = profiles.find((p) => normalizeVn(p.jobTitle) === qNorm);
     if (exactTitle) return exactTitle;
 
-    // 3. Acronym inside parentheses match e.g. (CEO), (CFO), (RSM), (ASM), (BOD)
     if (qParen && qParen.length >= 2) {
       const parenHit = profiles.find((p) => {
         const pParen = extractParenToken(p.jobTitle);
@@ -105,7 +187,6 @@ export function resolveEmployeeProfile(
       if (parenHit) return parenHit;
     }
 
-    // 4. Partial fullName or jobTitle inclusion
     const partialHit = profiles.find((p) => {
       const pName = normalizeVn(p.fullName);
       const pTitle = normalizeVn(p.jobTitle);
@@ -120,9 +201,6 @@ export function resolveEmployeeProfile(
   return null;
 }
 
-/**
- * Resolves the direct manager profile for a given employee based on `managerId` or `managerName`.
- */
 export function resolveEmployeeManager(
   profiles: ErpEmployeeProfile[],
   employee: ErpEmployeeProfile
@@ -131,16 +209,14 @@ export function resolveEmployeeManager(
   if (!rawMgr) return null;
 
   const normMgr = normalizeVn(rawMgr);
-  // Top shareholder level has no employee card above BOD
   if (normMgr.includes('co dong') || normMgr === 'dai hoi dong co dong') {
     return null;
   }
 
-  const candidate = resolveEmployeeProfile(
+  return resolveEmployeeProfile(
     profiles.filter((p) => p.id !== employee.id),
     { name: rawMgr }
   );
-  return candidate;
 }
 
 export interface EmployeeOrgTreeNode {
@@ -149,8 +225,30 @@ export interface EmployeeOrgTreeNode {
   totalSubordinates: number;
 }
 
+export interface IndirectTierGroup {
+  tier: number;
+  label: string;
+  items: Array<{
+    employee: ErpEmployeeProfile;
+    directManagerName: string;
+    directManagerId?: string;
+  }>;
+}
+
+export interface SubordinatePositionGroup {
+  jobTitle: string;
+  departmentName: string;
+  count: number;
+  directCount: number;
+  indirectCount: number;
+  employees: Array<{
+    employee: ErpEmployeeProfile;
+    tier: number;
+  }>;
+}
+
 export interface EmployeeOrgRelations {
-  ancestors: ErpEmployeeProfile[]; // ordered top-down: [BOD, CEO, ..., DirectManager]
+  ancestors: ErpEmployeeProfile[];
   directManager: ErpEmployeeProfile | null;
   peers: ErpEmployeeProfile[];
   directReports: Array<{
@@ -158,12 +256,12 @@ export interface EmployeeOrgRelations {
     totalSubordinates: number;
     directChildren: ErpEmployeeProfile[];
   }>;
+  indirectReportsByTier: IndirectTierGroup[];
+  allSubordinates: ErpEmployeeProfile[];
+  subordinatesByPosition: SubordinatePositionGroup[];
   totalSubordinates: number;
 }
 
-/**
- * Builds parent -> children adjacency map across all employee profiles (cycle-safe).
- */
 export function buildOrgAdjacency(profiles: ErpEmployeeProfile[]): {
   managerByEmpId: Map<string, ErpEmployeeProfile | null>;
   childrenByEmpId: Map<string, ErpEmployeeProfile[]>;
@@ -182,7 +280,6 @@ export function buildOrgAdjacency(profiles: ErpEmployeeProfile[]): {
     managerByEmpId.set(p.id, mgr);
   }
 
-  // Break any accidental cycles before attaching children
   for (const p of profiles) {
     const mgr = managerByEmpId.get(p.id);
     if (!mgr) continue;
@@ -234,18 +331,17 @@ export function resolveEmployeeOrgRelations(
 ): EmployeeOrgRelations {
   const { managerByEmpId, childrenByEmpId, subCountByEmpId } = buildOrgAdjacency(profiles);
 
-  // Build ancestor chain top-down
+  // Ancestors top-down
   const ancestors: ErpEmployeeProfile[] = [];
   let cursor = managerByEmpId.get(target.id) || null;
-  const seen = new Set<string>([target.id]);
-  while (cursor && !seen.has(cursor.id)) {
+  const seenAnc = new Set<string>([target.id]);
+  while (cursor && !seenAnc.has(cursor.id)) {
     ancestors.unshift(cursor);
-    seen.add(cursor.id);
+    seenAnc.add(cursor.id);
     cursor = managerByEmpId.get(cursor.id) || null;
   }
 
   const directManager = ancestors.length > 0 ? ancestors[ancestors.length - 1] : null;
-
   const peers = directManager
     ? (childrenByEmpId.get(directManager.id) || []).filter((p) => p.id !== target.id)
     : [];
@@ -257,12 +353,85 @@ export function resolveEmployeeOrgRelations(
     directChildren: childrenByEmpId.get(child.id) || [],
   }));
 
+  // BFS across ALL subordinate tiers (Tier 1 = Direct, Tier 2+ = Indirect!)
+  const allSubordinates: ErpEmployeeProfile[] = [];
+  const tierMap = new Map<
+    number,
+    Array<{ employee: ErpEmployeeProfile; directManagerName: string; directManagerId?: string }>
+  >();
+  const posMap = new Map<string, SubordinatePositionGroup>();
+  const visited = new Set<string>([target.id]);
+  const queue: Array<{ emp: ErpEmployeeProfile; tier: number; mgr: ErpEmployeeProfile }> = [];
+
+  for (const k of directKids) {
+    if (!visited.has(k.id)) {
+      visited.add(k.id);
+      queue.push({ emp: k, tier: 1, mgr: target });
+    }
+  }
+
+  while (queue.length > 0) {
+    const { emp, tier, mgr } = queue.shift()!;
+    allSubordinates.push(emp);
+
+    if (tier >= 2) {
+      const arr = tierMap.get(tier) || [];
+      arr.push({
+        employee: emp,
+        directManagerName: mgr.fullName,
+        directManagerId: mgr.id,
+      });
+      tierMap.set(tier, arr);
+    }
+
+    const posKey = `${emp.jobTitle}__${emp.departmentName}`;
+    const existingPos = posMap.get(posKey) || {
+      jobTitle: emp.jobTitle,
+      departmentName: emp.departmentName,
+      count: 0,
+      directCount: 0,
+      indirectCount: 0,
+      employees: [],
+    };
+    existingPos.count += 1;
+    if (tier === 1) existingPos.directCount += 1;
+    else existingPos.indirectCount += 1;
+    existingPos.employees.push({ employee: emp, tier });
+    posMap.set(posKey, existingPos);
+
+    if (tier < 8) {
+      const nextKids = childrenByEmpId.get(emp.id) || [];
+      for (const nk of nextKids) {
+        if (!visited.has(nk.id)) {
+          visited.add(nk.id);
+          queue.push({ emp: nk, tier: tier + 1, mgr: emp });
+        }
+      }
+    }
+  }
+
+  const indirectReportsByTier: IndirectTierGroup[] = Array.from(tierMap.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([tier, items]) => ({
+      tier,
+      label: `Cấp dưới Gián tiếp · Tầng ${tier}`,
+      items,
+    }));
+
+  const subordinatesByPosition = Array.from(posMap.values()).sort((a, b) => {
+    if (b.count !== a.count) return b.count - a.count;
+    return a.jobTitle.localeCompare(b.jobTitle, 'vi');
+  });
+
   return {
     ancestors,
     directManager,
     peers,
     directReports,
-    totalSubordinates: subCountByEmpId.get(target.id) || 0,
+    indirectReportsByTier,
+    allSubordinates,
+    subordinatesByPosition,
+    totalSubordinates: allSubordinates.length,
   };
 }
 

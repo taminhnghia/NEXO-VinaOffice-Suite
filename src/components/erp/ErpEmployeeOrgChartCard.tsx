@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Briefcase,
   ChevronDown,
   ChevronRight,
   GitBranch,
+  Layers,
   Network,
   Users,
 } from 'lucide-react';
@@ -18,7 +20,7 @@ interface ErpEmployeeOrgChartCardProps {
   profiles: ErpEmployeeProfile[];
   activeEmployee: ErpEmployeeProfile;
   onSelectEmployee: (emp: ErpEmployeeProfile) => void;
-  defaultMode?: 'focused' | 'full_tree';
+  defaultMode?: 'focused' | 'by_position' | 'full_tree';
   compact?: boolean;
 }
 
@@ -94,7 +96,7 @@ const TreeBranchItem: React.FC<{
             <span>{node.employee.employeeCode}</span>
             {node.totalSubordinates > 0 && (
               <span className="font-semibold text-indigo-700 dark:text-indigo-400">
-                · {node.totalSubordinates} cấp dưới
+                · {node.totalSubordinates} tuyến dưới
               </span>
             )}
           </div>
@@ -125,7 +127,7 @@ export const ErpEmployeeOrgChartCard: React.FC<ErpEmployeeOrgChartCardProps> = (
   defaultMode = 'focused',
   compact = false,
 }) => {
-  const [mode, setMode] = useState<'focused' | 'full_tree'>(defaultMode);
+  const [mode, setMode] = useState<'focused' | 'by_position' | 'full_tree'>(defaultMode);
   const [showPeers, setShowPeers] = useState(false);
 
   const relations = useMemo(
@@ -134,6 +136,7 @@ export const ErpEmployeeOrgChartCard: React.FC<ErpEmployeeOrgChartCardProps> = (
   );
 
   const fullTree = useMemo(() => buildCompanyOrgTree(profiles), [profiles]);
+  const indirectTotal = relations.totalSubordinates - relations.directReports.length;
 
   const activeAvatarCls =
     DEPT_AVATAR_TONE[activeEmployee.departmentId] || 'bg-indigo-600 text-white';
@@ -145,38 +148,49 @@ export const ErpEmployeeOrgChartCard: React.FC<ErpEmployeeOrgChartCardProps> = (
         <div className="flex items-center gap-1.5">
           <Network className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
           <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-            Sơ đồ Tổ chức (Org Chart)
+            Sơ đồ Tuyến Nhân sự (Trực tiếp & Gián tiếp)
           </h4>
         </div>
         <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
           <button
             type="button"
             onClick={() => setMode('focused')}
-            className={`rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+            className={`rounded-md px-2 py-1 text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
               mode === 'focused'
                 ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
             }`}
           >
-            Cấp trên / Dưới
+            Trực tiếp / Gián tiếp
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('by_position')}
+            className={`rounded-md px-2 py-1 text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+              mode === 'by_position'
+                ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+            }`}
+          >
+            Theo Chức vụ ({relations.subordinatesByPosition.length})
           </button>
           <button
             type="button"
             onClick={() => setMode('full_tree')}
-            className={`rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+            className={`rounded-md px-2 py-1 text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
               mode === 'full_tree'
                 ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-white'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
             }`}
           >
-            Toàn công ty ({profiles.length})
+            Toàn Cty ({profiles.length})
           </button>
         </div>
       </div>
 
-      {mode === 'focused' ? (
+      {mode === 'focused' && (
         <div className="space-y-0">
-          {/* 1. UPWARD REPORTING CHAIN (ANCESTORS: BOD -> CEO -> ... -> DIRECT MANAGER) */}
+          {/* 1. UPWARD REPORTING CHAIN */}
           {relations.ancestors.length > 0 ? (
             <div className="space-y-0">
               <div className="mb-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -212,10 +226,9 @@ export const ErpEmployeeOrgChartCard: React.FC<ErpEmployeeOrgChartCardProps> = (
                         {isDirectMgr ? 'Quản lý trực tiếp' : `Cấp trên #${idx + 1}`}
                       </span>
                     </button>
-                    {/* Vertical Tree Connector */}
                     <div
                       style={{ marginLeft: `${Math.min(idx * 10, 24) + 22}px` }}
-                      className="h-3.5 w-px bg-slate-300 dark:bg-slate-700"
+                      className="h-3 w-px bg-slate-300 dark:bg-slate-700"
                     />
                   </div>
                 );
@@ -223,7 +236,7 @@ export const ErpEmployeeOrgChartCard: React.FC<ErpEmployeeOrgChartCardProps> = (
             </div>
           ) : (
             <div className="mb-2 text-[11px] text-slate-500 dark:text-slate-400">
-              Vị trí cấp cao nhất trong sơ đồ tổ chức · Báo cáo: {activeEmployee.managerName || 'Đại hội đồng Cổ đông'}
+              Vị trí cấp cao nhất · Báo cáo: {activeEmployee.managerName || 'Đại hội đồng Cổ đông'}
             </div>
           )}
 
@@ -252,8 +265,8 @@ export const ErpEmployeeOrgChartCard: React.FC<ErpEmployeeOrgChartCardProps> = (
                 <div className="font-bold text-indigo-700 dark:text-indigo-300">
                   {relations.directReports.length} trực tiếp
                 </div>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                  Tổng {relations.totalSubordinates} nhân sự
+                <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">
+                  {indirectTotal} gián tiếp · Tổng {relations.totalSubordinates}
                 </div>
               </div>
             </div>
@@ -286,14 +299,14 @@ export const ErpEmployeeOrgChartCard: React.FC<ErpEmployeeOrgChartCardProps> = (
             )}
           </div>
 
-          {/* 3. DOWNWARD DIRECT REPORTS & LEVEL-2 PREVIEW */}
+          {/* 3. DIRECT SUBORDINATES (TIER 1) */}
           {relations.directReports.length > 0 ? (
-            <div className="pl-4">
-              <div className="ml-2 h-3.5 w-px bg-slate-300 dark:bg-slate-700" />
-              <div className="mb-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                Cấp dưới trực tiếp ({relations.directReports.length}) — bấm vào tên để mở hồ sơ
+            <div className="pl-3.5">
+              <div className="ml-2 h-3 w-px bg-slate-300 dark:bg-slate-700" />
+              <div className="mb-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                Tầng 1 · Cấp dưới Trực tiếp ({relations.directReports.length}) — bấm để xem hồ sơ 360°
               </div>
-              <div className="space-y-2 border-l border-slate-300 pl-3.5 dark:border-slate-700">
+              <div className="space-y-1.5 border-l border-slate-300 pl-3 dark:border-slate-700">
                 {relations.directReports.map(({ employee: sub, totalSubordinates, directChildren }) => {
                   const subAvatar = DEPT_AVATAR_TONE[sub.departmentId] || 'bg-slate-700 text-white';
                   return (
@@ -301,11 +314,11 @@ export const ErpEmployeeOrgChartCard: React.FC<ErpEmployeeOrgChartCardProps> = (
                       <button
                         type="button"
                         onClick={() => onSelectEmployee(sub)}
-                        className="group flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left transition-colors hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-500/60 cursor-pointer"
+                        className="group flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-left transition-colors hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-500/60 cursor-pointer"
                       >
-                        <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="flex min-w-0 items-center gap-2">
                           <div
-                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${subAvatar}`}
+                            className={`flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${subAvatar}`}
                           >
                             {getInitials(sub.fullName)}
                           </div>
@@ -321,7 +334,7 @@ export const ErpEmployeeOrgChartCard: React.FC<ErpEmployeeOrgChartCardProps> = (
                         <div className="shrink-0 text-right font-mono text-[11px] tabular-nums">
                           {totalSubordinates > 0 ? (
                             <span className="font-semibold text-indigo-700 dark:text-indigo-400">
-                              +{totalSubordinates}
+                              +{totalSubordinates} dưới
                             </span>
                           ) : (
                             <span className="text-slate-400">{sub.employeeCode}</span>
@@ -329,9 +342,8 @@ export const ErpEmployeeOrgChartCard: React.FC<ErpEmployeeOrgChartCardProps> = (
                         </div>
                       </button>
 
-                      {/* Level-2 Direct Subordinates Preview */}
                       {!compact && directChildren.length > 0 && (
-                        <div className="ml-5 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-l border-slate-200 pl-2.5 text-[11px] dark:border-slate-800">
+                        <div className="ml-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-l border-slate-200 pl-2.5 text-[11px] dark:border-slate-800">
                           <GitBranch className="h-3 w-3 text-slate-400 shrink-0" />
                           {directChildren.map((grand) => (
                             <button
@@ -349,15 +361,117 @@ export const ErpEmployeeOrgChartCard: React.FC<ErpEmployeeOrgChartCardProps> = (
                   );
                 })}
               </div>
+
+              {/* 4. EXPLICIT INDIRECT SUBORDINATES BY TIER (TIER 2, 3, 4+) */}
+              {relations.indirectReportsByTier.length > 0 && (
+                <div className="mt-4 space-y-2.5 border-t border-slate-200 pt-3 dark:border-slate-800">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                    <Layers className="h-3.5 w-3.5" />
+                    Cấp dưới Gián tiếp ({indirectTotal} nhân sự · {relations.indirectReportsByTier.length} tầng)
+                  </div>
+                  {relations.indirectReportsByTier.map((tierGroup) => (
+                    <div key={tierGroup.tier} className="space-y-1.5">
+                      <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                        {tierGroup.label} ({tierGroup.items.length})
+                      </div>
+                      <div className="grid grid-cols-1 gap-1.5 border-l-2 border-emerald-300/70 pl-2.5 dark:border-emerald-800">
+                        {tierGroup.items.map(({ employee: ind, directManagerName }) => {
+                          const av = DEPT_AVATAR_TONE[ind.departmentId] || 'bg-slate-700 text-white';
+                          return (
+                            <button
+                              key={ind.id}
+                              type="button"
+                              onClick={() => onSelectEmployee(ind)}
+                              className="group flex items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-50/60 px-2.5 py-1.5 text-left hover:border-emerald-500 hover:bg-emerald-50/40 dark:border-slate-800 dark:bg-slate-900/70 cursor-pointer"
+                            >
+                              <div className="flex min-w-0 items-center gap-2">
+                                <div
+                                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${av}`}
+                                >
+                                  {getInitials(ind.fullName)}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="truncate text-xs font-semibold text-slate-900 group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-300">
+                                    {ind.fullName}
+                                  </div>
+                                  <div className="truncate text-[10.5px] text-slate-500">
+                                    {ind.jobTitle} · Báo cáo: {directManagerName}
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="shrink-0 font-mono text-[10px] text-slate-400">
+                                T{tierGroup.tier} · {ind.employeeCode}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             <div className="mt-2 rounded-lg border border-dashed border-slate-200 px-3 py-2.5 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
-              Nhân sự này hiện chưa có cấp dưới trực tiếp trong sơ đồ tổ chức.
+              Nhân sự này hiện chưa có cấp dưới trực tiếp/gián tiếp trong sơ đồ tổ chức.
             </div>
           )}
         </div>
-      ) : (
-        /* FULL COMPANY ORG TREE */
+      )}
+
+      {/* VIEW MODE 2: GROUPED BY SUBORDINATE POSITION (CHỨC VỤ CẤP DƯỚI) */}
+      {mode === 'by_position' && (
+        <div className="max-h-[520px] space-y-2.5 overflow-y-auto pr-1">
+          {relations.subordinatesByPosition.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-xs text-slate-500 dark:border-slate-800">
+              Vị trí này hiện chưa quản lý chức vụ cấp dưới nào.
+            </div>
+          ) : (
+            relations.subordinatesByPosition.map((pos) => (
+              <div
+                key={`${pos.jobTitle}-${pos.departmentName}`}
+                className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                      <Briefcase className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                      <span className="truncate">{pos.jobTitle}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500">{pos.departmentName}</div>
+                  </div>
+                  <div className="text-right text-[10.5px] font-mono tabular-nums text-slate-500 shrink-0">
+                    <span className="font-bold text-slate-900 dark:text-white">{pos.count} NS</span>
+                    <div>
+                      {pos.directCount > 0 ? `${pos.directCount} TT` : ''}
+                      {pos.directCount > 0 && pos.indirectCount > 0 ? ' · ' : ''}
+                      {pos.indirectCount > 0 ? `${pos.indirectCount} GT` : ''}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+                  {pos.employees.map(({ employee: emp, tier }) => (
+                    <button
+                      key={emp.id}
+                      type="button"
+                      onClick={() => onSelectEmployee(emp)}
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-800 hover:border-emerald-600 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+                    >
+                      <span>{emp.fullName}</span>
+                      <span className="font-mono text-[9.5px] opacity-65">
+                        ({tier === 1 ? 'Trực tiếp' : `T${tier} GT`})
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* VIEW MODE 3: FULL COMPANY ORG TREE */}
+      {mode === 'full_tree' && (
         <div className="max-h-[520px] space-y-2 overflow-y-auto pr-1">
           {fullTree.map((rootNode) => (
             <TreeBranchItem

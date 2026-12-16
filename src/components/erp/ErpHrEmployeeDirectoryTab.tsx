@@ -27,7 +27,7 @@ import { COMPANY_DEPARTMENTS } from '../../data/erpCompanyOrgMatrix';
 import { memberAuthFetch } from '../../utils/memberAuth';
 import { safeReadApiJson } from '../../utils/safeApiJson';
 import { printEmployeeHrProfileDossier } from '../../utils/erpPrintDocuments';
-import { resolveEmployeeProfile } from '../../utils/erpEmployeeOrgChart';
+import { buildEffectiveEmployeeProfiles, resolveEmployeeProfile } from '../../utils/erpEmployeeOrgChart';
 import { ErpEmployeeOrgChartCard } from './ErpEmployeeOrgChartCard';
 
 interface ErpHrEmployeeDirectoryTabProps {
@@ -75,7 +75,10 @@ export const ErpHrEmployeeDirectoryTab: React.FC<ErpHrEmployeeDirectoryTabProps>
   state,
   onStateChange,
 }) => {
-  const profiles = state.employeeProfiles || [];
+  const profiles = useMemo(
+    () => buildEffectiveEmployeeProfiles(state.employeeProfiles || []),
+    [state.employeeProfiles]
+  );
   const [deptFilter, setDeptFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string>(profiles[0]?.id || '');

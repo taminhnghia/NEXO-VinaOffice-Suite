@@ -186,7 +186,29 @@ export function hydrateHrProfilesState(state: ErpSuiteState): ErpSuiteState {
     state.employeeProfiles = COMPANY_DEMO_ACCOUNTS.map((acc, idx) =>
       buildSeedProfileFromCompanyAccount(acc, idx)
     );
+    return state;
   }
+
+  const existingCodes = new Set(
+    state.employeeProfiles.map((p) => String(p.employeeCode || '').toUpperCase())
+  );
+  const existingRoleIds = new Set(
+    state.employeeProfiles.map((p) => String(p.rbacRoleId || '').toLowerCase())
+  );
+  const existingEmails = new Set(
+    state.employeeProfiles.map((p) => String(p.workEmail || '').toLowerCase())
+  );
+
+  COMPANY_DEMO_ACCOUNTS.forEach((acc, idx) => {
+    const hasMatch =
+      existingCodes.has(acc.employeeCode.toUpperCase()) ||
+      existingRoleIds.has(acc.roleId.toLowerCase()) ||
+      existingEmails.has(acc.email.toLowerCase());
+    if (!hasMatch) {
+      state.employeeProfiles!.push(buildSeedProfileFromCompanyAccount(acc, idx));
+    }
+  });
+
   return state;
 }
 

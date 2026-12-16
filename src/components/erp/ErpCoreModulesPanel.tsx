@@ -11,6 +11,7 @@ import {
   Factory,
   Plus,
   Printer,
+  QrCode,
   RotateCcw,
   Scale,
   ShoppingBag,
@@ -36,6 +37,7 @@ import { CompactTabBar, ErpStagePipeline } from '../ui/CompactTabBar';
 import { ErpFilterToolbar, type ErpViewMode } from '../ui/ErpFilterToolbar';
 import type { ErpDetailTarget } from './ErpRecordDetailDrawer';
 import { ErpHrEmployeeDirectoryTab } from './ErpHrEmployeeDirectoryTab';
+import { ErpQrGpsAttendancePanel } from './ErpQrGpsAttendancePanel';
 import { openEmployeeProfileModal } from '../../utils/erpEmployeeOrgChart';
 import { ErpDocLink } from '../../utils/erpDirectLink';
 import {
@@ -60,6 +62,9 @@ interface ErpCoreModulesPanelProps {
   onStateChange: (next: ErpSuiteState) => void;
   onNavigateModule?: (sub: ErpSubModuleId) => void;
   isManager: boolean;
+  currentUserName?: string;
+  canEditConfig?: boolean;
+  canDeleteConfig?: boolean;
   onOpenDetail?: (target: ErpDetailTarget) => void;
 }
 
@@ -96,6 +101,9 @@ export const ErpCoreModulesPanel: React.FC<ErpCoreModulesPanelProps> = ({
   onStateChange,
   onNavigateModule,
   isManager,
+  currentUserName = 'Quản trị viên',
+  canEditConfig,
+  canDeleteConfig,
   onOpenDetail,
 }) => {
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -166,7 +174,7 @@ export const ErpCoreModulesPanel: React.FC<ErpCoreModulesPanelProps> = ({
   >({});
 
   // --- A4: HRM states ---
-  const [hrmTab, setHrmTab] = useState<'profiles' | 'leaves' | 'contracts' | 'recruitment' | 'appraisals'>('profiles');
+  const [hrmTab, setHrmTab] = useState<'profiles' | 'attendance_qr' | 'leaves' | 'contracts' | 'recruitment' | 'appraisals'>('profiles');
   const [lvName, setLvName] = useState('');
   const [lvType, setLvType] = useState<'annual' | 'sick' | 'unpaid' | 'business_trip'>('annual');
   const [lvFrom, setLvFrom] = useState(new Date().toISOString().slice(0, 10));
@@ -2442,10 +2450,17 @@ export const ErpCoreModulesPanel: React.FC<ErpCoreModulesPanelProps> = ({
         items={[
           {
             id: 'profiles',
-            label: 'Hồ sơ Nhân sự (Đồng bộ NV)',
-            shortLabel: 'Hồ sơ NV',
+            label: 'Hồ sơ Nhân sự Đa cấp',
+            shortLabel: 'Hồ sơ & Sơ đồ',
             count: (state.employeeProfiles || []).length,
             icon: Users,
+          },
+          {
+            id: 'attendance_qr',
+            label: 'Chấm công QR & GPS',
+            shortLabel: 'QR & GPS',
+            count: (state.attendanceRecords || []).length,
+            icon: QrCode,
           },
           {
             id: 'leaves',
@@ -2483,6 +2498,17 @@ export const ErpCoreModulesPanel: React.FC<ErpCoreModulesPanelProps> = ({
           state={state}
           onStateChange={onStateChange}
           isManager={isManager}
+        />
+      )}
+
+      {hrmTab === 'attendance_qr' && (
+        <ErpQrGpsAttendancePanel
+          state={state}
+          isManager={isManager}
+          canEditConfig={canEditConfig}
+          canDeleteConfig={canDeleteConfig}
+          currentUserName={currentUserName}
+          onStateUpdated={onStateChange}
         />
       )}
 

@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import type express from 'express';
 import { hydrateDeliveryOpsState } from './serverErpDeliveryOpsRoutes.js';
 import { hydrateHrProfilesState } from './serverErpHrProfileRoutes.js';
+import { hydrateMarketingAttendanceState } from './serverErpMarketingAttendanceRoutes.js';
 import { hydrateSupplyChainState } from './serverErpSupplyChainRoutes.js';
 import { hydrateCatalogPricingState } from './serverErpCatalogPricingRoutes.js';
 import {
@@ -839,8 +840,10 @@ export function registerErpRoutes(app: express.Express, deps: ErpRouterDeps) {
   app.get('/api/erp/state', (req, res) => {
     const session = deps.requireMemberSession(req, res);
     if (!session) return;
-    const rawState = hydrateHrProfilesState(
-      hydrateDeliveryOpsState(hydrateCatalogPricingState(hydrateSupplyChainState(readState())))
+    const rawState = hydrateMarketingAttendanceState(
+      hydrateHrProfilesState(
+        hydrateDeliveryOpsState(hydrateCatalogPricingState(hydrateSupplyChainState(readState())))
+      )
     );
     const effectiveRole = resolveRequestEffectiveRole(req, session, rawState);
     const maskedState = maskStateByRbac(rawState, effectiveRole);

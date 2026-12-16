@@ -2,8 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Area,
   AreaChart,
-  Bar,
-  BarChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -46,6 +44,14 @@ import {
   type Report360PillarId,
   type SalesDimensionKey,
 } from '../../utils/erpReport360Export';
+import {
+  ODOO_PASTELS,
+  OdooComboBarLineChart,
+  OdooConversionFunnel,
+  OdooDonutChart,
+  OdooFinancialGaugeCard,
+  OdooMultiBarChart,
+} from './ErpReport360OdooCharts';
 
 interface ErpReport360HubPanelProps {
   state?: ErpSuiteState | null;
@@ -1008,35 +1014,55 @@ export const ErpReport360HubPanel: React.FC<ErpReport360HubPanelProps> = ({
                 />
               </div>
 
-              {/* Comparative Bar Chart */}
-              <div className="rounded-lg border border-slate-200/90 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                <h4 className="text-xs font-bold text-teal-700 dark:text-teal-400 mb-3">
-                  Biểu đồ So sánh Doanh thu theo {SALES_DIM_TABS.find((d) => d.key === salesDim)?.label}
-                </h4>
-                <div className="h-[230px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={dataset.sales7d[salesDim].slice(0, 10)}
-                      margin={{ top: 8, right: 12, left: 0, bottom: 8 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                      <XAxis
-                        dataKey="label"
-                        tick={{ fontSize: 10, fill: '#64748b' }}
-                        interval={0}
-                        tickFormatter={(v) => (String(v).length > 14 ? `${String(v).slice(0, 14)}…` : String(v))}
-                      />
-                      <YAxis
-                        tickFormatter={(v) => fmtCompactVnd(Number(v))}
-                        tick={{ fontSize: 11, fill: '#64748b' }}
-                        width={64}
-                      />
-                      <Tooltip formatter={(val: unknown) => [fmtVnd(Number(val || 0)), 'Doanh thu']} />
-                      <Bar dataKey="revenueVnd" fill="#0F766E" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+              {/* Odoo-Style Best Performer Highlight + Combo Revenue/AOV Chart */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
+                <div className="xl:col-span-7">
+                  <OdooComboBarLineChart
+                    title={`Doanh thu & Giá trị TB/đơn (AOV) theo ${SALES_DIM_TABS.find((d) => d.key === salesDim)?.label}`}
+                    subtitle="Cột xanh: Doanh thu thực · Đường hồng: AOV trung bình mỗi đơn"
+                    data={dataset.sales7d[salesDim].slice(0, 10).map((r) => ({
+                      name: r.label,
+                      barValue: r.revenueVnd,
+                      lineValue: r.count > 0 ? Math.round(r.revenueVnd / r.count) : 0,
+                    }))}
+                    barLabel="Doanh thu"
+                    lineLabel="TB / đơn"
+                    barFormat="vnd"
+                    lineFormat="vnd"
+                  />
+                </div>
+                <div className="xl:col-span-5">
+                  <OdooDonutChart
+                    title={`Tỷ trọng Doanh thu Top 6 (${SALES_DIM_TABS.find((d) => d.key === salesDim)?.label})`}
+                    subtitle="Phân bổ cơ cấu đóng góp trực quan"
+                    data={dataset.sales7d[salesDim].slice(0, 6).map((r) => ({
+                      name: r.label,
+                      value: r.revenueVnd,
+                    }))}
+                    centerLabel="Tổng doanh thu"
+                    centerValue={fmtCompactVnd(dataset.executive.totalRevenueVnd)}
+                    valueMode="vnd"
+                    height={235}
+                  />
                 </div>
               </div>
+
+              {/* Secondary Volume & Gross Profit Comparison Chart */}
+              <OdooMultiBarChart
+                title={`So sánh Sản lượng Đơn hàng & ${canViewCost ? 'Lợi nhuận gộp' : 'Số lượng sản phẩm'} theo ${SALES_DIM_TABS.find((d) => d.key === salesDim)?.label}`}
+                data={dataset.sales7d[salesDim].slice(0, 10).map((r) => ({
+                  name: r.label,
+                  orders: r.count,
+                  qty: r.qty,
+                }))}
+                xKey="name"
+                valueFormat="count"
+                height={195}
+                series={[
+                  { key: 'orders', label: 'Số đơn hàng', color: ODOO_PASTELS.blue },
+                  { key: 'qty', label: 'Số lượng bán ra', color: ODOO_PASTELS.mint },
+                ]}
+              />
 
               <OdooRankedTable
                 title={`Bảng Xếp hạng Chi tiết theo ${SALES_DIM_TABS.find((d) => d.key === salesDim)?.label}`}
@@ -1085,6 +1111,62 @@ export const ErpReport360HubPanel: React.FC<ErpReport360HubPanelProps> = ({
                   sub={`${dataset.inventory.stocktakeCount} kiểm kê · ${dataset.inventory.internalTransfersCount} lệnh điều chuyển`}
                   tone={dataset.inventory.wastageLossVnd > 0 ? 'rose' : 'default'}
                 />
+              </div>
+
+              {/* Odoo Logistics Visual Charts: Stock Movement Bar + FEFO Health Donut */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
+                <div className="xl:col-span-7">
+                  <OdooMultiBarChart
+                    title="Biểu đồ Xuất – Nhập – Tồn (Top 8 SKU theo Tồn cuối)"
+                    subtitle="Trực quan hóa lưu chuyển hàng hóa từng mã SKU trong kỳ"
+                    data={dataset.inventory.xntRows.slice(0, 8).map((r) => ({
+                      name: r.productName,
+                      inQty: r.inQty,
+                      outQty: r.outQty,
+                      closingQty: r.closingQty,
+                    }))}
+                    xKey="name"
+                    valueFormat="count"
+                    height={225}
+                    series={[
+                      { key: 'closingQty', label: 'Tồn cuối kỳ', color: ODOO_PASTELS.blue },
+                      { key: 'inQty', label: 'Nhập trong kỳ', color: ODOO_PASTELS.mint },
+                      { key: 'outQty', label: 'Xuất trong kỳ', color: ODOO_PASTELS.rose },
+                    ]}
+                  />
+                </div>
+                <div className="xl:col-span-5">
+                  <OdooDonutChart
+                    title="Phân loại Sức khỏe Tồn kho & Cảnh báo FEFO"
+                    subtitle="Nhận diện nhanh nhóm SKU cần bổ sung hoặc đẩy bán"
+                    data={[
+                      {
+                        name: 'An toàn',
+                        value: dataset.inventory.xntRows.filter((r) => r.alert === 'ok').length,
+                        color: ODOO_PASTELS.mint,
+                      },
+                      {
+                        name: 'Dưới tồn tối thiểu',
+                        value: dataset.inventory.lowStockCount,
+                        color: ODOO_PASTELS.peach,
+                      },
+                      {
+                        name: 'Cận date ≤ 30 ngày',
+                        value: dataset.inventory.nearExpiryCount,
+                        color: '#FDE68A',
+                      },
+                      {
+                        name: 'Đã hết hạn',
+                        value: dataset.inventory.expiredCount,
+                        color: ODOO_PASTELS.rose,
+                      },
+                    ]}
+                    centerLabel="Tổng dòng SKU"
+                    centerValue={String(dataset.inventory.xntRows.length)}
+                    valueMode="count"
+                    height={225}
+                  />
+                </div>
               </div>
 
               <div className="rounded-lg border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
@@ -1242,6 +1324,42 @@ export const ErpReport360HubPanel: React.FC<ErpReport360HubPanelProps> = ({
                 />
               </div>
 
+              {/* Odoo Purchase Analysis Charts: Top Vendors Combo + AP Breakdown Donut */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
+                <div className="xl:col-span-7">
+                  <OdooComboBarLineChart
+                    title="Top Nhà cung cấp theo Giá trị PO & Tỷ lệ Giao đủ (Fill Rate %)"
+                    subtitle="Cột xanh: Tổng giá trị PO · Đường hồng: Tỷ lệ giao đủ hàng (%)"
+                    data={dataset.procurement.vendorRows.slice(0, 8).map((v) => ({
+                      name: v.vendorName,
+                      barValue: v.poValueVnd,
+                      lineValue: Number(v.fillRatePct.toFixed(1)),
+                    }))}
+                    barLabel="Giá trị PO"
+                    lineLabel="Fill Rate (%)"
+                    barFormat="vnd"
+                    lineFormat="pct"
+                  />
+                </div>
+                <div className="xl:col-span-5">
+                  <OdooDonutChart
+                    title="Cơ cấu Công nợ Phải trả (AP 331) theo NCC"
+                    subtitle="Tỷ trọng dư nợ cần ưu tiên thanh toán"
+                    data={dataset.procurement.vendorRows
+                      .filter((v) => v.apRemainVnd > 0)
+                      .slice(0, 6)
+                      .map((v) => ({
+                        name: v.vendorName,
+                        value: v.apRemainVnd,
+                      }))}
+                    centerLabel="Tổng AP 331"
+                    centerValue={fmtCompactVnd(dataset.procurement.apOpenVnd)}
+                    valueMode="vnd"
+                    height={235}
+                  />
+                </div>
+              </div>
+
               <div className="rounded-lg border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
                 <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-100 dark:border-slate-800">
                   <h4 className="text-xs font-bold text-teal-700 dark:text-teal-400">
@@ -1332,6 +1450,54 @@ export const ErpReport360HubPanel: React.FC<ErpReport360HubPanelProps> = ({
                   sub={`${dataset.dmsCod.codPendingOrdersCount} đơn bán chưa thu đủ`}
                   tone={dataset.dmsCod.codPendingVnd > 0 ? 'amber' : 'emerald'}
                 />
+              </div>
+
+              {/* Odoo DMS & COD Visual Charts */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
+                <div className="xl:col-span-7">
+                  <OdooComboBarLineChart
+                    title="Doanh số Chốt đơn & Tỷ lệ Check-in (%) theo Tuyến DMS"
+                    subtitle="Đánh giá hiệu suất từng tuyến bán hàng thị trường"
+                    data={dataset.dmsCod.routeRows.slice(0, 8).map((rt) => ({
+                      name: rt.routeName,
+                      barValue: rt.orderValueVnd,
+                      lineValue: Number(rt.checkInPct.toFixed(1)),
+                    }))}
+                    barLabel="Doanh số tuyến"
+                    lineLabel="Check-in (%)"
+                    barFormat="vnd"
+                    lineFormat="pct"
+                  />
+                </div>
+                <div className="xl:col-span-5">
+                  <OdooDonutChart
+                    title="Cơ cấu Doanh thu Giao vận & Đối soát COD"
+                    subtitle="Phân tách thực nhận Net Payout, phí sàn và COD chờ thu"
+                    data={[
+                      {
+                        name: 'Thực nhận Net Payout',
+                        value: dataset.dmsCod.deliveryNetPayoutVnd,
+                        color: ODOO_PASTELS.mint,
+                      },
+                      {
+                        name: 'Phí hoa hồng sàn',
+                        value: dataset.dmsCod.deliveryCommissionVnd,
+                        color: ODOO_PASTELS.rose,
+                      },
+                      {
+                        name: 'COD chờ tất toán',
+                        value: dataset.dmsCod.codPendingVnd,
+                        color: ODOO_PASTELS.peach,
+                      },
+                    ]}
+                    centerLabel="Tổng dòng giao vận"
+                    centerValue={fmtCompactVnd(
+                      dataset.dmsCod.deliveryGrossVnd + dataset.dmsCod.codPendingVnd,
+                    )}
+                    valueMode="vnd"
+                    height={235}
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
@@ -1460,6 +1626,50 @@ export const ErpReport360HubPanel: React.FC<ErpReport360HubPanelProps> = ({
                 />
               </div>
 
+              {/* Odoo Contracts & Subscriptions Charts */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
+                <div className="xl:col-span-7">
+                  <OdooMultiBarChart
+                    title="Doanh thu tháng vs Hạn mức Tín dụng theo Đối tác Nhượng quyền"
+                    subtitle="So sánh năng lực tiêu thụ thực tế với hạn mức cấp tín dụng"
+                    data={dataset.contracts.franchiseRows.slice(0, 8).map((f) => ({
+                      name: f.partnerName,
+                      monthlyRev: f.monthlyRevVnd,
+                      creditLimit: f.creditLimitVnd,
+                    }))}
+                    xKey="name"
+                    valueFormat="vnd"
+                    height={225}
+                    series={[
+                      { key: 'monthlyRev', label: 'Doanh thu tháng', color: ODOO_PASTELS.blue },
+                      { key: 'creditLimit', label: 'Hạn mức tín dụng', color: ODOO_PASTELS.mint },
+                    ]}
+                  />
+                </div>
+                <div className="xl:col-span-5">
+                  <OdooDonutChart
+                    title="Cơ cấu Danh mục Hợp đồng & Ký số e-Sign"
+                    subtitle="Phân bổ theo nhóm hồ sơ pháp lý đang quản lý"
+                    data={[
+                      { name: 'e-Sign Đã ký', value: dataset.contracts.esignSigned, color: ODOO_PASTELS.mint },
+                      { name: 'e-Sign Chờ ký', value: dataset.contracts.esignPending, color: ODOO_PASTELS.peach },
+                      { name: 'Nhượng quyền / ĐL', value: dataset.contracts.franchiseCount, color: ODOO_PASTELS.blue },
+                      { name: 'Cho thuê định kỳ', value: dataset.contracts.rentalActiveCount, color: ODOO_PASTELS.lavender },
+                      { name: 'Hợp đồng lao động', value: dataset.contracts.hrContractsCount, color: ODOO_PASTELS.rose },
+                    ]}
+                    centerLabel="Tổng hồ sơ HĐ"
+                    centerValue={String(
+                      dataset.contracts.esignTotal +
+                        dataset.contracts.franchiseCount +
+                        dataset.contracts.rentalActiveCount +
+                        dataset.contracts.hrContractsCount,
+                    )}
+                    valueMode="count"
+                    height={225}
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
                 <div className="rounded-lg border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
                   <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800">
@@ -1570,6 +1780,136 @@ export const ErpReport360HubPanel: React.FC<ErpReport360HubPanelProps> = ({
                 />
               </div>
 
+              {/* Odoo "Tiêu chuẩn" Financial Health Semi-Circle Gauges (6 Ratios) */}
+              {(() => {
+                const rev = Math.max(dataset.executive.totalRevenueVnd, 1);
+                const gpMargin = canViewCost ? dataset.executive.grossMarginPct : 0;
+                const estNetMargin = canViewCost
+                  ? Math.max(-20, Math.min(100, ((dataset.executive.grossProfitVnd - Math.max(0, dataset.finance.cashOutVnd * 0.25)) / rev) * 100))
+                  : 0;
+                const currentAssets =
+                  dataset.finance.totalLiquidityVnd +
+                  dataset.finance.arTotalRemainVnd +
+                  dataset.inventory.totalValueVnd;
+                const currentLiab = Math.max(dataset.finance.apTotalRemainVnd, 1);
+                const currentRatio = currentAssets / currentLiab;
+                const cashFlowRatio = dataset.finance.totalLiquidityVnd / currentLiab;
+                const dsoDays = Math.min(180, Math.round((dataset.finance.arTotalRemainVnd / rev) * 30));
+                const overdueRatio =
+                  dataset.finance.arTotalRemainVnd > 0
+                    ? (dataset.finance.arOverdueVnd / dataset.finance.arTotalRemainVnd) * 100
+                    : 0;
+
+                return (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <OdooFinancialGaugeCard
+                      title="Biên lợi nhuận gộp"
+                      formula="(Doanh thu - Giá vốn) / Doanh thu"
+                      value={gpMargin}
+                      displayValue={canViewCost ? `${gpMargin.toFixed(1)}%` : 'RBAC'}
+                      min={0}
+                      max={100}
+                      status={gpMargin >= 35 ? 'good' : gpMargin >= 20 ? 'warn' : 'risk'}
+                      statusLabel={gpMargin >= 35 ? 'Hiệu quả cao' : gpMargin >= 20 ? 'Ổn định' : 'Cần tối ưu'}
+                      benchmarks={['> 35%: Biên lợi nhuận rất khỏe', '< 20%: Cần rà soát giá vốn COGS']}
+                    />
+                    <OdooFinancialGaugeCard
+                      title="Biên lợi nhuận ròng ước tính"
+                      formula="Lợi nhuận sau chi phí / Doanh thu"
+                      value={Math.max(0, estNetMargin)}
+                      displayValue={canViewCost ? `${estNetMargin.toFixed(1)}%` : 'RBAC'}
+                      min={0}
+                      max={60}
+                      status={estNetMargin >= 12 ? 'good' : estNetMargin >= 5 ? 'warn' : 'risk'}
+                      statusLabel={estNetMargin >= 12 ? 'Tăng trưởng tốt' : estNetMargin >= 5 ? 'Trung bình' : 'Biên mỏng'}
+                      benchmarks={['> 12%: Vận hành sinh lời tốt', '< 5%: Cần kiểm soát chi phí cố định']}
+                    />
+                    <OdooFinancialGaugeCard
+                      title="Hệ số Thanh toán hiện hành"
+                      formula="(Tiền + AR + Tồn kho) / Nợ ngắn hạn AP"
+                      value={Math.min(5, currentRatio)}
+                      displayValue={`${Math.min(99, currentRatio).toFixed(1)}x`}
+                      min={0}
+                      max={5}
+                      status={currentRatio >= 1.5 ? 'good' : currentRatio >= 1 ? 'warn' : 'risk'}
+                      statusLabel={currentRatio >= 1.5 ? 'Thanh khoản vững' : currentRatio >= 1 ? 'An toàn' : 'Cảnh báo'}
+                      benchmarks={['> 1.5x: Khả năng chi trả ngắn hạn mạnh', '< 1.0x: Rủi ro thiếu hụt vốn lưu động']}
+                    />
+                    <OdooFinancialGaugeCard
+                      title="Tỷ lệ Tiền mặt / Công nợ AP"
+                      formula="(TK 111 + TK 112) / Phải trả AP 331"
+                      value={Math.min(4, cashFlowRatio)}
+                      displayValue={`${Math.min(99, cashFlowRatio).toFixed(1)}x`}
+                      min={0}
+                      max={4}
+                      status={cashFlowRatio >= 1 ? 'good' : cashFlowRatio >= 0.5 ? 'warn' : 'risk'}
+                      statusLabel={cashFlowRatio >= 1 ? 'Tự chủ dòng tiền' : cashFlowRatio >= 0.5 ? 'Cân đối' : 'Cần thu hồi AR'}
+                      benchmarks={['> 1.0x: Tiền mặt sẵn sàng trả hết AP', '< 0.5x: Cần đẩy nhanh thu công nợ']}
+                    />
+                    <OdooFinancialGaugeCard
+                      title="Kỳ thu hồi công nợ (DSO)"
+                      formula="(AR 131 / Doanh thu kỳ) × 30 ngày"
+                      value={180 - dsoDays}
+                      displayValue={`${dsoDays} ngày`}
+                      min={0}
+                      max={180}
+                      status={dsoDays <= 35 ? 'good' : dsoDays <= 60 ? 'warn' : 'risk'}
+                      statusLabel={dsoDays <= 35 ? 'Thu hồi nhanh' : dsoDays <= 60 ? 'Chấp nhận được' : 'Thu chậm'}
+                      benchmarks={['< 35 ngày: Dòng tiền xoay vòng nhanh', '> 60 ngày: Cần siết hạn mức công nợ']}
+                    />
+                    <OdooFinancialGaugeCard
+                      title="Tỷ lệ Công nợ AR Quá hạn"
+                      formula="AR quá hạn / Tổng dư nợ AR 131"
+                      value={100 - overdueRatio}
+                      displayValue={`${overdueRatio.toFixed(1)}%`}
+                      min={0}
+                      max={100}
+                      status={overdueRatio <= 10 ? 'good' : overdueRatio <= 25 ? 'warn' : 'risk'}
+                      statusLabel={overdueRatio <= 10 ? 'Kiểm soát tốt' : overdueRatio <= 25 ? 'Cần nhắc nợ' : 'Rủi ro cao'}
+                      benchmarks={['< 10%: Chất lượng công nợ rất tốt', '> 25%: Ưu tiên thu hồi nợ quá hạn']}
+                    />
+                  </div>
+                );
+              })()}
+
+              {/* Odoo Finance Bar & Donut Charts: AR/AP Aging + Cash/Bank Liquidity */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
+                <div className="xl:col-span-7">
+                  <OdooMultiBarChart
+                    title="Biểu đồ Tuổi nợ Phải thu (AR 131) vs Phải trả (AP 331)"
+                    subtitle="So sánh dư nợ theo 4 khung hạn thanh toán"
+                    data={dataset.finance.arAging.map((b, idx) => ({
+                      bucket: b.bucket,
+                      ar: b.amountVnd,
+                      ap: dataset.finance.apAging[idx]?.amountVnd || 0,
+                    }))}
+                    xKey="bucket"
+                    valueFormat="vnd"
+                    height={225}
+                    series={[
+                      { key: 'ar', label: 'Phải thu AR 131', color: ODOO_PASTELS.blue },
+                      { key: 'ap', label: 'Phải trả AP 331', color: ODOO_PASTELS.rose },
+                    ]}
+                  />
+                </div>
+                <div className="xl:col-span-5">
+                  <OdooDonutChart
+                    title="Cơ cấu Thanh khoản Quỹ 111 & Ngân hàng 112"
+                    subtitle="Phân bổ tiền mặt khả dụng toàn hệ thống"
+                    data={dataset.finance.vaultRows
+                      .filter((v) => v.currentVnd > 0)
+                      .map((v) => ({
+                        name: `${v.name} (${v.accountCode})`,
+                        value: v.currentVnd,
+                      }))}
+                    centerLabel="Tổng thanh khoản"
+                    centerValue={fmtCompactVnd(dataset.finance.totalLiquidityVnd)}
+                    valueMode="vnd"
+                    height={225}
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
                 <div className="rounded-lg border border-slate-200/90 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                   <h4 className="text-xs font-bold text-teal-700 dark:text-teal-400 mb-2.5">
@@ -1661,6 +2001,47 @@ export const ErpReport360HubPanel: React.FC<ErpReport360HubPanelProps> = ({
                   value={`${dataset.mrpFleet.fleetActive} / ${dataset.mrpFleet.fleetTotal} xe`}
                   sub={`Chi phí tháng ${fmtCompactVnd(dataset.mrpFleet.fleetMonthlyCostVnd)} · ${dataset.mrpFleet.fleetExpiringDocsCount} sắp hạn ĐK/BH`}
                 />
+              </div>
+
+              {/* Odoo Manufacturing & Fleet Charts */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
+                <div className="xl:col-span-7">
+                  <OdooMultiBarChart
+                    title="Sản lượng Thực tế vs Kế hoạch theo Lệnh Sản xuất (MRP)"
+                    subtitle="Theo dõi tiến độ hoàn thành & tỷ lệ phế phẩm từng lệnh"
+                    data={dataset.mrpFleet.moRows.slice(0, 8).map((m) => ({
+                      name: m.productName,
+                      planned: m.plannedQty,
+                      produced: m.producedQty,
+                      scrap: m.scrapQty,
+                    }))}
+                    xKey="name"
+                    valueFormat="count"
+                    height={225}
+                    series={[
+                      { key: 'planned', label: 'Kế hoạch', color: ODOO_PASTELS.blue },
+                      { key: 'produced', label: 'Đã sản xuất', color: ODOO_PASTELS.mint },
+                      { key: 'scrap', label: 'Phế phẩm', color: ODOO_PASTELS.rose },
+                    ]}
+                  />
+                </div>
+                <div className="xl:col-span-5">
+                  <OdooDonutChart
+                    title="Cơ cấu Chi phí Vận hành Đội xe theo Biển số"
+                    subtitle="Phân bổ nhiên liệu, bảo dưỡng & cầu đường trong tháng"
+                    data={dataset.mrpFleet.fleetRows
+                      .filter((f) => f.monthlyCostVnd > 0)
+                      .slice(0, 6)
+                      .map((f) => ({
+                        name: `${f.plateNumber} (${f.driverName})`,
+                        value: f.monthlyCostVnd,
+                      }))}
+                    centerLabel="Tổng CP đội xe"
+                    centerValue={fmtCompactVnd(dataset.mrpFleet.fleetMonthlyCostVnd)}
+                    valueMode="vnd"
+                    height={225}
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
@@ -1771,6 +2152,102 @@ export const ErpReport360HubPanel: React.FC<ErpReport360HubPanelProps> = ({
                   value={`${dataset.hrmMktApproval.approvalsPending} chờ duyệt`}
                   sub={`Giá trị chờ ${fmtCompactVnd(dataset.hrmMktApproval.approvalsPendingValueVnd)} · Đã duyệt ${dataset.hrmMktApproval.approvalsApproved}`}
                   tone={dataset.hrmMktApproval.approvalsPending > 0 ? 'amber' : 'emerald'}
+                />
+              </div>
+
+              {/* Odoo HR Salary Analysis + CRM/Approval Funnel & Approval Status Donut */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
+                <div className="xl:col-span-7">
+                  <OdooMultiBarChart
+                    title="Phân tích Quỹ lương theo Phòng ban (Salary Analysis)"
+                    subtitle="So sánh quỹ lương tháng giữa các khối phòng ban"
+                    data={dataset.hrmMktApproval.deptRows.slice(0, 8).map((d) => ({
+                      name: d.department,
+                      payroll: d.payrollVnd,
+                      avgPerPerson: d.headcount > 0 ? Math.round(d.payrollVnd / d.headcount) : 0,
+                    }))}
+                    xKey="name"
+                    valueFormat="vnd"
+                    height={225}
+                    series={[
+                      { key: 'payroll', label: 'Tổng quỹ lương', color: ODOO_PASTELS.blue },
+                      { key: 'avgPerPerson', label: 'Lương TB / NS', color: ODOO_PASTELS.mint },
+                    ]}
+                  />
+                </div>
+                <div className="xl:col-span-5">
+                  <OdooConversionFunnel
+                    title="Phễu Chuyển đổi CRM & Hội viên (Pipeline Funnel)"
+                    subtitle="Hành trình từ Hội viên / Lead đến Đơn hàng thực tế"
+                    stages={[
+                      {
+                        label: 'Hội viên & Lead CRM',
+                        count:
+                          dataset.hrmMktApproval.loyaltyMembersCount +
+                          dataset.hrmMktApproval.crmLeadsCount,
+                        sublabel: `${dataset.hrmMktApproval.activePromosCount} CTKM đang chạy`,
+                        color: ODOO_PASTELS.blue,
+                      },
+                      {
+                        label: 'Báo giá / Cơ hội',
+                        count: Math.max(
+                          dataset.executive.quotationsCount,
+                          dataset.executive.totalOrdersCount,
+                        ),
+                        sublabel: 'Đã tiếp cận & tư vấn',
+                        color: ODOO_PASTELS.rose,
+                      },
+                      {
+                        label: 'Đơn hàng chốt thành công',
+                        count: dataset.executive.totalOrdersCount,
+                        sublabel: fmtCompactVnd(dataset.executive.totalRevenueVnd),
+                        color: ODOO_PASTELS.mint,
+                      },
+                      {
+                        label: 'Phiếu duyệt hoàn tất',
+                        count: dataset.hrmMktApproval.approvalsApproved,
+                        sublabel: `${dataset.hrmMktApproval.approvalsPending} phiếu đang chờ`,
+                        color: ODOO_PASTELS.peach,
+                      },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
+                <OdooDonutChart
+                  title="Cơ cấu Trạng thái Luồng Phê duyệt Đa cấp"
+                  subtitle="Tỷ lệ phiếu đã duyệt, chờ duyệt & khác"
+                  data={[
+                    { name: 'Đã phê duyệt', value: dataset.hrmMktApproval.approvalsApproved, color: ODOO_PASTELS.mint },
+                    { name: 'Đang chờ duyệt', value: dataset.hrmMktApproval.approvalsPending, color: ODOO_PASTELS.peach },
+                    {
+                      name: 'Từ chối / Khác',
+                      value: Math.max(
+                        0,
+                        dataset.hrmMktApproval.approvalsTotal -
+                          dataset.hrmMktApproval.approvalsApproved -
+                          dataset.hrmMktApproval.approvalsPending,
+                      ),
+                      color: ODOO_PASTELS.rose,
+                    },
+                  ]}
+                  centerLabel="Tổng phiếu duyệt"
+                  centerValue={String(dataset.hrmMktApproval.approvalsTotal)}
+                  valueMode="count"
+                  height={200}
+                />
+                <OdooDonutChart
+                  title="Phân bổ Nhân sự theo Phòng ban"
+                  subtitle="Cơ cấu quân số đang làm việc toàn doanh nghiệp"
+                  data={dataset.hrmMktApproval.deptRows.slice(0, 7).map((d) => ({
+                    name: d.department,
+                    value: d.headcount,
+                  }))}
+                  centerLabel="Tổng nhân sự"
+                  centerValue={`${dataset.hrmMktApproval.employeesActive} NS`}
+                  valueMode="count"
+                  height={200}
                 />
               </div>
 
