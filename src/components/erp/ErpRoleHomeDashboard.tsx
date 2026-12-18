@@ -7,15 +7,19 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Database,
   Folder,
   FolderOpen,
   Grid3x3,
+  History,
   LayoutGrid,
   Lock,
   Network,
+  Plus,
   Search,
   Settings,
   ShieldCheck,
+  Star,
   UserCircle2,
 } from 'lucide-react';
 import type { ErpSubModuleId, ErpSuiteState } from '../../types/erpTypes';
@@ -40,6 +44,7 @@ import {
   type EffectiveErpRbac,
 } from '../../utils/erpRbacContext';
 import { openEmployeeProfileModal } from '../../utils/erpEmployeeOrgChart';
+import { matchViQuery } from '../../utils/erpSearchEngine';
 
 interface ErpRoleHomeDashboardProps {
   rbac: EffectiveErpRbac;
@@ -49,6 +54,11 @@ interface ErpRoleHomeDashboardProps {
   onOpenModule: (moduleId: ErpSubModuleId) => void;
   viewMode?: 'icons' | 'folders' | 'overview';
   searchQuery?: string;
+  pinnedModules?: ErpSubModuleId[];
+  recentModules?: ErpSubModuleId[];
+  onTogglePin?: (moduleId: ErpSubModuleId) => void;
+  onQuickCreateForModule?: (moduleId: ErpSubModuleId) => void;
+  onOpenUniversalLookup?: () => void;
   onOpenAppStore?: () => void;
   onOpenSettings?: () => void;
 }
@@ -821,6 +831,11 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
   onOpenModule,
   viewMode: controlledViewMode = 'icons',
   searchQuery: controlledSearchQuery,
+  pinnedModules = [],
+  recentModules = [],
+  onTogglePin,
+  onQuickCreateForModule,
+  onOpenUniversalLookup,
   onOpenAppStore,
   onOpenSettings,
 }) => {
@@ -888,14 +903,10 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
   }, [rbac, allModuleIds]);
 
   const filterSpecs = (list: OdooModuleShowcaseSpec[]) => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim();
     if (!q) return list;
     return list.filter(
-      (m) =>
-        m.title.toLowerCase().includes(q) ||
-        m.shortLabel.toLowerCase().includes(q) ||
-        m.tagline.toLowerCase().includes(q) ||
-        m.categoryLabel.toLowerCase().includes(q)
+      (m) => matchViQuery(q, m.shortLabel, m.title, m.tagline, m.categoryLabel) > 0
     );
   };
 
@@ -905,6 +916,34 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
     () => [...filteredCore, ...filteredUniversal],
     [filteredCore, filteredUniversal]
   );
+
+  const pinnedSet = useMemo(() => new Set(pinnedModules), [pinnedModules]);
+
+  const pinnedSpecs = useMemo(() => {
+    const allowedMap = new Map(allowedSpecs.map((m) => [m.id, m]));
+    return pinnedModules
+      .map((id) => allowedMap.get(id))
+      .filter((m): m is OdooModuleShowcaseSpec => Boolean(m));
+  }, [allowedSpecs, pinnedModules]);
+
+  const recentSpecs = useMemo(() => {
+    const allowedMap = new Map(allowedSpecs.map((m) => [m.id, m]));
+    return recentModules
+      .filter((id) => !pinnedSet.has(id) && allowedMap.has(id))
+      .slice(0, 4)
+      .map((id) => allowedMap.get(id)!);
+  }, [allowedSpecs, recentModules, pinnedSet]);
+
+  const homeQuickActions = useMemo(() => {
+    const defs: Array<{ moduleId: ErpSubModuleId; label: string }> = [
+      { moduleId: 'sales_fmcg', label: 'Đơn bán SO' },
+      { moduleId: 'warehouse_wms', label: 'Phiếu kho WMS' },
+      { moduleId: 'cash_treasury', label: 'Phiếu Thu / Chi' },
+      { moduleId: 'approvals', label: 'Phiếu Phê duyệt' },
+      { moduleId: 'procurement_rfq', label: 'Đơn mua PO' },
+    ];
+    return defs.filter((d) => isModuleAllowedForRbac(rbac, d.moduleId));
+  }, [rbac]);
 
   const roleSwitcherOptions = useMemo(() => {
     if (selectedDeptFilter === 'all') return COMPANY_DEMO_ACCOUNTS;
@@ -927,11 +966,108 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
 
   const qLower = searchQuery.trim().toLowerCase();
   const showAppsTile =
-    !qLower || 'ứng dụng app store kho phân hệ cài đặt'.includes(qLower) || 'ung dung'.includes(qLower);
+    !qLower || matchViQuery(qLower, 'ứng dụng app store kho phân hệ cài đặt') > 0;
   const showSettingsTile =
-    !qLower || 'cài đặt cai dat phân quyền rbac hệ thống settings'.includes(qLower);
+    !qLower || matchViQuery(qLower, 'cài đặt phân quyền rbac hệ thống settings') > 0;
 
   const canOpenReport360 = filteredAllowed.some((m) => m.id === 'reports_360');
+
+  const renderQuickAccessWorkbenchStrip = () => {
+    if (qLower) return null;
+    if (pinnedSpecs.length === 0 && recentSpecs.length === 0 && homeQuickActions.length === 0) {
+      return null;
+    }
+    return (
+      <div className="rounded-xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
+        {/* Pinned & Recent Row */}
+        {(pinnedSpecs.length > 0 || recentSpecs.length > 0) && (
+          <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800/80">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
+              <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
+              <span>Truy cập nhanh:</span>
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+              {pinnedSpecs.map((mod) => {
+                const Icon = mod.icon;
+                const live = mod.liveSummary(state, rbac);
+                return (
+                  <button
+                    key={`home-pin-${mod.id}`}
+                    type="button"
+                    onClick={() => onOpenModule(mod.id)}
+                    className="inline-flex h-7.5 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 text-xs font-medium text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700 whitespace-nowrap transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-indigo-700"
+                  >
+                    <Icon className={`h-3.5 w-3.5 shrink-0 ${mod.accentTextClass}`} />
+                    <span>{mod.shortLabel}</span>
+                    {live.badgeCount > 0 && (
+                      <span className="font-mono text-[10px] font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                        {live.badgeCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+              {recentSpecs.length > 0 && (
+                <>
+                  <span className="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5 hidden sm:inline-block" />
+                  <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                    <History className="h-3 w-3" />
+                    <span>Vừa mở:</span>
+                  </span>
+                  {recentSpecs.map((mod) => (
+                    <button
+                      key={`home-rec-${mod.id}`}
+                      type="button"
+                      onClick={() => onOpenModule(mod.id)}
+                      className="text-xs font-medium text-slate-600 hover:text-indigo-700 hover:underline underline-offset-4 dark:text-slate-300 dark:hover:text-indigo-400 whitespace-nowrap cursor-pointer"
+                    >
+                      {mod.shortLabel}
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* 1-Click Action Row */}
+        {(homeQuickActions.length > 0 || onOpenUniversalLookup) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50/60 px-3.5 py-2 dark:bg-slate-950/40">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap mr-0.5">
+                Thao tác 1 chạm:
+              </span>
+              {homeQuickActions.map((act) => (
+                <button
+                  key={`qa-${act.moduleId}`}
+                  type="button"
+                  onClick={() =>
+                    onQuickCreateForModule
+                      ? onQuickCreateForModule(act.moduleId)
+                      : onOpenModule(act.moduleId)
+                  }
+                  className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 hover:border-indigo-300 hover:text-indigo-700 whitespace-nowrap transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-700"
+                >
+                  <Plus className="h-3 w-3 text-indigo-600 dark:text-indigo-400" />
+                  <span>{act.label}</span>
+                </button>
+              ))}
+            </div>
+            {onOpenUniversalLookup && (
+              <button
+                type="button"
+                onClick={onOpenUniversalLookup}
+                className="inline-flex h-7 items-center gap-1.5 rounded-md bg-slate-900 px-2.5 text-[11px] font-semibold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer dark:bg-indigo-600 dark:hover:bg-indigo-500"
+              >
+                <Database className="h-3 w-3" />
+                <span>Tra cứu chứng từ & Xuất CSV</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   // =====================================================================
   // BUSINESS FOLDER VIEW ("Thư mục" — 2x2 icon folder cards)
@@ -939,6 +1075,7 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
   if (controlledViewMode === 'folders') {
     return (
       <div className="space-y-3">
+        {!qLower && <div className="mx-auto w-full max-w-6xl">{renderQuickAccessWorkbenchStrip()}</div>}
         {canOpenReport360 && !qLower && (
           <div className="mx-auto w-full max-w-6xl">
             <button
@@ -990,6 +1127,7 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
   if (controlledViewMode === 'icons') {
     return (
       <div className="mx-auto w-full max-w-6xl py-2 sm:py-3 space-y-3.5">
+        {renderQuickAccessWorkbenchStrip()}
         {canOpenReport360 && !qLower && (
           <button
             type="button"
@@ -1019,26 +1157,46 @@ export const ErpRoleHomeDashboard: React.FC<ErpRoleHomeDashboardProps> = ({
           {filteredAllowed.map((mod) => {
             const Icon = mod.icon;
             const live = mod.liveSummary(state, rbac);
+            const isPinned = pinnedSet.has(mod.id);
             return (
-              <button
-                key={mod.id}
-                type="button"
-                title={`${mod.title} — ${mod.tagline}`}
-                onClick={() => onOpenModule(mod.id)}
-                className="group flex flex-col items-center text-center focus:outline-none cursor-pointer"
-              >
-                <div className="relative flex h-14 w-14 sm:h-[60px] sm:w-[60px] items-center justify-center rounded-xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-slate-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-slate-700">
-                  <Icon className={`h-6 w-6 sm:h-[26px] sm:w-[26px] ${mod.accentTextClass}`} />
-                  {live.badgeCount > 0 && (
-                    <span className="absolute -right-1 -top-1 flex min-w-[18px] items-center justify-center rounded-md bg-rose-600 px-1 py-0.5 font-mono text-[10px] font-bold leading-none text-white tabular-nums shadow-xs">
-                      {live.badgeCount > 99 ? '99+' : live.badgeCount}
-                    </span>
-                  )}
-                </div>
-                <span className="mt-1.5 max-w-[96px] text-[12px] font-medium leading-tight text-slate-800 transition-colors group-hover:text-indigo-700 dark:text-slate-200 dark:group-hover:text-indigo-400 line-clamp-1">
-                  {mod.shortLabel}
-                </span>
-              </button>
+              <div key={mod.id} className="group relative flex flex-col items-center text-center">
+                <button
+                  type="button"
+                  title={`${mod.title} — ${mod.tagline}`}
+                  onClick={() => onOpenModule(mod.id)}
+                  className="flex flex-col items-center text-center focus:outline-none cursor-pointer"
+                >
+                  <div className="relative flex h-14 w-14 sm:h-[60px] sm:w-[60px] items-center justify-center rounded-xl border border-slate-200/85 bg-white shadow-xs transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-slate-300 group-hover:shadow-md group-active:scale-[0.97] dark:border-slate-800 dark:bg-slate-900 dark:group-hover:border-slate-700">
+                    <Icon className={`h-6 w-6 sm:h-[26px] sm:w-[26px] ${mod.accentTextClass}`} />
+                    {live.badgeCount > 0 && (
+                      <span className="absolute -right-1 -top-1 flex min-w-[18px] items-center justify-center rounded-md bg-rose-600 px-1 py-0.5 font-mono text-[10px] font-bold leading-none text-white tabular-nums shadow-xs">
+                        {live.badgeCount > 99 ? '99+' : live.badgeCount}
+                      </span>
+                    )}
+                  </div>
+                  <span className="mt-1.5 max-w-[96px] text-[12px] font-medium leading-tight text-slate-800 transition-colors group-hover:text-indigo-700 dark:text-slate-200 dark:group-hover:text-indigo-400 line-clamp-1">
+                    {mod.shortLabel}
+                  </span>
+                </button>
+                {onTogglePin && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTogglePin(mod.id);
+                    }}
+                    title={isPinned ? 'Bỏ ghim khỏi Truy cập nhanh' : 'Ghim vào Truy cập nhanh'}
+                    aria-label={isPinned ? `Bỏ ghim ${mod.shortLabel}` : `Ghim ${mod.shortLabel}`}
+                    className={`absolute top-0 left-1/2 -translate-x-8 -translate-y-1 flex h-5 w-5 items-center justify-center rounded-full border bg-white shadow-xs transition-opacity cursor-pointer dark:bg-slate-900 ${
+                      isPinned
+                        ? 'border-amber-300 text-amber-500 opacity-100 dark:border-amber-700'
+                        : 'border-slate-200 text-slate-400 opacity-0 group-hover:opacity-100 hover:text-amber-500 dark:border-slate-700'
+                    }`}
+                  >
+                    <Star className={`h-2.5 w-2.5 ${isPinned ? 'fill-current' : ''}`} />
+                  </button>
+                )}
+              </div>
             );
           })}
 
@@ -1783,22 +1941,18 @@ export const DashboardOdooRoleStrip: React.FC<DashboardOdooRoleStripProps> = ({
       if (spec) list.push(spec);
     }
 
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim();
     if (!q) return list;
     return list.filter(
-      (m) =>
-        m.shortLabel.toLowerCase().includes(q) ||
-        m.title.toLowerCase().includes(q) ||
-        m.tagline.toLowerCase().includes(q) ||
-        m.categoryLabel.toLowerCase().includes(q)
+      (m) => matchViQuery(q, m.shortLabel, m.title, m.tagline, m.categoryLabel) > 0
     );
   }, [effectiveRbac, disabledSet, searchQuery]);
 
   const qLower = searchQuery.trim().toLowerCase();
   const showAppsTile =
-    !qLower || 'ứng dụng app store kho phân hệ cài đặt'.includes(qLower) || 'ung dung'.includes(qLower);
+    !qLower || matchViQuery(qLower, 'ứng dụng app store kho phân hệ cài đặt') > 0;
   const showSettingsTile =
-    !qLower || 'cài đặt cai dat phân quyền rbac hệ thống settings'.includes(qLower);
+    !qLower || matchViQuery(qLower, 'cài đặt phân quyền rbac hệ thống settings') > 0;
 
   if (layoutMode === 'folders') {
     return (

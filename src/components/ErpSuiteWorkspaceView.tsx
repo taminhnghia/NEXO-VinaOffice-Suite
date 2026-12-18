@@ -24,6 +24,7 @@ import {
   Command,
   Compass,
   Crown,
+  Database,
   Factory,
   FileSignature,
   FileSpreadsheet,
@@ -39,6 +40,8 @@ import {
   MapPin,
   Megaphone,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Printer,
   QrCode,
@@ -51,6 +54,7 @@ import {
   ShoppingCart,
   Sparkles,
   Stamp,
+  Star,
   Tv,
   UserCheck,
   UserCircle2,
@@ -134,6 +138,18 @@ import {
   exportReport360Excel10Sheets,
   openReport360PrintPreview,
 } from '../utils/erpReport360Export';
+import { ErpQuickNavSidebar } from './erp/ErpQuickNavSidebar';
+import { ErpUniversalLookupDrawer } from './erp/ErpUniversalLookupDrawer';
+import {
+  matchViQuery,
+  readErpQuickSidebarOpen,
+  readPinnedErpModules,
+  searchErpUniversal,
+  subscribePinnedErpModules,
+  togglePinnedErpModule,
+  writeErpQuickSidebarOpen,
+} from '../utils/erpSearchEngine';
+import { openEmployeeProfileModal } from '../utils/erpEmployeeOrgChart';
 
 type ErpGroupKey = 'governance' | 'core' | 'industry' | 'collab';
 
@@ -696,6 +712,21 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
   const [desktopMenuOpen, setDesktopMenuOpen] = useState(false);
   const [interlinkMenuOpen, setInterlinkMenuOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [pinnedModules, setPinnedModules] = useState<ErpSubModuleId[]>(() => readPinnedErpModules());
+  const [quickSidebarOpen, setQuickSidebarOpen] = useState<boolean>(() => readErpQuickSidebarOpen());
+  const [lookupOpen, setLookupOpen] = useState(false);
+  const [lookupInitialQuery, setLookupInitialQuery] = useState('');
+  const handleTogglePinModule = useCallback((id: ErpSubModuleId) => {
+    setPinnedModules(togglePinnedErpModule(id));
+  }, []);
+  const handleToggleQuickSidebar = useCallback(() => {
+    setQuickSidebarOpen((prev) => {
+      const next = !prev;
+      writeErpQuickSidebarOpen(next);
+      return next;
+    });
+  }, []);
+  useEffect(() => subscribePinnedErpModules(setPinnedModules), []);
   const [subTabsCollapsed, setSubTabsCollapsed] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -849,6 +880,32 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCommandOpen((v) => !v);
+        return;
+      }
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+      const isEditing =
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        Boolean((e.target as HTMLElement | null)?.isContentEditable);
+      if (isEditing) return;
+
+      if (e.altKey && !e.ctrlKey && !e.metaKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'l') {
+          e.preventDefault();
+          setLookupInitialQuery('');
+          setLookupOpen((v) => !v);
+        } else if (k === 'n') {
+          e.preventDefault();
+          setQuickCreateOpen(true);
+        } else if (k === 'h') {
+          e.preventDefault();
+          setRoleHomeOpen((v) => !v);
+        } else if (k === 'b') {
+          e.preventDefault();
+          handleToggleQuickSidebar();
+        }
       }
     };
     window.addEventListener('keydown', onGlobalKeyDown);
@@ -858,7 +915,7 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
         window.clearTimeout(cloudSaveTimerRef.current);
       }
     };
-  }, []);
+  }, [handleToggleQuickSidebar]);
 
   useEffect(() => {
     if (!desktopMenuOpen && !interlinkMenuOpen && !exportMenuOpen) return;
@@ -1413,16 +1470,13 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
   }, [visibleModules, pendingCounts]);
 
   const filteredDesktopGroups = useMemo(() => {
-    const q = menuQuery.trim().toLowerCase();
+    const q = menuQuery.trim();
     if (!q) return pickerGroups;
     return pickerGroups
       .map((g) => ({
         ...g,
         items: g.items.filter(
-          (item) =>
-            item.label.toLowerCase().includes(q) ||
-            (item.subtitle || '').toLowerCase().includes(q) ||
-            g.label.toLowerCase().includes(q)
+          (item) => matchViQuery(q, item.label, item.subtitle, g.label) > 0
         ),
       }))
       .filter((g) => g.items.length > 0);
@@ -1438,178 +1492,11 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
     }));
   }, [visibleModules]);
 
-  // Global cross-module ERP search
+  // Global cross-module ERP search (Vietnamese accent-free across all 14 domains)
   const searchResults = useMemo(() => {
-    const q = globalQuery.trim().toLowerCase();
+    const q = globalQuery.trim();
     if (!q || !state) return [];
-    const hits: Array<{
-      key: string;
-      code: string;
-      title: string;
-      moduleId: ErpSubModuleId;
-      moduleLabel: string;
-      detail?: ErpDetailTarget;
-    }> = [];
-
-    for (const a of state.approvals || []) {
-      if (a.code.toLowerCase().includes(q) || a.title.toLowerCase().includes(q)) {
-        hits.push({
-          key: a.id,
-          code: a.code,
-          title: a.title,
-          moduleId: 'approvals',
-          moduleLabel: 'Phê duyệt',
-          detail: { type: 'approval', id: a.id },
-        });
-      }
-    }
-    for (const d of state.esignDocs || []) {
-      if (d.code.toLowerCase().includes(q) || d.title.toLowerCase().includes(q)) {
-        hits.push({
-          key: d.id,
-          code: d.code,
-          title: d.title,
-          moduleId: 'esign',
-          moduleLabel: 'Ký tên điện tử',
-          detail: { type: 'esign', id: d.id },
-        });
-      }
-    }
-    for (const m of state.manufacturingOrders || []) {
-      if (m.code.toLowerCase().includes(q) || m.productName.toLowerCase().includes(q)) {
-        hits.push({
-          key: m.id,
-          code: m.code,
-          title: m.productName,
-          moduleId: 'mrp_qc',
-          moduleLabel: 'Sản xuất MRP',
-          detail: { type: 'mo', id: m.id },
-        });
-      }
-    }
-    for (const j of state.journalEntries || []) {
-      if (j.code.toLowerCase().includes(q) || j.description.toLowerCase().includes(q)) {
-        hits.push({
-          key: j.id,
-          code: j.code,
-          title: j.description,
-          moduleId: 'accounting_gl',
-          moduleLabel: 'Kế toán Sổ cái',
-          detail: { type: 'journal', id: j.id },
-        });
-      }
-    }
-    for (const so of state.salesOrders || []) {
-      if (so.code.toLowerCase().includes(q) || so.customerName.toLowerCase().includes(q)) {
-        hits.push({
-          key: so.id,
-          code: so.code,
-          title: `${so.customerName} (${so.lines.length} SKU)`,
-          moduleId: 'sales_fmcg',
-          moduleLabel: 'Bán hàng FMCG',
-          detail: { type: 'so', id: so.id },
-        });
-      }
-    }
-    for (const tr of state.warehouseTransfers || []) {
-      if (
-        tr.code.toLowerCase().includes(q) ||
-        tr.sourceDocCode.toLowerCase().includes(q) ||
-        tr.partnerName.toLowerCase().includes(q)
-      ) {
-        hits.push({
-          key: tr.id,
-          code: tr.code,
-          title: `${tr.partnerName} · ${tr.sourceDocCode}`,
-          moduleId: 'warehouse_wms',
-          moduleLabel: 'Kho WMS',
-          detail: { type: 'transfer', id: tr.id },
-        });
-      }
-    }
-    for (const dbEntry of state.debtEntries || []) {
-      if (
-        dbEntry.code.toLowerCase().includes(q) ||
-        dbEntry.partnerName.toLowerCase().includes(q) ||
-        dbEntry.sourceDocCode.toLowerCase().includes(q)
-      ) {
-        hits.push({
-          key: dbEntry.id,
-          code: dbEntry.code,
-          title: `${dbEntry.type === 'receivable' ? 'Phải thu 131' : 'Phải trả 331'} — ${dbEntry.partnerName}`,
-          moduleId: 'accounting_gl',
-          moduleLabel: 'Công nợ Kế toán',
-          detail: { type: 'debt', id: dbEntry.id },
-        });
-      }
-    }
-    for (const rem of state.storeRemittances || []) {
-      if (
-        rem.code.toLowerCase().includes(q) ||
-        rem.fromVaultName.toLowerCase().includes(q) ||
-        rem.submittedBy.toLowerCase().includes(q)
-      ) {
-        hits.push({
-          key: rem.id,
-          code: rem.code,
-          title: `Nộp tiền: ${rem.fromVaultName} → ${rem.toVaultName}`,
-          moduleId: 'cash_treasury',
-          moduleLabel: 'Két & Nộp tiền',
-        });
-      }
-    }
-    for (const tx of state.cashTransactions || []) {
-      if (
-        tx.code.toLowerCase().includes(q) ||
-        tx.counterpartyName.toLowerCase().includes(q) ||
-        tx.description.toLowerCase().includes(q)
-      ) {
-        hits.push({
-          key: tx.id,
-          code: tx.code,
-          title: `${tx.direction === 'in' ? 'Phiếu Thu' : 'Phiếu Chi'} — ${tx.counterpartyName}`,
-          moduleId: 'cash_treasury',
-          moduleLabel: 'Két & Sổ quỹ',
-          detail: { type: 'cash', id: tx.id },
-        });
-      }
-    }
-    for (const r of state.rfqs || []) {
-      if (r.code.toLowerCase().includes(q) || r.itemName.toLowerCase().includes(q)) {
-        hits.push({
-          key: r.id,
-          code: r.code,
-          title: r.itemName,
-          moduleId: 'procurement_rfq',
-          moduleLabel: 'Mua hàng RFQ',
-          detail: { type: 'rfq', id: r.id },
-        });
-      }
-    }
-    for (const mr of state.maintenanceRequests || []) {
-      if (mr.code.toLowerCase().includes(q) || mr.equipmentName.toLowerCase().includes(q)) {
-        hits.push({
-          key: mr.id,
-          code: mr.code,
-          title: `${mr.equipmentName} — ${mr.issueSummary}`,
-          moduleId: 'maintenance',
-          moduleLabel: 'Bảo dưỡng',
-          detail: { type: 'maintenance', id: mr.id },
-        });
-      }
-    }
-    for (const doc of state.workspaceDocs || []) {
-      if (doc.title.toLowerCase().includes(q)) {
-        hits.push({
-          key: doc.id,
-          code: doc.fileType.toUpperCase(),
-          title: doc.title,
-          moduleId: 'docs_sheets_esg',
-          moduleLabel: 'Tài liệu',
-        });
-      }
-    }
-    return hits.slice(0, 8);
+    return searchErpUniversal(state, q, { domain: 'all', limit: 10 });
   }, [globalQuery, state]);
 
   const activityLogs = state?.activityLogs || [];
@@ -1668,7 +1555,7 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
               type="text"
               value={homeSearch}
               onChange={(e) => setHomeSearch(e.target.value)}
-              placeholder="Tìm ứng dụng nhanh..."
+              placeholder="Tìm ứng dụng (gõ không dấu)..."
               className="h-8.5 w-full rounded-lg border border-slate-200 bg-slate-50/80 pl-8 pr-7 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
             {homeSearch && (
@@ -1683,8 +1570,31 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
             )}
           </div>
 
-          {/* Right Controls: Role Switcher + Grid / Folder / Overview Toggle + Refresh */}
+          {/* Right Controls: Universal Lookup + Ctrl+K + Role Switcher + Grid / Folder / Overview Toggle + Refresh */}
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setLookupInitialQuery(homeSearch);
+                setLookupOpen(true);
+              }}
+              title="Tra cứu chứng từ, khách hàng, SKU & nhân sự toàn ERP (Alt+L)"
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 whitespace-nowrap cursor-pointer dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+            >
+              <Database className="h-3.5 w-3.5 shrink-0" />
+              <span>Tra cứu ERP</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              title="Bảng lệnh nhanh (Ctrl+K)"
+              className="hidden sm:inline-flex h-8.5 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50 whitespace-nowrap cursor-pointer dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+            >
+              <Command className="h-3.5 w-3.5 shrink-0" />
+              <span className="font-mono text-[11px]">Ctrl+K</span>
+            </button>
+
             {isManager && (
               <div className="flex items-center gap-1.5">
                 <UserCircle2 className="h-4 w-4 text-slate-400 shrink-0 hidden sm:block" />
@@ -1768,6 +1678,19 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
               <div className="flex items-center gap-1.5 min-w-0">
                 <button
                   type="button"
+                  onClick={handleToggleQuickSidebar}
+                  title={quickSidebarOpen ? 'Thu gọn thanh phân hệ bên trái (Alt+B)' : 'Mở thanh phân hệ bên trái (Alt+B)'}
+                  className="hidden lg:flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  {quickSidebarOpen ? (
+                    <PanelLeftClose className="h-3.5 w-3.5" />
+                  ) : (
+                    <PanelLeftOpen className="h-3.5 w-3.5" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
                   onClick={onOpenAppLauncher}
                   title="Kho Ứng dụng ERP"
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors cursor-pointer dark:bg-indigo-500"
@@ -1778,7 +1701,7 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setRoleHomeOpen((v) => !v)}
-                  title="Bàn làm việc NEXO theo Vai trò"
+                  title="Bàn làm việc NEXO theo Vai trò (Alt+H)"
                   className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
                   <Home className="h-3.5 w-3.5 shrink-0" />
@@ -1919,6 +1842,29 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                     </div>
                   )}
                 </div>
+
+                {/* Pin / Unpin Active Module to Quick Favorites */}
+                <button
+                  type="button"
+                  onClick={() => handleTogglePinModule(effectiveActive)}
+                  title={
+                    pinnedModules.includes(effectiveActive)
+                      ? 'Bỏ ghim phân hệ này khỏi Truy cập nhanh'
+                      : 'Ghim phân hệ này vào Truy cập nhanh'
+                  }
+                  aria-label="Ghim phân hệ hiện tại"
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+                    pinnedModules.includes(effectiveActive)
+                      ? 'border-amber-200 bg-amber-50/90 text-amber-600 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-400'
+                      : 'border-slate-200 bg-white text-slate-400 hover:text-amber-500 dark:border-slate-700 dark:bg-slate-950'
+                  }`}
+                >
+                  <Star
+                    className={`h-3.5 w-3.5 ${
+                      pinnedModules.includes(effectiveActive) ? 'fill-current' : ''
+                    }`}
+                  />
+                </button>
 
                 {/* Direct 1-click Shortcut: Báo cáo 360° */}
                 {visibleModules.some((m) => m.id === 'reports_360') && (
@@ -2113,14 +2059,14 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                   </button>
                 )}
 
-                {/* Compact Global Search + Ctrl+K Trigger */}
+                {/* Compact Global Search + Universal Lookup + Ctrl+K Trigger */}
                 <div className="relative hidden xl:block">
                   <Search className="pointer-events-none absolute left-2 top-2 h-3.5 w-3.5 text-slate-400" />
                   <input
                     type="text"
                     value={globalQuery}
                     onChange={(e) => setGlobalQuery(e.target.value)}
-                    placeholder="Tìm mã..."
+                    placeholder="Tìm nhanh..."
                     className="h-8 w-28 2xl:w-36 rounded-lg border border-slate-200 bg-slate-50 pl-7 pr-6 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                   />
                   {globalQuery && (
@@ -2133,34 +2079,68 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                     </button>
                   )}
                   {searchResults.length > 0 && (
-                    <div className="absolute right-0 top-9 z-50 w-80 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-                      {searchResults.map((hit) => (
+                    <div className="absolute right-0 top-9 z-50 w-96 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                      <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                        {searchResults.map((hit) => (
+                          <button
+                            key={hit.key}
+                            type="button"
+                            onClick={() => {
+                              if (hit.employeeCode) {
+                                openEmployeeProfileModal({ employeeCode: hit.employeeCode });
+                              } else if (hit.detail) {
+                                handleOpenDetailGuarded(hit.detail);
+                              } else {
+                                handleOpenErpModule(hit.moduleId);
+                              }
+                              setGlobalQuery('');
+                            }}
+                            className="flex w-full items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="font-mono text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
+                                {hit.code} · {hit.typeLabel}
+                              </div>
+                              <div className="truncate font-semibold text-slate-900 dark:text-slate-100">
+                                {hit.title}
+                              </div>
+                              <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                                {hit.subtitle}
+                              </div>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                      <div className="border-t border-slate-100 pt-1.5 mt-1 dark:border-slate-800">
                         <button
-                          key={hit.key}
                           type="button"
                           onClick={() => {
-                            if (hit.detail) {
-                              handleOpenDetailGuarded(hit.detail);
-                            } else {
-                              handleOpenErpModule(hit.moduleId);
-                            }
+                            setLookupInitialQuery(globalQuery);
+                            setLookupOpen(true);
                             setGlobalQuery('');
                           }}
-                          className="flex w-full items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-100 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 dark:bg-slate-800 dark:text-indigo-300 cursor-pointer"
                         >
-                          <div className="min-w-0">
-                            <div className="font-mono-num text-[11px] font-semibold text-sky-600 dark:text-sky-400">
-                              {hit.code} · {hit.moduleLabel}
-                            </div>
-                            <div className="truncate font-medium text-slate-900 dark:text-slate-100">
-                              {hit.title}
-                            </div>
-                          </div>
+                          <Database className="h-3 w-3" />
+                          <span>Mở Tra cứu đầy đủ & Xuất CSV →</span>
                         </button>
-                      ))}
+                      </div>
                     </div>
                   )}
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLookupInitialQuery(globalQuery);
+                    setLookupOpen(true);
+                  }}
+                  title="Tra cứu toàn hệ thống ERP & Xuất CSV (Alt+L)"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 whitespace-nowrap cursor-pointer dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300"
+                >
+                  <Database className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden 2xl:inline">Tra cứu</span>
+                </button>
 
                 <button
                   type="button"
@@ -2552,7 +2532,7 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
               autoFocus
               value={globalQuery}
               onChange={(e) => setGlobalQuery(e.target.value)}
-              placeholder="Tìm mã phiếu duyệt, lệnh SX, bút toán..."
+              placeholder="Tìm không dấu: mã SO/PO, SKU, nhân sự, chứng từ..."
               className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
             {globalQuery && (
@@ -2573,6 +2553,8 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                     onClick={() => {
                       if (hit.detail) {
                         handleOpenDetailGuarded(hit.detail);
+                      } else if (hit.employeeCode) {
+                        openEmployeeProfileModal({ employeeCode: hit.employeeCode });
                       } else {
                         handleOpenErpModule(hit.moduleId);
                       }
@@ -2638,16 +2620,29 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
           </div>
         )}
 
-        {/* Mobile Interlink Quick Trigger */}
+        {/* Mobile Interlink & Universal Lookup Quick Trigger */}
         <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setInterlinkSheetOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 text-[11px] font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
-          >
-            <Link2 className="h-3.5 w-3.5" />
-            <span>Luồng liên kết & Điều hướng</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setInterlinkSheetOpen(true)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 text-[11px] font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+            >
+              <Link2 className="h-3.5 w-3.5" />
+              <span>Liên kết</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLookupInitialQuery('');
+                setLookupOpen(true);
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              <Database className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+              <span>Tra cứu</span>
+            </button>
+          </div>
           {visibleModules.some((m) => m.id === 'reports_360') && (
             <button
               type="button"
@@ -2944,12 +2939,42 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                 onOpenModule={handleOpenErpModule}
                 viewMode={homeViewMode}
                 searchQuery={homeSearch}
+                pinnedModules={pinnedModules}
+                recentModules={recentModules}
+                onTogglePin={handleTogglePinModule}
+                onQuickCreateForModule={(modId) => {
+                  if (handleOpenErpModule(modId)) {
+                    setQuickCreateOpen(true);
+                  }
+                }}
+                onOpenUniversalLookup={() => {
+                  setLookupInitialQuery(homeSearch);
+                  setLookupOpen(true);
+                }}
                 onOpenAppStore={onOpenAppStore || onOpenAppLauncher}
                 onOpenSettings={onOpenSettings || (() => handleOpenErpModule('enterprise_suite'))}
               />
             )
           ) : (
-            <>
+            <div className="flex items-start gap-4">
+              {quickSidebarOpen && (
+                <ErpQuickNavSidebar
+                  activeModuleId={effectiveActive}
+                  groups={ERP_GROUPS}
+                  visibleModules={visibleModules}
+                  pinnedModules={pinnedModules}
+                  recentModules={recentModules}
+                  pendingCounts={pendingCounts}
+                  onSelectModule={handleOpenErpModule}
+                  onTogglePin={handleTogglePinModule}
+                  onOpenLookup={() => {
+                    setLookupInitialQuery('');
+                    setLookupOpen(true);
+                  }}
+                  onOpenQuickCreate={() => setQuickCreateOpen(true)}
+                />
+              )}
+              <div className="min-w-0 flex-1 space-y-3 sm:space-y-4">
           {effectiveActive !== 'reports_360' && (
             <ErpModuleDashboard
               activeSubModule={effectiveActive}
@@ -3195,7 +3220,8 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
             onSelectModule={handleOpenErpModule}
             onNavigateWorkspace={onNavigateWorkspaceTab}
           />
-            </>
+              </div>
+            </div>
           )}
 
           <ErpQuickCreateModal
@@ -3223,6 +3249,15 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
             currentUserName={currentUserName}
           />
 
+          <ErpUniversalLookupDrawer
+            open={lookupOpen}
+            onClose={() => setLookupOpen(false)}
+            initialQuery={lookupInitialQuery}
+            state={state}
+            onOpenDetail={handleOpenDetailGuarded}
+            onNavigateModule={handleOpenErpModule}
+          />
+
           <ErpDriveBackupModal
             open={driveBackupOpen}
             onClose={() => setDriveBackupOpen(false)}
@@ -3242,6 +3277,7 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
         open={commandOpen}
         onClose={() => setCommandOpen(false)}
         modules={commandModules}
+        pinnedModules={pinnedModules}
         state={state}
         onSelectModule={handleOpenErpModule}
         onOpenQuickCreate={(sub) => {
@@ -3251,6 +3287,10 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
         }}
         onOpenRecordDetail={(_sub, target) => {
           handleOpenDetailGuarded(target);
+        }}
+        onOpenUniversalLookup={(q) => {
+          setLookupInitialQuery(q);
+          setLookupOpen(true);
         }}
       />
 
