@@ -237,7 +237,7 @@ export const ErpEnterpriseCockpitTab: React.FC<ErpEnterpriseCockpitTabProps> = (
   const weeklyForecast = useMemo(() => {
     const openingCash = vaults.reduce((s, v) => s + v.currentBalanceVnd, 0);
     const weeklyOpexBase = Math.round(
-      ((state.costAllocationPools || []).filter((p) => p.active).reduce((s, p) => s + p.amountVnd, 0) || 40_000_000) /
+      (state.costAllocationPools || []).filter((p) => p.active).reduce((s, p) => s + p.amountVnd, 0) /
         4.33
     );
     const monthlyPayroll = (state.employeeContracts || []).reduce((s, e) => s + (e.baseSalaryVnd || 0), 0);

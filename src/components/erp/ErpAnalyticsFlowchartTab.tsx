@@ -249,12 +249,12 @@ export const ErpAnalyticsFlowchartTab: React.FC<ErpAnalyticsFlowchartTabProps> =
       { name: 'Quá hạn FEFO', value: expiredLots },
     ].filter((x) => x.value > 0);
 
-    // 5. Rolling 6-Period Forecast & What-If Scenario Series
-    const baseMonthlyRev = Math.max(totalRevenue, 35_000_000);
-    const baseMonthlyCost = Math.max(totalCogs + totalOpex, baseMonthlyRev * 0.72);
-    const monthlyCashBase = Math.max(
-      (state.cashVaults || []).reduce((s, r) => s + (r.currentBalanceVnd || 0), 0),
-      25_000_000
+    // 5. Rolling 6-Period Forecast & What-If Scenario Series (strictly from real actuals; 0 stays 0)
+    const baseMonthlyRev = totalRevenue;
+    const baseMonthlyCost = totalCogs + totalOpex;
+    const monthlyCashBase = (state.cashVaults || []).reduce(
+      (s, r) => s + (r.currentBalanceVnd || 0),
+      0
     );
 
     const forecastSeries = [

@@ -46,7 +46,7 @@ export const TvWarRoomOverlay: React.FC<TvWarRoomOverlayProps> = ({
 }) => {
   const [now, setNow] = useState(() => new Date());
   const [squads, setSquads] = useState<SalesSquadRecord[]>([]);
-  const [targetVnd, setTargetVnd] = useState(monthlyTargetVnd || 500_000_000);
+  const [targetVnd, setTargetVnd] = useState(monthlyTargetVnd || 0);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [celebration, setCelebration] = useState<DealAlertBanner | null>(null);
   const knownOrderIdsRef = useRef<Set<string>>(new Set());
@@ -172,7 +172,8 @@ export const TvWarRoomOverlay: React.FC<TvWarRoomOverlayProps> = ({
       .reduce((s, o) => s + (o.currency === 'USD' ? o.amount * 25500 : o.amount), 0);
   }, [orders]);
 
-  const targetProgressPct = Math.min(100, Math.round((totalRevenueVnd / Math.max(1, targetVnd)) * 100));
+  const targetProgressPct =
+    targetVnd > 0 ? Math.min(100, Math.round((totalRevenueVnd / targetVnd) * 100)) : 0;
 
   // Sales Squads live ranking
   const squadRankings = useMemo(() => {
@@ -189,10 +190,9 @@ export const TvWarRoomOverlay: React.FC<TvWarRoomOverlayProps> = ({
           (s, o) => s + (o.currency === 'USD' ? o.amount * 25500 : o.amount),
           0
         );
-        const pct = Math.min(
-          150,
-          Math.round((rev / Math.max(1, sq.monthlyTargetVnd || 100_000_000)) * 100)
-        );
+        const sqTargetVnd = sq.monthlyTargetVnd || 0;
+        const pct =
+          sqTargetVnd > 0 ? Math.min(150, Math.round((rev / sqTargetVnd) * 100)) : 0;
         return {
           squad: sq,
           revenueVnd: rev,

@@ -111,9 +111,41 @@ const ErpNexoHorizonSuitePanel = lazy(() => import('./erp/ErpNexoHorizonSuitePan
 const ErpReport360HubPanel = lazy(() => import('./erp/ErpReport360HubPanel').then((m) => ({ default: m.ErpReport360HubPanel })));
 const ErpMarketingSuitePanel = lazy(() => import('./erp/ErpMarketingSuitePanel').then((m) => ({ default: m.ErpMarketingSuitePanel })));
 const ErpQrGpsAttendancePanel = lazy(() => import('./erp/ErpQrGpsAttendancePanel').then((m) => ({ default: m.ErpQrGpsAttendancePanel })));
-import { ERP_QUICK_CREATE_LABEL, ErpQuickCreateModal } from './erp/ErpQuickCreateModal';
-import { ErpCommandPalette } from './erp/ErpCommandPalette';
-import { ErpRecordDetailDrawer, type ErpDetailTarget } from './erp/ErpRecordDetailDrawer';
+import { ERP_QUICK_CREATE_LABEL } from './erp/erpQuickCreateLabels';
+import type { ErpDetailTarget } from './erp/ErpRecordDetailDrawer';
+import type { AutomationHubTab } from './erp/ErpAutomationHubModal';
+const ErpQuickCreateModal = lazy(() =>
+  import('./erp/ErpQuickCreateModal').then((m) => ({ default: m.ErpQuickCreateModal }))
+);
+const ErpCommandPalette = lazy(() =>
+  import('./erp/ErpCommandPalette').then((m) => ({ default: m.ErpCommandPalette }))
+);
+const ErpRecordDetailDrawer = lazy(() =>
+  import('./erp/ErpRecordDetailDrawer').then((m) => ({ default: m.ErpRecordDetailDrawer }))
+);
+const ErpUniversalLookupDrawer = lazy(() =>
+  import('./erp/ErpUniversalLookupDrawer').then((m) => ({ default: m.ErpUniversalLookupDrawer }))
+);
+const ErpExecutiveActionCenterDrawer = lazy(() =>
+  import('./erp/ErpExecutiveActionCenterDrawer').then((m) => ({
+    default: m.ErpExecutiveActionCenterDrawer,
+  }))
+);
+const ErpDriveBackupModal = lazy(() =>
+  import('./erp/ErpDriveBackupModal').then((m) => ({ default: m.ErpDriveBackupModal }))
+);
+const ErpVersionCenterModal = lazy(() =>
+  import('./erp/ErpVersionCenterModal').then((m) => ({ default: m.ErpVersionCenterModal }))
+);
+const ErpBulkImportModal = lazy(() =>
+  import('./erp/ErpBulkImportModal').then((m) => ({ default: m.ErpBulkImportModal }))
+);
+const ErpSetupWizardModal = lazy(() =>
+  import('./erp/ErpSetupWizardModal').then((m) => ({ default: m.ErpSetupWizardModal }))
+);
+const ErpAutomationHubModal = lazy(() =>
+  import('./erp/ErpAutomationHubModal').then((m) => ({ default: m.ErpAutomationHubModal }))
+);
 import { resolveTargetByCode } from './erp/erpOrderLinkResolver';
 import {
   ERP_DIRECT_NAVIGATE_MODULE_EVENT,
@@ -126,15 +158,6 @@ import { ErpEmployeeProfileModal } from './erp/ErpEmployeeProfileModal';
 import { ErpRoleHomeDashboard } from './erp/ErpRoleHomeDashboard';
 import { ERP_OPEN_ROLE_HOME_EVENT } from '../data/erpRoleDashboardConfig';
 import { ErpModuleDashboard } from './erp/ErpModuleDashboard';
-import { ErpDriveBackupModal } from './erp/ErpDriveBackupModal';
-import { ErpExecutiveActionCenterDrawer } from './erp/ErpExecutiveActionCenterDrawer';
-import { ErpVersionCenterModal } from './erp/ErpVersionCenterModal';
-import { ErpBulkImportModal } from './erp/ErpBulkImportModal';
-import { ErpSetupWizardModal } from './erp/ErpSetupWizardModal';
-import {
-  ErpAutomationHubModal,
-  type AutomationHubTab,
-} from './erp/ErpAutomationHubModal';
 import {
   APP_VERSION_INFO,
   applyHardAppUpgrade,
@@ -152,13 +175,7 @@ import {
   readRecentErpModules,
   type WorkspaceNavTarget,
 } from './erp/erpInterlinkConfig';
-import {
-  computeReport360Metrics,
-  exportReport360Excel10Sheets,
-  openReport360PrintPreview,
-} from '../utils/erpReport360Export';
 import { ErpQuickNavSidebar } from './erp/ErpQuickNavSidebar';
-import { ErpUniversalLookupDrawer } from './erp/ErpUniversalLookupDrawer';
 import {
   SIMPLE_MODE_MODULE_IDS,
   matchViQuery,
@@ -2364,8 +2381,12 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                         <button
                           type="button"
                           disabled={!effectiveRbac.canExportExcel}
-                          onClick={() => {
-                            const ds = computeReport360Metrics(state, {
+                          onClick={async () => {
+                            setExportMenuOpen(false);
+                            const { computeReport360Metrics, exportReport360Excel10Sheets } = await import(
+                              '../utils/erpReport360Export'
+                            );
+                            const filterOpts = {
                               fromDate: '',
                               toDate: '',
                               branch: 'all',
@@ -2373,21 +2394,9 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                               staff: 'all',
                               channel: 'all',
                               search: '',
-                            });
-                            exportReport360Excel10Sheets(
-                              ds,
-                              {
-                                fromDate: '',
-                                toDate: '',
-                                branch: 'all',
-                                region: 'all',
-                                staff: 'all',
-                                channel: 'all',
-                                search: '',
-                              },
-                              effectiveRbac
-                            );
-                            setExportMenuOpen(false);
+                            };
+                            const ds = computeReport360Metrics(state, filterOpts);
+                            exportReport360Excel10Sheets(ds, filterOpts, effectiveRbac);
                           }}
                           className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-800 hover:bg-emerald-50 hover:text-emerald-800 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
                         >
@@ -2396,8 +2405,12 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            const ds = computeReport360Metrics(state, {
+                          onClick={async () => {
+                            setExportMenuOpen(false);
+                            const { computeReport360Metrics, openReport360PrintPreview } = await import(
+                              '../utils/erpReport360Export'
+                            );
+                            const filterOpts = {
                               fromDate: '',
                               toDate: '',
                               branch: 'all',
@@ -2405,21 +2418,9 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                               staff: 'all',
                               channel: 'all',
                               search: '',
-                            });
-                            openReport360PrintPreview(
-                              ds,
-                              {
-                                fromDate: '',
-                                toDate: '',
-                                branch: 'all',
-                                region: 'all',
-                                staff: 'all',
-                                channel: 'all',
-                                search: '',
-                              },
-                              effectiveRbac
-                            );
-                            setExportMenuOpen(false);
+                            };
+                            const ds = computeReport360Metrics(state, filterOpts);
+                            openReport360PrintPreview(ds, filterOpts, effectiveRbac);
                           }}
                           className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
                         >
@@ -3437,81 +3438,99 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
             </div>
           )}
 
-          <ErpQuickCreateModal
-            open={quickCreateOpen}
-            onClose={() => setQuickCreateOpen(false)}
-            activeSubModule={effectiveActive}
-            state={state}
-            onStateChange={mergeErpState}
-            isManager={isManager}
-            currentUserName={currentUserName}
-          />
+          <Suspense fallback={null}>
+            {quickCreateOpen && (
+              <ErpQuickCreateModal
+                open={quickCreateOpen}
+                onClose={() => setQuickCreateOpen(false)}
+                activeSubModule={effectiveActive}
+                state={state}
+                onStateChange={mergeErpState}
+                isManager={isManager}
+                currentUserName={currentUserName}
+              />
+            )}
 
-          <ErpRecordDetailDrawer
-            target={detailTarget}
-            onClose={() => setDetailTarget(null)}
-            onSelectTarget={handleOpenDetailGuarded}
-            state={state}
-            onStateChange={mergeErpState}
-            onNavigateModule={(sub) => {
-              if (handleOpenErpModule(sub)) {
-                setDetailTarget(null);
-              }
-            }}
-            isManager={isManager}
-            currentUserName={currentUserName}
-          />
+            {detailTarget && (
+              <ErpRecordDetailDrawer
+                target={detailTarget}
+                onClose={() => setDetailTarget(null)}
+                onSelectTarget={handleOpenDetailGuarded}
+                state={state}
+                onStateChange={mergeErpState}
+                onNavigateModule={(sub) => {
+                  if (handleOpenErpModule(sub)) {
+                    setDetailTarget(null);
+                  }
+                }}
+                isManager={isManager}
+                currentUserName={currentUserName}
+              />
+            )}
 
-          <ErpUniversalLookupDrawer
-            open={lookupOpen}
-            onClose={() => setLookupOpen(false)}
-            initialQuery={lookupInitialQuery}
-            state={state}
-            onOpenDetail={handleOpenDetailGuarded}
-            onNavigateModule={handleOpenErpModule}
-          />
+            {lookupOpen && (
+              <ErpUniversalLookupDrawer
+                open={lookupOpen}
+                onClose={() => setLookupOpen(false)}
+                initialQuery={lookupInitialQuery}
+                state={state}
+                onOpenDetail={handleOpenDetailGuarded}
+                onNavigateModule={handleOpenErpModule}
+              />
+            )}
 
-          <ErpExecutiveActionCenterDrawer
-            open={actionCenterOpen}
-            onClose={() => setActionCenterOpen(false)}
-            state={state}
-            onStateChange={mergeErpState}
-            onOpenDetail={handleOpenDetailGuarded}
-            onNavigateModule={handleOpenErpModule}
-            isManager={effectiveIsManager}
-          />
+            {actionCenterOpen && (
+              <ErpExecutiveActionCenterDrawer
+                open={actionCenterOpen}
+                onClose={() => setActionCenterOpen(false)}
+                state={state}
+                onStateChange={mergeErpState}
+                onOpenDetail={handleOpenDetailGuarded}
+                onNavigateModule={handleOpenErpModule}
+                isManager={effectiveIsManager}
+              />
+            )}
 
-          <ErpDriveBackupModal
-            open={driveBackupOpen}
-            onClose={() => setDriveBackupOpen(false)}
-            state={state}
-            actorName={currentUserName}
-          />
+            {driveBackupOpen && (
+              <ErpDriveBackupModal
+                open={driveBackupOpen}
+                onClose={() => setDriveBackupOpen(false)}
+                state={state}
+                actorName={currentUserName}
+              />
+            )}
 
-          <ErpBulkImportModal
-            open={bulkImportOpen}
-            onClose={() => setBulkImportOpen(false)}
-            onStateChange={mergeErpState}
-            isManager={effectiveIsManager}
-          />
+            {bulkImportOpen && (
+              <ErpBulkImportModal
+                open={bulkImportOpen}
+                onClose={() => setBulkImportOpen(false)}
+                onStateChange={mergeErpState}
+                isManager={effectiveIsManager}
+              />
+            )}
 
-          <ErpSetupWizardModal
-            open={setupWizardOpen}
-            onClose={() => setSetupWizardOpen(false)}
-            state={state}
-            onStateChange={mergeErpState}
-            isManager={effectiveIsManager}
-          />
+            {setupWizardOpen && (
+              <ErpSetupWizardModal
+                open={setupWizardOpen}
+                onClose={() => setSetupWizardOpen(false)}
+                state={state}
+                onStateChange={mergeErpState}
+                isManager={effectiveIsManager}
+              />
+            )}
 
-          <ErpAutomationHubModal
-            open={automationHubOpen}
-            onClose={() => setAutomationHubOpen(false)}
-            state={state}
-            onStateChange={mergeErpState}
-            onNavigateModule={handleOpenErpModule}
-            isManager={effectiveIsManager}
-            initialTab={automationHubTab}
-          />
+            {automationHubOpen && (
+              <ErpAutomationHubModal
+                open={automationHubOpen}
+                onClose={() => setAutomationHubOpen(false)}
+                state={state}
+                onStateChange={mergeErpState}
+                onNavigateModule={handleOpenErpModule}
+                isManager={effectiveIsManager}
+                initialTab={automationHubTab}
+              />
+            )}
+          </Suspense>
 
           <ErpEmployeeProfileModal
             profiles={state.employeeProfiles || []}
@@ -3521,33 +3540,39 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
         </>
       ) : null}
 
-      <ErpCommandPalette
-        open={commandOpen}
-        onClose={() => setCommandOpen(false)}
-        modules={commandModules}
-        pinnedModules={pinnedModules}
-        state={state}
-        onSelectModule={handleOpenErpModule}
-        onOpenQuickCreate={(sub) => {
-          if (handleOpenErpModule(sub)) {
-            setQuickCreateOpen(true);
-          }
-        }}
-        onOpenRecordDetail={(_sub, target) => {
-          handleOpenDetailGuarded(target);
-        }}
-        onOpenUniversalLookup={(q) => {
-          setLookupInitialQuery(q);
-          setLookupOpen(true);
-        }}
-      />
+      <Suspense fallback={null}>
+        {commandOpen && (
+          <ErpCommandPalette
+            open={commandOpen}
+            onClose={() => setCommandOpen(false)}
+            modules={commandModules}
+            pinnedModules={pinnedModules}
+            state={state}
+            onSelectModule={handleOpenErpModule}
+            onOpenQuickCreate={(sub) => {
+              if (handleOpenErpModule(sub)) {
+                setQuickCreateOpen(true);
+              }
+            }}
+            onOpenRecordDetail={(_sub, target) => {
+              handleOpenDetailGuarded(target);
+            }}
+            onOpenUniversalLookup={(q) => {
+              setLookupInitialQuery(q);
+              setLookupOpen(true);
+            }}
+          />
+        )}
 
-      <ErpVersionCenterModal
-        open={versionCenterOpen}
-        onClose={() => setVersionCenterOpen(false)}
-        initialCheckResult={remoteVersionCheck}
-        onUpdateCheckResult={setRemoteVersionCheck}
-      />
+        {versionCenterOpen && (
+          <ErpVersionCenterModal
+            open={versionCenterOpen}
+            onClose={() => setVersionCenterOpen(false)}
+            initialCheckResult={remoteVersionCheck}
+            onUpdateCheckResult={setRemoteVersionCheck}
+          />
+        )}
+      </Suspense>
 
       <ErpMobileInterlinkSheet
         open={isInterlinkSheetOpen}

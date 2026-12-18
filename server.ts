@@ -3,6 +3,7 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { createZeroErpSuiteState, registerErpRoutes } from './serverErpRoutes.js';
@@ -54,6 +55,33 @@ const PORT = 3000;
 
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '45mb' }));
+
+// Lightweight native gzip compression for JSON /api/* responses >= 2KB (zero extra dependencies)
+app.use('/api', (req, res, next) => {
+  const acceptEnc = String(req.headers['accept-encoding'] || '');
+  if (!acceptEnc.includes('gzip')) {
+    next();
+    return;
+  }
+  const origJson = res.json.bind(res);
+  res.json = ((body: unknown) => {
+    try {
+      const payload = JSON.stringify(body);
+      if (payload && payload.length >= 2048) {
+        const compressed = zlib.gzipSync(Buffer.from(payload, 'utf8'), { level: 5 });
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.setHeader('Content-Length', String(compressed.length));
+        return res.send(compressed);
+      }
+    } catch {
+      // Fallback to standard JSON response
+    }
+    return origJson(body);
+  }) as typeof res.json;
+  next();
+});
 
 // Request-scoped workspace mode isolation: Production ('/' default, zero baseline) vs Demo ('/demo', isolated uploads-demo)
 app.use((req, _res, next) => {
@@ -458,35 +486,33 @@ function getActiveSnapshotsDir(): string {
 function readJsonFile<T>(filePath: string, fallback: T): T {
   const effectivePath = resolveModeFilePath(filePath);
   const productionSafeFallback = (): T => {
-    if (
-      !isDemoWorkspaceMode() &&
-      Array.isArray(fallback) &&
-      !SHARED_AUTH_FILES.has(path.basename(filePath))
-    ) {
-      return [] as unknown as T;
+    if (!isDemoWorkspaceMode() && !SHARED_AUTH_FILES.has(path.basename(filePath))) {
+      if (Array.isArray(fallback)) {
+        return [] as unknown as T;
+      }
+      if (fallback === (DEFAULT_TARGETS as unknown as T)) {
+        return {
+          month: new Date().toISOString().slice(0, 7),
+          teamTargetVnd: 0,
+          defaultCogsPercent: 0,
+          repTargets: {},
+        } as unknown as T;
+      }
     }
     return fallback;
   };
   try {
+    const cached = memoryFileCache.get(effectivePath);
+    if (cached !== undefined) {
+      return JSON.parse(cached) as T;
+    }
     if (fs.existsSync(effectivePath)) {
       const raw = fs.readFileSync(effectivePath, 'utf8');
       memoryFileCache.set(effectivePath, raw);
       return JSON.parse(raw) as T;
     }
-    const cached = memoryFileCache.get(effectivePath);
-    if (cached) {
-      return JSON.parse(cached) as T;
-    }
     return productionSafeFallback();
   } catch {
-    const cached = memoryFileCache.get(effectivePath);
-    if (cached) {
-      try {
-        return JSON.parse(cached) as T;
-      } catch {
-        // ignore corrupted cache
-      }
-    }
     return productionSafeFallback();
   }
 }
@@ -9764,7 +9790,7 @@ function restoreWorkspaceFromSnapshot(body: Record<string, unknown>): string[] {
 }
 
 function ensureProductionZeroBaseline(force = false): void {
-  const markerFile = path.join(UPLOADS_DIR, '.production-zero-v2.json');
+  const markerFile = path.join(UPLOADS_DIR, '.production-zero-v3.json');
   if (!force && fs.existsSync(markerFile)) return;
 
   runWithWorkspaceMode('production', () => {
@@ -9776,6 +9802,7 @@ function ensureProductionZeroBaseline(force = false): void {
       for (const oldMarkerName of [
         '.initial-backup-seeded-2026-12-16.json',
         '.production-zero-v1.json',
+        '.production-zero-v2.json',
       ]) {
         const oldMarkerPath = path.join(UPLOADS_DIR, oldMarkerName);
         if (fs.existsSync(oldMarkerPath)) {
@@ -9894,7 +9921,7 @@ function ensureProductionZeroBaseline(force = false): void {
       writeJsonFile(TARGETS_FILE, {
         month: nowIso.slice(0, 7),
         teamTargetVnd: 0,
-        defaultCogsPercent: 50,
+        defaultCogsPercent: 0,
         repTargets: {},
       });
       writeJsonFile(PUBLIC_CATALOG_FILE, {
@@ -9973,10 +10000,10 @@ function ensureProductionZeroBaseline(force = false): void {
 
       writeJsonFile(markerFile, {
         initializedAt: nowIso,
-        mode: 'production-zero-v2',
+        mode: 'production-zero-v3',
         clearedStores: zeroArrayFiles.length + 12,
       });
-      console.log('[NEXO] Production workspace initialized cleanly at ZERO v2 baseline.');
+      console.log('[NEXO] Production workspace initialized cleanly at ZERO v3 baseline.');
     } catch (err) {
       console.error('[NEXO] Failed to initialize Production zero baseline:', err);
     }
@@ -19203,9 +19230,7 @@ app.get('/api/commercial/subscription', (req, res) => {
   const sub = readCommercialSubscription();
   const activeMembers = readMembers().filter((m) => m.active).length;
   const branchesState = readJsonFile<{ branches?: unknown[] }>(BRANCHES_STATE_FILE, {});
-  const branchCount = Array.isArray(branchesState.branches) && branchesState.branches.length > 0
-    ? branchesState.branches.length
-    : 1;
+  const branchCount = Array.isArray(branchesState.branches) ? branchesState.branches.length : 0;
   const catalogCfg = readJsonFile<PublicStoreConfig>(PUBLIC_CATALOG_FILE, DEFAULT_PUBLIC_CATALOG);
   res.json({
     subscription: sub,
@@ -20939,8 +20964,20 @@ export class ErrorOverlay {}
     });
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
+    app.use(
+      express.static(distPath, {
+        etag: true,
+        setHeaders(res, filePath) {
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (filePath.endsWith('.html') || filePath.endsWith('version.json')) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+          }
+        },
+      })
+    );
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

@@ -250,8 +250,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const paidVnd = orders
       .filter((o) => o.currency === 'VND' && o.paymentStatus === 'paid')
       .reduce((acc, o) => acc + o.amount, 0);
-    const targetVnd = Math.max(1, targetConfig.teamTargetVnd || 100_000_000);
-    const attainmentPct = (paidVnd / targetVnd) * 100;
+    const targetVnd = Math.max(0, targetConfig.teamTargetVnd || 0);
+    const attainmentPct = targetVnd > 0 ? (paidVnd / targetVnd) * 100 : 0;
 
     const now = new Date();
     const dayOfMonth = Math.max(1, now.getDate());
@@ -261,7 +261,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const projectedRunRateVnd = Math.round((paidVnd / dayOfMonth) * daysInMonth);
     const remainingVnd = Math.max(0, targetVnd - paidVnd);
     const dailyNeededVnd = Math.round(remainingVnd / remainingDays);
-    const onTrack = projectedRunRateVnd >= targetVnd;
+    const onTrack = targetVnd > 0 ? projectedRunRateVnd >= targetVnd : paidVnd > 0;
 
     return {
       paidVnd,

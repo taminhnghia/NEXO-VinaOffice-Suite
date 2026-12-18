@@ -132,7 +132,7 @@ export const ForecastCommissionPanel: React.FC<ForecastCommissionPanelProps> = (
   );
 
   const totalProjectedMonthVnd = paidRevenueVnd + openWeightedPipelineVnd + activeMrrVnd;
-  const monthlyKpi = targetConfig.teamTargetVnd || 100_000_000;
+  const monthlyKpi = targetConfig.teamTargetVnd || 0;
   const quarterlyKpi = monthlyKpi * (cfg.quarterlyMultiplier || 3);
   const monthAttainmentPct = monthlyKpi > 0 ? (totalProjectedMonthVnd / monthlyKpi) * 100 : 0;
 
@@ -164,7 +164,7 @@ export const ForecastCommissionPanel: React.FC<ForecastCommissionPanelProps> = (
           return ownerRep === rep;
         });
         const repPaidVnd = repOrders.reduce((s, o) => s + o.amount, 0);
-        const repTargetVnd = targetConfig.repTargets?.[rep] || 15_000_000;
+        const repTargetVnd = targetConfig.repTargets?.[rep] || 0;
         const attainmentPct = repTargetVnd > 0 ? (repPaidVnd / repTargetVnd) * 100 : 0;
         const matchedBracket =
           sortedBrackets.find((b) => attainmentPct >= b.minAttainmentPct) ||

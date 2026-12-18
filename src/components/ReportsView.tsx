@@ -150,7 +150,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         const paidRevenueVnd = repPaidOrders.reduce((s, o) => s + o.amount, 0);
         const conversionPct = repLeads.length > 0 ? (closedLeads / repLeads.length) * 100 : 0;
         const commissionVnd = Math.round((paidRevenueVnd * commissionRate) / 100);
-        const monthlyTargetVnd = targetConfig.repTargets?.[rep] || 15_000_000;
+        const monthlyTargetVnd = targetConfig.repTargets?.[rep] || 0;
         const targetAttainmentPct =
           monthlyTargetVnd > 0 ? (paidRevenueVnd / monthlyTargetVnd) * 100 : 0;
         return {

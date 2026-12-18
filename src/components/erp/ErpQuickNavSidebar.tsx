@@ -29,7 +29,7 @@ interface ErpQuickNavSidebarProps {
   onOpenQuickCreate: () => void;
 }
 
-export const ErpQuickNavSidebar: React.FC<ErpQuickNavSidebarProps> = ({
+export const ErpQuickNavSidebar: React.FC<ErpQuickNavSidebarProps> = React.memo(({
   activeModuleId,
   groups,
   visibleModules,
@@ -278,4 +278,5 @@ export const ErpQuickNavSidebar: React.FC<ErpQuickNavSidebarProps> = ({
       </div>
     </aside>
   );
-};
+});
+ErpQuickNavSidebar.displayName = 'ErpQuickNavSidebar';

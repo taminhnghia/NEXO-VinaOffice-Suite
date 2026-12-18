@@ -1,7 +1,7 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.8.0",
-  "buildNumber": 280,
+  "version": "2.8.1",
+  "buildNumber": 281,
   "releaseDate": "2026-12-18",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
@@ -9,6 +9,17 @@
   "commitSha": "",
   "releaseUrl": "",
   "history": [
+    {
+      "version": "2.8.1",
+      "date": "2026-12-18",
+      "title": "Bản Production Chuẩn 0 Tuyệt Đối & Tối ưu Hiệu năng Siêu mượt",
+      "highlights": [
+        "Loại bỏ hoàn toàn mọi số liệu sàn giả lập trên biểu đồ dự báo (+90N), dòng tiền 13 tuần, mô phỏng What-If và chỉ tiêu KPI mặc định để bản Production luôn hiển thị đúng 0 tuyệt đối khi chưa phát sinh chứng từ.",
+        "Nâng cấp cơ chế làm sạch nền Production lên v3, xóa sạch 11 tệp dữ liệu tồn cũ trên ổ đĩa mà vẫn giữ nguyên môi trường Demo độc lập.",
+        "Tăng tốc phản hồi API tức thì với bộ nhớ đệm RAM (readJsonFile), nén gzip tự động cho dữ liệu JSON lớn và cache tĩnh chuẩn immutable cho gói tài nguyên.",
+        "Tách tải lười (lazy-load) toàn bộ 10 hộp thoại/ngăn kéo ERP cỡ lớn cùng bộ xuất Excel, giảm mạnh dung lượng tải ban đầu và giúp chuyển phân hệ mượt mà tức thì."
+      ]
+    },
     {
       "version": "2.8.0",
       "date": "2026-12-18",

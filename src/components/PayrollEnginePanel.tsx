@@ -110,8 +110,8 @@ export const PayrollEnginePanel: React.FC<PayrollEnginePanelProps> = ({
       return ym === monthKey;
     });
     const totalPaidRevenue = paidMonthOrders.reduce((s, o) => s + (o.amount || 0), 0);
-    const monthlyGoal = Math.max(1, targetConfig?.teamTargetVnd || 50_000_000);
-    const attainmentPct = (totalPaidRevenue / monthlyGoal) * 100;
+    const monthlyGoal = Math.max(0, targetConfig?.teamTargetVnd || 0);
+    const attainmentPct = monthlyGoal > 0 ? (totalPaidRevenue / monthlyGoal) * 100 : 0;
 
     // Pick commission rate from tiered brackets
     let commissionRatePct = 3;

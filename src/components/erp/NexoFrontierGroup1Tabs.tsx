@@ -587,11 +587,24 @@ export const FrontierConsolidationWhatIfTab: React.FC<FrontierTabActionProps> = 
   }, [state.entities]);
 
   const simulation = useMemo(() => {
-    const baseWeeklyCashIn = 920_000_000;
-    const baseWeeklyCashOut = 740_000_000;
-    let runningCash = 2_450_000_000;
+    const hasEntityData =
+      state.entities.length > 0 &&
+      (totals.consolidatedRev > 0 || totals.consolidatedCogs > 0 || totals.totalOpex > 0);
+    if (!hasEntityData) {
+      const zeroSeries = Array.from({ length: 13 }, (_, idx) => ({
+        week: `W${idx + 1}`,
+        baselineTy: 0,
+        simulatedTy: 0,
+      }));
+      return { series: zeroSeries, endCashVnd: 0, ebitdaMargin: 0, breakEvenWeek: 0 };
+    }
+
+    const baseWeeklyCashIn = totals.consolidatedRev / 4.33;
+    const baseWeeklyCashOut = (totals.consolidatedCogs + totals.totalOpex) / 4.33;
+    const initialCash = Math.max(0, totals.ebitda * 2);
+    let runningCash = initialCash;
     const series: Array<{ week: string; baselineTy: number; simulatedTy: number }> = [];
-    let baseRunning = 2_450_000_000;
+    let baseRunning = initialCash;
 
     for (let w = 1; w <= 13; w++) {
       const storeCapex = w <= 2 ? newStoresCount * 240_000_000 : 0;
@@ -609,12 +622,21 @@ export const FrontierConsolidationWhatIfTab: React.FC<FrontierTabActionProps> = 
       });
     }
 
+    const baseMarginPct =
+      totals.consolidatedRev > 0 ? (totals.ebitda / totals.consolidatedRev) * 100 : 0;
     const ebitdaMargin = Number(
-      Math.max(4, 18.4 - cogsDeltaPct * 0.65 - usdDeltaPct * 0.25 + newStoresCount * 0.45 + (35 - arDaysTarget) * 0.04).toFixed(1)
+      Math.max(
+        0,
+        baseMarginPct -
+          cogsDeltaPct * 0.65 -
+          usdDeltaPct * 0.25 +
+          newStoresCount * 0.45 +
+          (35 - arDaysTarget) * 0.04
+      ).toFixed(1)
     );
     const breakEvenWeek = Math.min(13, Math.max(2, 3 + newStoresCount));
     return { series, endCashVnd: runningCash, ebitdaMargin, breakEvenWeek };
-  }, [usdDeltaPct, cogsDeltaPct, newStoresCount, arDaysTarget]);
+  }, [state.entities.length, totals, usdDeltaPct, cogsDeltaPct, newStoresCount, arDaysTarget]);
 
   return (
     <div className="space-y-6">
