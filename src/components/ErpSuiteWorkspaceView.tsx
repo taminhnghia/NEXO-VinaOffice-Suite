@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  ArrowUpCircle,
   ArrowUpRight,
   Award,
   Banknote,
@@ -46,16 +47,20 @@ import {
   Printer,
   QrCode,
   RefreshCw,
+  Rocket,
   Scale,
   Search,
   Settings,
   ShieldCheck,
   ShoppingBag,
   ShoppingCart,
+  SlidersHorizontal,
   Sparkles,
   Stamp,
   Star,
+  Tag,
   Tv,
+  Upload,
   UserCheck,
   UserCircle2,
   UserPlus,
@@ -122,6 +127,20 @@ import { ErpRoleHomeDashboard } from './erp/ErpRoleHomeDashboard';
 import { ERP_OPEN_ROLE_HOME_EVENT } from '../data/erpRoleDashboardConfig';
 import { ErpModuleDashboard } from './erp/ErpModuleDashboard';
 import { ErpDriveBackupModal } from './erp/ErpDriveBackupModal';
+import { ErpExecutiveActionCenterDrawer } from './erp/ErpExecutiveActionCenterDrawer';
+import { ErpVersionCenterModal } from './erp/ErpVersionCenterModal';
+import { ErpBulkImportModal } from './erp/ErpBulkImportModal';
+import { ErpSetupWizardModal } from './erp/ErpSetupWizardModal';
+import {
+  ErpAutomationHubModal,
+  type AutomationHubTab,
+} from './erp/ErpAutomationHubModal';
+import {
+  APP_VERSION_INFO,
+  applyHardAppUpgrade,
+  checkRemoteVersionUpdate,
+  type RemoteVersionCheckResult,
+} from '../config/appVersion';
 import {
   ErpInterlinkFooterPanel,
   ErpMobileInterlinkSheet,
@@ -141,13 +160,16 @@ import {
 import { ErpQuickNavSidebar } from './erp/ErpQuickNavSidebar';
 import { ErpUniversalLookupDrawer } from './erp/ErpUniversalLookupDrawer';
 import {
+  SIMPLE_MODE_MODULE_IDS,
   matchViQuery,
   readErpQuickSidebarOpen,
+  readErpSimpleMode,
   readPinnedErpModules,
   searchErpUniversal,
   subscribePinnedErpModules,
   togglePinnedErpModule,
   writeErpQuickSidebarOpen,
+  writeErpSimpleMode,
 } from '../utils/erpSearchEngine';
 import { openEmployeeProfileModal } from '../utils/erpEmployeeOrgChart';
 
@@ -754,6 +776,28 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
     'all' | 'warehouse' | 'debt' | 'approval' | 'order'
   >('all');
   const [detailTarget, setDetailTarget] = useState<ErpDetailTarget | null>(null);
+  const [actionCenterOpen, setActionCenterOpen] = useState(false);
+  const [versionCenterOpen, setVersionCenterOpen] = useState(false);
+  const [simpleMode, setSimpleMode] = useState<boolean>(() => readErpSimpleMode());
+  const [bulkImportOpen, setBulkImportOpen] = useState(false);
+  const [setupWizardOpen, setSetupWizardOpen] = useState(false);
+  const [automationHubOpen, setAutomationHubOpen] = useState(false);
+  const [automationHubTab, setAutomationHubTab] = useState<AutomationHubTab>('vietqr');
+  const [remoteVersionCheck, setRemoteVersionCheck] = useState<RemoteVersionCheckResult | null>(null);
+
+  const handleToggleSimpleMode = useCallback(() => {
+    setSimpleMode((prev) => {
+      const next = !prev;
+      writeErpSimpleMode(next);
+      return next;
+    });
+  }, []);
+
+  const openAutomationHub = useCallback((initialTab: AutomationHubTab) => {
+    setAutomationHubTab(initialTab);
+    setAutomationHubOpen(true);
+    setExportMenuOpen(false);
+  }, []);
   const [linkPermissionNotice, setLinkPermissionNotice] = useState<string | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
   const [localInterlinkSheetOpen, setLocalInterlinkSheetOpen] = useState(false);
@@ -905,6 +949,9 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
         } else if (k === 'b') {
           e.preventDefault();
           handleToggleQuickSidebar();
+        } else if (k === 'd') {
+          e.preventDefault();
+          setActionCenterOpen((v) => !v);
         }
       }
     };
@@ -916,6 +963,31 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
       }
     };
   }, [handleToggleQuickSidebar]);
+
+  useEffect(() => {
+    let active = true;
+    const runCheck = async () => {
+      let storedRepo = '';
+      try {
+        storedRepo = localStorage.getItem('nexo_erp_github_repo_override') || '';
+      } catch {
+        // ignore storage access failure
+      }
+      const res = await checkRemoteVersionUpdate(storedRepo || undefined);
+      if (active) setRemoteVersionCheck(res);
+    };
+    const initialTimer = window.setTimeout(() => {
+      void runCheck();
+    }, 3500);
+    const interval = window.setInterval(() => {
+      void runCheck();
+    }, 15 * 60 * 1000);
+    return () => {
+      active = false;
+      window.clearTimeout(initialTimer);
+      window.clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     if (!desktopMenuOpen && !interlinkMenuOpen && !exportMenuOpen) return;
@@ -1086,15 +1158,27 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
 
   const visibleModules = useMemo(() => {
     const enabledList = ERP_MODULES.filter((m) => !disabledSet.has(m.id));
-    if (hasFullAllAccess) {
-      return enabledList.length > 0 ? enabledList : [ERP_MODULES[0]];
-    }
-    const filtered = enabledList.filter((m) => {
-      if (m.id === 'enterprise_suite' && effectiveRbac.isDemoImpersonating) return true;
-      return isModuleAllowedForRbac(effectiveRbac, m.id);
-    });
-    return filtered.length > 0 ? filtered : enabledList.length > 0 ? enabledList : [ERP_MODULES[0]];
-  }, [disabledSet, effectiveRbac, hasFullAllAccess]);
+    const rbacList = hasFullAllAccess
+      ? enabledList.length > 0
+        ? enabledList
+        : [ERP_MODULES[0]]
+      : (() => {
+          const filtered = enabledList.filter((m) => {
+            if (m.id === 'enterprise_suite' && effectiveRbac.isDemoImpersonating) return true;
+            return isModuleAllowedForRbac(effectiveRbac, m.id);
+          });
+          return filtered.length > 0 ? filtered : enabledList.length > 0 ? enabledList : [ERP_MODULES[0]];
+        })();
+
+    if (!simpleMode) return rbacList;
+    const simpleSet = new Set<ErpSubModuleId>([
+      ...SIMPLE_MODE_MODULE_IDS,
+      ...pinnedModules,
+      activeSubModule,
+    ]);
+    const simplified = rbacList.filter((m) => simpleSet.has(m.id));
+    return simplified.length > 0 ? simplified : rbacList;
+  }, [disabledSet, effectiveRbac, hasFullAllAccess, simpleMode, pinnedModules, activeSubModule]);
 
   const effectiveActive: ErpSubModuleId = visibleModules.some((m) => m.id === activeSubModule)
     ? activeSubModule
@@ -1543,6 +1627,36 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
 
   return (
     <div className="space-y-3 sm:space-y-4">
+      {remoteVersionCheck?.hasUpdate && (
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50/90 px-3.5 py-2 text-xs text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-100">
+          <div className="flex items-center gap-2 min-w-0">
+            <ArrowUpCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span className="truncate">
+              Đã có phiên bản mới{' '}
+              <strong className="font-mono">v{remoteVersionCheck.latestVersion}</strong> (hiện tại{' '}
+              <span className="font-mono">v{APP_VERSION_INFO.version}</span>).
+              {remoteVersionCheck.releaseTitle ? ` ${remoteVersionCheck.releaseTitle}` : ''}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setVersionCenterOpen(true)}
+              className="inline-flex h-7 items-center rounded-md border border-emerald-300 bg-white px-2.5 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100 whitespace-nowrap cursor-pointer dark:border-emerald-800 dark:bg-slate-900 dark:text-emerald-300"
+            >
+              Xem thay đổi
+            </button>
+            <button
+              type="button"
+              onClick={() => void applyHardAppUpgrade()}
+              className="inline-flex h-7 items-center rounded-md bg-emerald-600 px-2.5 text-[11px] font-semibold text-white hover:bg-emerald-700 whitespace-nowrap cursor-pointer"
+            >
+              Nâng cấp ngay
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ===================================================================== */}
       {/* MINIMALIST SINGLE-ROW ODOO HOME TOOLBAR (when on Home Dashboard)      */}
       {/* ===================================================================== */}
@@ -1572,6 +1686,21 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
 
           {/* Right Controls: Universal Lookup + Ctrl+K + Role Switcher + Grid / Folder / Overview Toggle + Refresh */}
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActionCenterOpen(true)}
+              title="Trung tâm Điều hành & Phê duyệt 1 chạm (Alt+D)"
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/85 px-2.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap cursor-pointer dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+            >
+              <ClipboardCheck className="h-3.5 w-3.5 shrink-0" />
+              <span>Điều hành</span>
+              {actionQueue.length > 0 && (
+                <span className="font-mono text-[11px] font-bold tabular-nums text-rose-600 dark:text-rose-400">
+                  {actionQueue.reduce((s, a) => s + a.count, 0)}
+                </span>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -1654,6 +1783,68 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
 
             <button
               type="button"
+              onClick={handleToggleSimpleMode}
+              title={
+                simpleMode
+                  ? 'Đang ở Chế độ Đơn giản (chỉ hiện phân hệ cốt lõi) — Bấm để mở toàn bộ 37+ phân hệ'
+                  : 'Đang ở Chế độ Chuyên sâu (37+ phân hệ) — Bấm để rút gọn cho nhân sự mới'
+              }
+              className={`inline-flex h-8.5 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                simpleMode
+                  ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200'
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+              <span>{simpleMode ? 'Đơn giản' : 'Chuyên sâu'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setBulkImportOpen(true)}
+              title="Nhập nhanh hàng loạt Sản phẩm, Tồn đầu kỳ, Kho, Nhân sự từ Excel / CSV"
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+            >
+              <Upload className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <span>Nhập Excel</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSetupWizardOpen(true)}
+              title="Hướng dẫn Khởi tạo Doanh nghiệp trong 5 phút (Kho · VietQR · SKU)"
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+            >
+              <Rocket className="h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
+              <span>Setup 5 phút</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openAutomationHub('vietqr')}
+              title="VietQR thu nợ, Đề xuất đặt hàng tự động, Checklist chốt kỳ & Snapshot khôi phục"
+              className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap cursor-pointer dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+            >
+              <QrCode className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
+              <span>Tự động hóa</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setVersionCenterOpen(true)}
+              title={`Phiên bản NEXO ERP v${APP_VERSION_INFO.version} — Kiểm tra cập nhật & lịch sử phát hành`}
+              className={`inline-flex h-8.5 items-center gap-1 rounded-lg border px-2 font-mono text-[11px] font-semibold tabular-nums whitespace-nowrap cursor-pointer transition-colors ${
+                remoteVersionCheck?.hasUpdate
+                  ? 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Tag className="h-3 w-3 shrink-0" />
+              <span>v{APP_VERSION_INFO.version}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => loadState(false)}
               disabled={loading}
               title="Làm mới dữ liệu ERP"
@@ -1672,10 +1863,10 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
           <div
             className={`hidden md:block rounded-xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900 ${activeAccent.topStripe}`}
           >
-            {/* Row 1: Primary Flat Bar (Switcher + Báo cáo 360° + Liên kết + Quick Create + Export + TV + Alerts + Drive + Settings + Sub-tab Toggle) */}
-            <div className="flex items-center justify-between gap-1.5 px-2.5 py-1.5">
-              {/* Left Cluster */}
-              <div className="flex items-center gap-1.5 min-w-0">
+            {/* Row 1: Responsive Zero-Overlap Primary Flat Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              {/* Left Navigation Cluster (wraps cleanly, zero overlap) */}
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={handleToggleQuickSidebar}
@@ -1702,7 +1893,7 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                   type="button"
                   onClick={() => setRoleHomeOpen((v) => !v)}
                   title="Bàn làm việc NEXO theo Vai trò (Alt+H)"
-                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
                   <Home className="h-3.5 w-3.5 shrink-0" />
                   <span className="hidden xl:inline">Bàn làm việc</span>
@@ -1740,7 +1931,7 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                       setDesktopMenuOpen((v) => !v);
                       setMenuQuery('');
                     }}
-                    className={`inline-flex h-8 max-w-[185px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${activeAccent.switcherBtn}`}
+                    className={`inline-flex h-8 max-w-[180px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${activeAccent.switcherBtn}`}
                   >
                     <ActiveIcon className={`h-3.5 w-3.5 shrink-0 ${activeAccent.iconText}`} />
                     <span className="truncate">{activeDef.shortLabel}</span>
@@ -1767,6 +1958,14 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                         </div>
                         <button
                           type="button"
+                          onClick={handleToggleSimpleMode}
+                          className="inline-flex h-8.5 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          <SlidersHorizontal className="h-3.5 w-3.5" />
+                          <span>{simpleMode ? 'Mở Chuyên sâu' : 'Chế độ Đơn giản'}</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => {
                             setDesktopMenuOpen(false);
                             onOpenAppLauncher();
@@ -1774,7 +1973,7 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                           className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 whitespace-nowrap shrink-0 cursor-pointer dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
                         >
                           <Grid2x2 className="h-3.5 w-3.5" />
-                          Kho ứng dụng đầy đủ
+                          Kho ứng dụng
                         </button>
                       </div>
 
@@ -1866,47 +2065,13 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                   />
                 </button>
 
-                {/* Direct 1-click Shortcut: Báo cáo 360° */}
-                {visibleModules.some((m) => m.id === 'reports_360') && (
-                  <button
-                    type="button"
-                    onClick={() => handleOpenErpModule('reports_360')}
-                    title="Trung tâm Báo cáo Tổng hợp 360° (9 trụ cột ERP)"
-                    className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                      effectiveActive === 'reports_360'
-                        ? 'border-teal-700 bg-teal-700 text-white'
-                        : 'border-teal-200 bg-teal-50/80 text-teal-800 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-300'
-                    }`}
-                  >
-                    <BarChart3 className="h-3.5 w-3.5 shrink-0" />
-                    <span className="hidden lg:inline">Báo cáo 360°</span>
-                  </button>
-                )}
-
-                {/* Direct 1-click Shortcut: Nhân sự HRM */}
-                {visibleModules.some((m) => m.id === 'hrm_suite') && (
-                  <button
-                    type="button"
-                    onClick={() => handleOpenErpModule('hrm_suite')}
-                    title="Nhân sự (HRM), 46 vị trí đa cấp, Sơ đồ Tổ chức & Chấm công QR/GPS"
-                    className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                      effectiveActive === 'hrm_suite'
-                        ? 'border-rose-600 bg-rose-600 text-white'
-                        : 'border-rose-200 bg-rose-50/80 text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300'
-                    }`}
-                  >
-                    <Users className="h-3.5 w-3.5 shrink-0" />
-                    <span className="hidden lg:inline">Nhân sự</span>
-                  </button>
-                )}
-
                 {/* Unified "Liên kết ▾" Popover Menu (Luồng nghiệp vụ + Vừa mở + Việc cần xử lý + NEXO) */}
                 <div className="relative shrink-0" ref={interlinkMenuRef}>
                   <button
                     type="button"
                     onClick={() => setInterlinkMenuOpen((v) => !v)}
                     title="Luồng nghiệp vụ liên kết, phân hệ vừa mở & việc cần xử lý"
-                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                       interlinkMenuOpen
                         ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200'
@@ -2044,14 +2209,14 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                 </div>
               </div>
 
-              {/* Right Utilities Cluster: Quick Create + Search/Ctrl+K + Export Excel/PDF + TV War Room + Alerts + Drive + Settings + Collapse Subtabs */}
-              <div className="flex items-center gap-1 shrink-0">
+              {/* Right Action & Utilities Cluster (Clean, Spaced, Zero Collision) */}
+              <div className="flex flex-wrap items-center gap-1.5">
                 {state && (
                   <button
                     type="button"
                     title={ERP_QUICK_CREATE_LABEL[effectiveActive]}
                     onClick={() => setQuickCreateOpen(true)}
-                    className="inline-flex h-8 max-w-[155px] items-center gap-1 rounded-lg bg-blue-600 px-2.5 text-xs font-semibold text-white hover:bg-blue-700 whitespace-nowrap shrink-0 cursor-pointer dark:bg-blue-500"
+                    className="inline-flex h-8 max-w-[160px] items-center gap-1 rounded-lg bg-blue-600 px-2.5 text-xs font-semibold text-white hover:bg-blue-700 whitespace-nowrap shrink-0 cursor-pointer dark:bg-blue-500"
                   >
                     <Plus className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate hidden xl:inline">{ERP_QUICK_CREATE_LABEL[effectiveActive]}</span>
@@ -2059,75 +2224,20 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                   </button>
                 )}
 
-                {/* Compact Global Search + Universal Lookup + Ctrl+K Trigger */}
-                <div className="relative hidden xl:block">
-                  <Search className="pointer-events-none absolute left-2 top-2 h-3.5 w-3.5 text-slate-400" />
-                  <input
-                    type="text"
-                    value={globalQuery}
-                    onChange={(e) => setGlobalQuery(e.target.value)}
-                    placeholder="Tìm nhanh..."
-                    className="h-8 w-28 2xl:w-36 rounded-lg border border-slate-200 bg-slate-50 pl-7 pr-6 text-xs text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                  />
-                  {globalQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setGlobalQuery('')}
-                      className="absolute right-1.5 top-2 text-slate-400 hover:text-slate-600"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
+                <button
+                  type="button"
+                  onClick={() => setActionCenterOpen(true)}
+                  title="Trung tâm Điều hành & Phê duyệt 1 chạm (Alt+D)"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap cursor-pointer dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                >
+                  <ClipboardCheck className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden lg:inline">Điều hành</span>
+                  {actionQueue.length > 0 && (
+                    <span className="font-mono text-[10px] font-bold tabular-nums text-rose-600 dark:text-rose-400">
+                      {actionQueue.reduce((s, a) => s + a.count, 0)}
+                    </span>
                   )}
-                  {searchResults.length > 0 && (
-                    <div className="absolute right-0 top-9 z-50 w-96 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-                      <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-                        {searchResults.map((hit) => (
-                          <button
-                            key={hit.key}
-                            type="button"
-                            onClick={() => {
-                              if (hit.employeeCode) {
-                                openEmployeeProfileModal({ employeeCode: hit.employeeCode });
-                              } else if (hit.detail) {
-                                handleOpenDetailGuarded(hit.detail);
-                              } else {
-                                handleOpenErpModule(hit.moduleId);
-                              }
-                              setGlobalQuery('');
-                            }}
-                            className="flex w-full items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="font-mono text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
-                                {hit.code} · {hit.typeLabel}
-                              </div>
-                              <div className="truncate font-semibold text-slate-900 dark:text-slate-100">
-                                {hit.title}
-                              </div>
-                              <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                                {hit.subtitle}
-                              </div>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                      <div className="border-t border-slate-100 pt-1.5 mt-1 dark:border-slate-800">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setLookupInitialQuery(globalQuery);
-                            setLookupOpen(true);
-                            setGlobalQuery('');
-                          }}
-                          className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-100 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 dark:bg-slate-800 dark:text-indigo-300 cursor-pointer"
-                        >
-                          <Database className="h-3 w-3" />
-                          <span>Mở Tra cứu đầy đủ & Xuất CSV →</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                </button>
 
                 <button
                   type="button"
@@ -2136,36 +2246,121 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                     setLookupOpen(true);
                   }}
                   title="Tra cứu toàn hệ thống ERP & Xuất CSV (Alt+L)"
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 whitespace-nowrap cursor-pointer dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/80 px-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 whitespace-nowrap cursor-pointer dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300"
                 >
-                  <Database className="h-3.5 w-3.5 shrink-0" />
-                  <span className="hidden 2xl:inline">Tra cứu</span>
+                  <Search className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden lg:inline">Tra cứu</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => setCommandOpen(true)}
-                  title="Bảng lệnh nhanh (Ctrl+K)"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
-                >
-                  <Command className="h-3.5 w-3.5" />
-                </button>
-
-                {/* Export Excel 10-Sheet / PDF A4 CIP ROAR Popover */}
+                {/* Consolidated "Tiện ích ▾" Popover (Import Excel, Setup 5p, VietQR/Auto-Replenish/Chốt kỳ/Snapshot, Simple Mode, Export, Drive, TV, Version) */}
                 {state && (
                   <div className="relative shrink-0" ref={exportMenuRef}>
                     <button
                       type="button"
                       onClick={() => setExportMenuOpen((v) => !v)}
-                      title="Xuất Excel 10 Sheet 360° hoặc In/PDF A4 chuẩn CIP ROAR Coffee"
-                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/75 px-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap cursor-pointer dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                      title="Tiện ích ERP: Nhập Excel, Setup 5 phút, VietQR, Tự động hóa, Snapshot, Xuất báo cáo & Phiên bản"
+                      className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                        exportMenuOpen
+                          ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200'
+                      }`}
                     >
-                      <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" />
-                      <span className="hidden lg:inline">Xuất</span>
+                      <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                      <span>Tiện ích</span>
                       <ChevronDown className="h-3 w-3 opacity-70" />
                     </button>
+
                     {exportMenuOpen && (
-                      <div className="absolute right-0 top-9.5 z-50 w-64 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900 text-xs">
+                      <div className="absolute right-0 top-9.5 z-50 w-72 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900 text-xs space-y-0.5">
+                        <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Tăng tốc &amp; Trải nghiệm
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleToggleSimpleMode();
+                            setExportMenuOpen(false);
+                          }}
+                          className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2">
+                            <SlidersHorizontal className="h-4 w-4 text-amber-600 shrink-0" />
+                            <span>{simpleMode ? 'Chuyển sang Chuyên sâu (37+)' : 'Chế độ Đơn giản (8 cốt lõi)'}</span>
+                          </span>
+                          <span className="font-mono text-[10px] font-bold text-slate-500">
+                            {simpleMode ? 'BẬT' : 'TẮT'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBulkImportOpen(true);
+                            setExportMenuOpen(false);
+                          }}
+                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-800 hover:bg-emerald-50 hover:text-emerald-800 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <Upload className="h-4 w-4 text-emerald-600 shrink-0" />
+                          <div>
+                            <div className="font-semibold">Nhập Excel / CSV hàng loạt</div>
+                            <div className="text-[10px] text-slate-500">SKU, Tồn FEFO, Kho, Nhân sự (tối đa 500 dòng)</div>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSetupWizardOpen(true);
+                            setExportMenuOpen(false);
+                          }}
+                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-800 hover:bg-indigo-50 hover:text-indigo-800 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <Rocket className="h-4 w-4 text-indigo-600 shrink-0" />
+                          <div>
+                            <div className="font-semibold">Khởi tạo Doanh nghiệp 5 phút</div>
+                            <div className="text-[10px] text-slate-500">Wizard thiết lập Kho, VietQR &amp; SKU đầu kỳ</div>
+                          </div>
+                        </button>
+
+                        <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                        <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Tự động hóa &amp; An toàn Dữ liệu
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openAutomationHub('vietqr')}
+                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <QrCode className="h-4 w-4 text-teal-600 shrink-0" />
+                          <span>VietQR động &amp; Tin nhắn Nhắc nợ</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openAutomationHub('replenish')}
+                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <ShoppingCart className="h-4 w-4 text-emerald-600 shrink-0" />
+                          <span>Đề xuất Đặt hàng Thông minh</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openAutomationHub('closing')}
+                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <ClipboardCheck className="h-4 w-4 text-indigo-600 shrink-0" />
+                          <span>Checklist Chốt tháng &amp; Khóa kỳ</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openAutomationHub('snapshots')}
+                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <Database className="h-4 w-4 text-slate-600 dark:text-slate-300 shrink-0" />
+                          <span>Snapshot Khôi phục &amp; Offline Sync</span>
+                        </button>
+
+                        <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                        <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Xuất Báo cáo &amp; Hệ thống
+                        </div>
                         <button
                           type="button"
                           disabled={!effectiveRbac.canExportExcel}
@@ -2197,10 +2392,7 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                           className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-800 hover:bg-emerald-50 hover:text-emerald-800 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
                         >
                           <FileSpreadsheet className="h-4 w-4 text-emerald-600 shrink-0" />
-                          <div>
-                            <div className="font-semibold">Xuất Excel 10 Sheet (360°)</div>
-                            <div className="text-[10px] text-slate-500">Toàn bộ 9 trụ cột ERP + bộ lọc</div>
-                          </div>
+                          <span>Xuất Excel 10 Sheet (Báo cáo 360°)</span>
                         </button>
                         <button
                           type="button"
@@ -2232,28 +2424,61 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                           className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
                         >
                           <Printer className="h-4 w-4 text-teal-700 shrink-0" />
-                          <div>
-                            <div className="font-semibold">In / Xuất PDF A4 CIP ROAR</div>
-                            <div className="text-[10px] text-slate-500">Chuẩn nhận diện CIP ROAR Coffee</div>
-                          </div>
+                          <span>In / Xuất PDF A4 Báo cáo 360°</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDriveBackupOpen(true);
+                            setExportMenuOpen(false);
+                          }}
+                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <HardDrive className="h-4 w-4 text-sky-600 shrink-0" />
+                          <span>Sao lưu lên Google Drive</span>
+                        </button>
+                        {onOpenTvWarRoom && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setExportMenuOpen(false);
+                              onOpenTvWarRoom();
+                            }}
+                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                          >
+                            <Tv className="h-4 w-4 text-amber-500 shrink-0" />
+                            <span>Mở Màn hình TV War Room</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setVersionCenterOpen(true);
+                            setExportMenuOpen(false);
+                          }}
+                          className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <span className="flex items-center gap-2">
+                            <Tag className="h-4 w-4 text-slate-500 shrink-0" />
+                            <span>Phiên bản &amp; Nâng cấp GitHub</span>
+                          </span>
+                          <span className="font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                            v{APP_VERSION_INFO.version}
+                          </span>
                         </button>
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* TV War Room Button */}
-                {onOpenTvWarRoom && (
-                  <button
-                    type="button"
-                    onClick={onOpenTvWarRoom}
-                    title="Mở Màn hình TV War Room điều hành trực tiếp"
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-slate-900 px-2 text-xs font-semibold text-white hover:bg-slate-800 whitespace-nowrap cursor-pointer dark:border-slate-700"
-                  >
-                    <Tv className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                    <span className="hidden 2xl:inline">TV War Room</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setCommandOpen(true)}
+                  title="Bảng lệnh nhanh (Ctrl+K)"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+                >
+                  <Command className="h-3.5 w-3.5" />
+                </button>
 
                 {/* Smart Alerts */}
                 <button
@@ -2277,24 +2502,12 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                   </span>
                 </button>
 
-                {/* Google Drive Backup */}
-                {state && (
-                  <button
-                    type="button"
-                    onClick={() => setDriveBackupOpen(true)}
-                    title="Sao lưu dữ liệu ERP lên Google Drive"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200 bg-sky-50/75 text-sky-700 hover:bg-sky-100 cursor-pointer dark:border-sky-800 dark:bg-sky-950/45 dark:text-sky-300"
-                  >
-                    <HardDrive className="h-3.5 w-3.5" />
-                  </button>
-                )}
-
                 {/* Module Settings / App Store */}
                 <button
                   type="button"
                   onClick={() => (onOpenAppStore ? onOpenAppStore() : onOpenSettings?.())}
                   title="Cài đặt phân hệ ERP & Bật/tắt ứng dụng"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
                 >
                   <Settings className="h-3.5 w-3.5" />
                 </button>
@@ -2304,7 +2517,7 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
                   type="button"
                   onClick={toggleSubTabsCollapsed}
                   title={subTabsCollapsed ? 'Mở rộng hàng tab phân hệ phụ' : 'Thu gọn hàng tab phụ để tối đa diện tích'}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                 >
                   {subTabsCollapsed ? (
                     <ChevronDown className="h-3.5 w-3.5" />
@@ -3258,11 +3471,46 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
             onNavigateModule={handleOpenErpModule}
           />
 
+          <ErpExecutiveActionCenterDrawer
+            open={actionCenterOpen}
+            onClose={() => setActionCenterOpen(false)}
+            state={state}
+            onStateChange={mergeErpState}
+            onOpenDetail={handleOpenDetailGuarded}
+            onNavigateModule={handleOpenErpModule}
+            isManager={effectiveIsManager}
+          />
+
           <ErpDriveBackupModal
             open={driveBackupOpen}
             onClose={() => setDriveBackupOpen(false)}
             state={state}
             actorName={currentUserName}
+          />
+
+          <ErpBulkImportModal
+            open={bulkImportOpen}
+            onClose={() => setBulkImportOpen(false)}
+            onStateChange={mergeErpState}
+            isManager={effectiveIsManager}
+          />
+
+          <ErpSetupWizardModal
+            open={setupWizardOpen}
+            onClose={() => setSetupWizardOpen(false)}
+            state={state}
+            onStateChange={mergeErpState}
+            isManager={effectiveIsManager}
+          />
+
+          <ErpAutomationHubModal
+            open={automationHubOpen}
+            onClose={() => setAutomationHubOpen(false)}
+            state={state}
+            onStateChange={mergeErpState}
+            onNavigateModule={handleOpenErpModule}
+            isManager={effectiveIsManager}
+            initialTab={automationHubTab}
           />
 
           <ErpEmployeeProfileModal
@@ -3292,6 +3540,13 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
           setLookupInitialQuery(q);
           setLookupOpen(true);
         }}
+      />
+
+      <ErpVersionCenterModal
+        open={versionCenterOpen}
+        onClose={() => setVersionCenterOpen(false)}
+        initialCheckResult={remoteVersionCheck}
+        onUpdateCheckResult={setRemoteVersionCheck}
       />
 
       <ErpMobileInterlinkSheet

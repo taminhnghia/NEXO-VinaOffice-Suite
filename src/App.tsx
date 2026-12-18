@@ -42,7 +42,9 @@ import {
 import { auth, BOOTSTRAPPED_ADMIN_EMAILS, db, handleFirestoreError, OperationType } from './firebase';
 import { ErpPrintPreviewModal } from './components/erp/ErpPrintPreviewModal';
 import { ErpExternalPortalView } from './components/erp/ErpExternalPortalView';
+import { ErpVersionCenterModal } from './components/erp/ErpVersionCenterModal';
 import { DemoWorkspaceBanner } from './components/DemoWorkspaceBanner';
+import { APP_VERSION_INFO } from './config/appVersion';
 import { decodePortalPayload, type ErpPortalDocumentPayload } from './utils/erpPortalShare';
 import { isDemoMode } from './utils/workspaceMode';
 import { getT } from './i18n';
@@ -321,6 +323,7 @@ function KovaCRMWorkspace() {
   });
   const [erpLauncherOpen, setErpLauncherOpen] = useState(false);
   const [erpLauncherManageMode, setErpLauncherManageMode] = useState(false);
+  const [versionCenterOpen, setVersionCenterOpen] = useState(false);
   const [erpModulesConfig, setErpModulesConfig] = useState<ErpModulesConfig>({
     preset: 'all',
     disabledModules: [],
@@ -3013,6 +3016,47 @@ function KovaCRMWorkspace() {
               />
             )}
           </Suspense>
+
+          {/* Quiet Global Workspace Footer with Live Release Version */}
+          <footer className="mt-8 border-t border-slate-200/80 pt-3.5 pb-6 dark:border-slate-800/80">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  {APP_VERSION_INFO.appName}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono font-semibold tabular-nums text-slate-800 dark:text-slate-200">
+                  {lang === 'vi' ? 'Phiên bản' : 'Version'} v{APP_VERSION_INFO.version}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums">
+                  Build #{APP_VERSION_INFO.buildNumber}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums">
+                  {APP_VERSION_INFO.releaseDate}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{isDemoMode() ? 'Demo' : 'Production'}</span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <button
+                  type="button"
+                  onClick={() => setVersionCenterOpen(true)}
+                  className="font-medium text-slate-600 hover:text-slate-950 hover:underline dark:text-slate-300 dark:hover:text-white cursor-pointer whitespace-nowrap"
+                >
+                  {lang === 'vi'
+                    ? 'Lịch sử phiên bản & Kiểm tra cập nhật'
+                    : 'Changelog & Check for updates'}
+                </button>
+                <span aria-hidden="true" className="hidden sm:inline">
+                  ·
+                </span>
+                <span className="hidden sm:inline">© 2026 NEXO · nexoerp.asia</span>
+              </div>
+            </div>
+          </footer>
         </main>
       </div>
 
@@ -3182,6 +3226,10 @@ function KovaCRMWorkspace() {
           setWorkspaceMode(view.workspaceMode);
           setActiveTab(view.tab as NavTab);
         }}
+      />
+      <ErpVersionCenterModal
+        open={versionCenterOpen}
+        onClose={() => setVersionCenterOpen(false)}
       />
       <OfflineIndicator lang={lang} />
     </div>

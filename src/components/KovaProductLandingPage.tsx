@@ -32,6 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Language } from '../types';
+import { APP_VERSION_INFO } from '../config/appVersion';
 import { enterDemoMode } from '../utils/workspaceMode';
 import { NexoBrandMark } from './ui/NexoBrandMark';
 import type { PreviewSuiteKey } from './KovaSuiteLivePreview';
@@ -2382,6 +2383,9 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
                 <span>{theme === 'dark' ? (isEn ? 'Light' : 'Sáng') : isEn ? 'Dark' : 'Tối'}</span>
               </button>
             )}
+            <span className="font-mono tabular-nums text-slate-400">
+              {isEn ? 'Version' : 'Phiên bản'} v{APP_VERSION_INFO.version} (Build #{APP_VERSION_INFO.buildNumber})
+            </span>
             <span className="text-slate-500">© 2026 NEXO · nexoerp.asia</span>
           </div>
         </div>

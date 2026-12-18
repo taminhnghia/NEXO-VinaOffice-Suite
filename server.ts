@@ -27,6 +27,7 @@ import { registerErpRbacDemoRoutes } from './serverErpRbacDemoRoutes.js';
 import { registerErpDeliveryOpsRoutes } from './serverErpDeliveryOpsRoutes.js';
 import { registerErpHrProfileRoutes } from './serverErpHrProfileRoutes.js';
 import { registerErpMarketingAttendanceRoutes } from './serverErpMarketingAttendanceRoutes.js';
+import { registerErpProductivityRoutes } from './serverErpProductivityRoutes.js';
 import { registerPosChainProRoutes } from './serverPosChainProRoutes.js';
 import { registerWms3plRoutes } from './serverWms3plRoutes.js';
 import { registerNexoTier1Routes } from './serverNexoTier1Routes.js';
@@ -541,8 +542,68 @@ function getGeminiClient() {
   });
 }
 
+function readAppVersionManifest(): {
+  appName: string;
+  version: string;
+  buildNumber: number;
+  releaseDate: string;
+  channel: string;
+  appUrl: string;
+  githubRepo: string;
+  commitSha: string;
+  releaseUrl: string;
+  history: Array<{ version: string; date: string; title: string; highlights: string[] }>;
+} {
+  const candidates = [
+    path.resolve(__dirname, 'version.json'),
+    path.resolve(__dirname, '..', 'version.json'),
+    path.resolve(process.cwd(), 'version.json'),
+  ];
+  for (const p of candidates) {
+    try {
+      if (fs.existsSync(p)) {
+        const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
+        if (parsed && typeof parsed.version === 'string') {
+          return {
+            appName: parsed.appName || 'NEXO ERP',
+            version: parsed.version,
+            buildNumber: Number(parsed.buildNumber) || 270,
+            releaseDate: parsed.releaseDate || new Date().toISOString().slice(0, 10),
+            channel: parsed.channel || 'production',
+            appUrl: parsed.appUrl || 'https://nexoerp.asia/?app=1',
+            githubRepo: process.env.NEXO_GITHUB_REPO || parsed.githubRepo || '',
+            commitSha: process.env.COMMIT_SHA || parsed.commitSha || '',
+            releaseUrl: parsed.releaseUrl || '',
+            history: Array.isArray(parsed.history) ? parsed.history : [],
+          };
+        }
+      }
+    } catch {
+      // try next path
+    }
+  }
+  return {
+    appName: 'NEXO ERP',
+    version: '2.7.0',
+    buildNumber: 270,
+    releaseDate: '2026-12-17',
+    channel: 'production',
+    appUrl: 'https://nexoerp.asia/?app=1',
+    githubRepo: process.env.NEXO_GITHUB_REPO || '',
+    commitSha: process.env.COMMIT_SHA || '',
+    releaseUrl: '',
+    history: [],
+  };
+}
+
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, service: 'KovaCRM API' });
+  const v = readAppVersionManifest();
+  res.json({ ok: true, service: 'NEXO ERP API', version: v.version, buildNumber: v.buildNumber });
+});
+
+app.get('/api/version', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.json(readAppVersionManifest());
 });
 
 // ============================================================================
@@ -10248,8 +10309,10 @@ app.get('/api/admin/release-status', (req, res) => {
     return sum;
   }, 0);
 
+  const versionManifest = readAppVersionManifest();
+
   res.json({
-    version: '2.0.0-release',
+    version: `v${versionManifest.version} (build #${versionManifest.buildNumber})`,
     uptimeSeconds: Math.floor((Date.now() - SERVER_STARTED_AT) / 1000),
     atomicStorage: true,
     managerAuthGuard: true,
@@ -20739,6 +20802,15 @@ registerErpHrProfileRoutes(app, {
 });
 
 registerErpMarketingAttendanceRoutes(app, {
+  erpSuiteStateFile: ERP_SUITE_STATE_FILE,
+  erpModulesConfigFile: ERP_MODULES_CONFIG_FILE,
+  readJsonFile,
+  writeJsonFile,
+  requireMemberSession,
+  requireManagerSession,
+});
+
+registerErpProductivityRoutes(app, {
   erpSuiteStateFile: ERP_SUITE_STATE_FILE,
   erpModulesConfigFile: ERP_MODULES_CONFIG_FILE,
   readJsonFile,

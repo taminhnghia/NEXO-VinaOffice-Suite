@@ -125,6 +125,37 @@ export function subscribePinnedErpModules(cb: (ids: ErpSubModuleId[]) => void): 
   };
 }
 
+const SIMPLE_MODE_STORAGE_KEY = 'nexo_erp_simple_mode_v1';
+
+export const SIMPLE_MODE_MODULE_IDS: ErpSubModuleId[] = [
+  'reports_360',
+  'sales_fmcg',
+  'warehouse_wms',
+  'cash_treasury',
+  'procurement_rfq',
+  'accounting_gl',
+  'approvals',
+  'hrm_suite',
+];
+
+export function readErpSimpleMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(SIMPLE_MODE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function writeErpSimpleMode(simple: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SIMPLE_MODE_STORAGE_KEY, simple ? '1' : '0');
+  } catch {
+    // ignore
+  }
+}
+
 export function readErpQuickSidebarOpen(): boolean {
   if (typeof window === 'undefined') return true;
   try {

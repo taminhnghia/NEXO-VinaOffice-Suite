@@ -253,9 +253,7 @@ export const ErpQrGpsAttendancePanel: React.FC<ErpQrGpsAttendancePanelProps> = (
 
   const handlePrintQrPoster = () => {
     if (!qrModalLoc || !qrTokenInfo) return;
-    const w = window.open('', '_blank', 'width=720,height=920');
-    if (!w) return;
-    w.document.write(`<!DOCTYPE html>
+    const html = `<!DOCTYPE html>
 <html lang="vi">
 <head><meta charset="utf-8" /><title>Poster QR Chấm công - ${qrModalLoc.name}</title>
 <style>
@@ -270,18 +268,39 @@ export const ErpQrGpsAttendancePanel: React.FC<ErpQrGpsAttendancePanelProps> = (
 </head>
 <body>
   <div class="box">
-    <h1>ROAR COFFEE® · CHẤM CÔNG QR</h1>
+    <h1>NEXO ERP · CHẤM CÔNG QR</h1>
     <h2>${qrModalLoc.name} (${qrModalLoc.code})</h2>
     <p>${qrModalLoc.address}</p>
     <p>Giờ làm việc: ${qrModalLoc.shiftStartTime} – ${qrModalLoc.shiftEndTime} · Bán kính GPS: ${qrModalLoc.radiusMeters}m</p>
     <img src="${qrTokenInfo.dataUrl}" alt="QR Chấm công" />
-    <p><strong>Mở ROAR ERP → Chấm công QR/GPS → Quét mã này khi Vào ca & Ra ca</strong></p>
+    <p><strong>Mở NEXO ERP → Chấm công QR/GPS → Quét mã này khi Vào ca & Ra ca</strong></p>
     <div class="code">${qrTokenInfo.token}</div>
   </div>
-</body></html>`);
-    w.document.close();
-    w.focus();
-    setTimeout(() => w.print(), 250);
+</body></html>`;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+      document.body.removeChild(iframe);
+      return;
+    }
+    doc.open();
+    doc.write(html);
+    doc.close();
+    window.setTimeout(() => {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+      window.setTimeout(() => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      }, 1500);
+    }, 250);
   };
 
   const startEditLocation = (loc: ErpAttendanceLocation) => {

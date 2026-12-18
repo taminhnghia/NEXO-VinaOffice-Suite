@@ -1,0 +1,66 @@
+{
+  "appName": "NEXO ERP",
+  "version": "2.8.0",
+  "buildNumber": 280,
+  "releaseDate": "2026-12-18",
+  "channel": "production",
+  "appUrl": "https://nexoerp.asia/?app=1",
+  "githubRepo": "",
+  "commitSha": "",
+  "releaseUrl": "",
+  "history": [
+    {
+      "version": "2.8.0",
+      "date": "2026-12-18",
+      "title": "Nhập Excel Thông minh, Chế độ Đơn giản, Setup 5 phút, VietQR Tự động & Thanh công cụ chống đè nút",
+      "highlights": [
+        "Khắc phục triệt để lỗi đè nút trên thanh công cụ ERP ở mọi độ phân giải màn hình bằng bố cục tự giãn (flex-wrap) và gom nhóm tiện ích gọn vào menu Tiện ích.",
+        "Nhập Excel / CSV hàng loạt thông minh (hỗ trợ tải file .xlsx/.csv hoặc dán trực tiếp từ bảng tính) cho Sản phẩm SKU, Tồn đầu kỳ FEFO, Kho/Chi nhánh và Hồ sơ Nhân sự.",
+        "Nhân bản chứng từ 1 chạm (Đơn bán SO, Đơn mua PO/RFQ, Phiếu duyệt, Bút toán) và Duyệt / Xác nhận nộp quỹ hàng loạt ngay trong Trung tâm Điều hành.",
+        "Chế độ Đơn giản / Chuyên sâu giúp nhân sự mới tập trung vào 8 phân hệ cốt lõi, kèm Khởi tạo Doanh nghiệp 5 phút (Setup Wizard).",
+        "Trung tâm Tự động hóa & An toàn Dữ liệu: sinh mã VietQR động + mẫu tin nhắn nhắc nợ Zalo/Email, đề xuất đặt hàng thông minh tạo RFQ tự động, Checklist chốt tháng khóa kỳ kế toán và Bảng quản lý Snapshot khôi phục 1 chạm."
+      ]
+    },
+    {
+      "version": "2.7.0",
+      "date": "2026-12-18",
+      "title": "Trung tâm Điều hành 1 chạm, Luồng Tác vụ Thông minh & Tự động Nâng cấp GitHub",
+      "highlights": [
+        "Ra mắt Trung tâm Điều hành & Phê duyệt 1 chạm (Alt+D) gom toàn bộ duyệt phiếu, xác nhận nộp quỹ, ký số, xuất nhập kho, công nợ quá hạn, lô cận date FEFO và tồn kho thấp về một bảng xử lý duy nhất.",
+        "Bổ sung 6 Luồng Tác vụ Hướng dẫn từng bước (Bán hàng → Kho → Thu tiền, Mua hàng → Nhập kho → Công nợ, Kiểm kê FEFO, Chốt ca Quỹ, Duyệt & Ký số, Chấm công QR/GPS) giúp nhân sự mới thao tác chuẩn ngay từ ngày đầu.",
+        "Hiển thị phiên bản trực tiếp dưới Footer toàn hệ thống kèm Trung tâm Phiên bản, tự phát hiện bản mới và nâng cấp tức thì khi tải lên GitHub.",
+        "Tự động hóa GitHub Actions: tự kiểm thử TypeScript + Build, tự tăng phiên bản, gắn tag vX.Y.Z và xuất trọn bộ cài Windows, macOS, Android, iOS khi đẩy code mới lên GitHub.",
+        "Sửa cơ chế in Poster QR chấm công chạy mượt trên mọi trình duyệt nhúng, Desktop Electron và PWA di động."
+      ]
+    },
+    {
+      "version": "2.6.0",
+      "date": "2026-12-16",
+      "title": "Tra cứu ERP không dấu 14 miền dữ liệu & Thanh điều hướng nhanh",
+      "highlights": [
+        "Ngăn Tra cứu ERP toàn hệ thống (Alt+L) tìm kiếm tiếng Việt không dấu xuyên suốt 14 miền dữ liệu, sao chép mã 1 chạm và xuất CSV chuẩn UTF-8.",
+        "Thanh điều hướng trái thu gọn (Alt+B) cùng tính năng ghim phân hệ yêu thích (★) và Bảng lệnh Ctrl+K nâng cấp.",
+        "Bộ cài đặt đa nền tảng Windows (.exe), macOS (.dmg/.zip), Android (.apk/.aab) và iOS (.mobileconfig/.ipa) biên dịch qua GitHub Actions."
+      ]
+    },
+    {
+      "version": "2.5.0",
+      "date": "2026-12-15",
+      "title": "Tách biệt Bản Production Khởi tạo 0 & Bản Demo độc lập",
+      "highlights": [
+        "Bản Production sạch dữ liệu về 0 sẵn sàng vận hành thực tế tại nexoerp.asia.",
+        "Tách riêng đường dẫn Demo với dữ liệu mẫu đầy đủ, an toàn không lẫn dữ liệu khách hàng.",
+        "Hiển thị trực tiếp phân hệ Nhân sự (HRM) trên thanh điều hướng chính ERP."
+      ]
+    },
+    {
+      "version": "2.4.0",
+      "date": "2026-12-14",
+      "title": "NEXO ERP Suite 37+ Phân hệ & Báo cáo 360°",
+      "highlights": [
+        "Liên thông Bán hàng SO, Mua hàng PO/RFQ, Kho WMS FEFO, Sổ quỹ, Công nợ 131/331 và Kế toán Sổ cái TT200/TT133.",
+        "Hệ thống Chấm công QR/GPS, Sơ đồ tổ chức đa cấp và Phê duyệt đa cấp cấu hình linh hoạt."
+      ]
+    }
+  ]
+}

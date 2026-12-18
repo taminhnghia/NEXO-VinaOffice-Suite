@@ -1255,6 +1255,53 @@ export const ErpRecordDetailDrawer: React.FC<ErpRecordDetailDrawerProps> = ({
     }
   };
 
+  const canDuplicate =
+    target.type === 'so' ||
+    target.type === 'rfq' ||
+    target.type === 'approval' ||
+    target.type === 'journal';
+
+  const handleDuplicateRecord = async () => {
+    if (!canDuplicate || busy) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await memberAuthFetch('/api/erp/productivity/duplicate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: target.type, id: target.id }),
+      });
+      const parsed = await safeReadApiJson<{
+        ok?: boolean;
+        createdId?: string;
+        createdCode?: string;
+        state?: ErpSuiteState;
+        error?: string;
+      }>(res);
+      if (!res.ok || !parsed.data?.ok) {
+        throw new Error(parsed.data?.error || 'Không thể nhân bản chứng từ.');
+      }
+      if (parsed.data.state) {
+        onStateChange(parsed.data.state);
+      }
+      if (parsed.data.createdId && onSelectTarget) {
+        setNavStack((prev) => [...prev, { target, code: recordCode }]);
+        onSelectTarget({ type: target.type, id: parsed.data.createdId } as ErpDetailTarget);
+      }
+      setNotice({
+        type: 'ok',
+        text: `Đã nhân bản thành chứng từ nháp mới ${parsed.data.createdCode || ''}.`,
+      });
+    } catch (err) {
+      setNotice({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'Lỗi khi nhân bản chứng từ.',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end bg-slate-950/45 backdrop-blur-[1px]"
@@ -1294,6 +1341,18 @@ export const ErpRecordDetailDrawer: React.FC<ErpRecordDetailDrawerProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {canDuplicate && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleDuplicateRecord}
+                title="Nhân bản nhanh thành 1 chứng từ nháp mới giống hệt"
+                className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Nhân bản</span>
+              </button>
+            )}
             {(salesOrder || rfq || debtEntry) && (
               <button
                 type="button"

@@ -4,12 +4,28 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_call:
+    inputs:
+      version:
+        description: 'Phiên bản phát hành (VD: 2.7.0)'
+        required: true
+        type: string
+      app_url:
+        description: 'URL hệ thống NEXO ERP'
+        required: false
+        default: 'https://nexoerp.asia/?app=1'
+        type: string
+      publish_release:
+        description: 'Tự động tạo GitHub Release'
+        required: false
+        default: true
+        type: boolean
   workflow_dispatch:
     inputs:
       version:
-        description: 'Phiên bản phát hành (VD: 2.6.0)'
-        required: true
-        default: '2.6.0'
+        description: 'Phiên bản phát hành (để trống sẽ tự lấy theo version.json)'
+        required: false
+        default: ''
         type: string
       app_url:
         description: 'URL hệ thống NEXO ERP (Production hoặc /demo)'
@@ -63,9 +79,13 @@ jobs:
       build_android: ${{ steps.meta.outputs.build_android }}
       build_ios: ${{ steps.meta.outputs.build_ios }}
     steps:
+      - name: Checkout repository (read version.json)
+        uses: actions/checkout@v4
+
       - id: meta
         shell: bash
         run: |
+          FILE_VER="$(node -p "require('./version.json').version" 2>/dev/null || echo "2.7.0")"
           if [ "${{ github.event_name }}" = "push" ]; then
             RAW_TAG="${GITHUB_REF_NAME}"
             VERSION="${RAW_TAG#v}"
@@ -76,10 +96,22 @@ jobs:
             B_MAC="true"
             B_AND="true"
             B_IOS="true"
+          elif [ "${{ github.event_name }}" = "workflow_call" ]; then
+            VERSION="${{ inputs.version }}"
+            VERSION="${VERSION#v}"
+            [ -z "$VERSION" ] && VERSION="${FILE_VER}"
+            TAG_NAME="v${VERSION}"
+            APP_URL="${{ inputs.app_url }}"
+            [ -z "$APP_URL" ] && APP_URL="https://nexoerp.asia/?app=1"
+            PUBLISH="${{ inputs.publish_release }}"
+            B_WIN="true"
+            B_MAC="true"
+            B_AND="true"
+            B_IOS="true"
           else
             VERSION="${{ inputs.version }}"
             VERSION="${VERSION#v}"
-            [ -z "$VERSION" ] && VERSION="2.6.0"
+            [ -z "$VERSION" ] && VERSION="${FILE_VER}"
             TAG_NAME="v${VERSION}"
             APP_URL="${{ inputs.app_url }}"
             [ -z "$APP_URL" ] && APP_URL="https://nexoerp.asia/?app=1"
@@ -126,9 +158,10 @@ jobs:
           $pkg | ConvertTo-Json -Depth 10 | Set-Content "installers/desktop/package.json" -Encoding UTF8
 
           $cfg = @{
-            appName = "NEXO ERP"
-            appUrl  = $env:APP_URL
-            version = $env:APP_VERSION
+            appName    = "NEXO ERP"
+            appUrl     = $env:APP_URL
+            version    = $env:APP_VERSION
+            githubRepo = "${{ github.repository }}"
           }
           $cfg | ConvertTo-Json -Depth 5 | Set-Content "installers/desktop/config.json" -Encoding UTF8
 
@@ -181,7 +214,8 @@ jobs:
             fs.writeFileSync("installers/desktop/config.json", JSON.stringify({
               appName: "NEXO ERP",
               appUrl: process.env.APP_URL,
-              version: process.env.APP_VERSION
+              version: process.env.APP_VERSION,
+              githubRepo: "${{ github.repository }}"
             }, null, 2) + "\n");
           '
 
@@ -433,10 +467,31 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: Generate SHA-256 checksums
+      - name: Generate SHA-256 checksums & release-manifest.json
         working-directory: release-assets
+        env:
+          APP_VERSION: ${{ needs.prepare.outputs.version }}
+          TAG_NAME: ${{ needs.prepare.outputs.tag_name }}
+          APP_URL: ${{ needs.prepare.outputs.app_url }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
           sha256sum * > SHA256SUMS.txt
+          node -e '
+            const fs = require("fs");
+            const files = fs.readdirSync(".").filter((f) => f !== "release-manifest.json");
+            const manifest = {
+              appName: "NEXO ERP",
+              version: process.env.APP_VERSION,
+              tag: process.env.TAG_NAME,
+              appUrl: process.env.APP_URL,
+              githubRepo: process.env.GH_REPO,
+              commitSha: (process.env.COMMIT_SHA || "").slice(0, 12),
+              releasedAt: new Date().toISOString(),
+              files: files.map((name) => ({ name, sizeBytes: fs.statSync(name).size })),
+            };
+            fs.writeFileSync("release-manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+          '
           ls -lh
 
       - name: Create / Update GitHub Release
@@ -444,7 +499,7 @@ jobs:
         with:
           tag_name: ${{ needs.prepare.outputs.tag_name }}
           name: NEXO ERP ${{ needs.prepare.outputs.tag_name }} — Bộ cài đặt đa nền tảng
-          generate_release_notes: false
+          generate_release_notes: true
           body: |
             ## Bộ cài đặt NEXO ERP `${{ needs.prepare.outputs.tag_name }}`
             - **Máy chủ kết nối:** `${{ needs.prepare.outputs.app_url }}`

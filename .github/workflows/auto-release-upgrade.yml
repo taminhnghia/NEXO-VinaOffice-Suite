@@ -1,0 +1,137 @@
+name: Auto Version Upgrade & Release on GitHub Push
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Kiểu nâng phiên bản (auto / patch / minor / major / sync)'
+        required: true
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - patch
+          - minor
+          - major
+          - sync
+      app_url:
+        description: 'URL Production NEXO ERP'
+        required: false
+        default: 'https://nexoerp.asia/?app=1'
+        type: string
+      build_installers:
+        description: 'Tự động biên dịch bộ cài Win / Mac / Android / iOS'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nexo-auto-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-and-upgrade-version:
+    name: Verify Build & Auto-Upgrade Version
+    if: "!contains(github.event.head_commit.message, '[skip ci]') && !startsWith(github.event.head_commit.message, 'chore(release):')"
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
+      tag_name: ${{ steps.bump.outputs.tag_name }}
+      app_url: ${{ steps.bump.outputs.app_url }}
+      should_build_installers: ${{ steps.bump.outputs.should_build_installers }}
+    steps:
+      - name: Checkout repository with full history & tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript type-check (npm run lint)
+        run: npm run lint
+
+      - name: Verify production bundle (npm run build)
+        run: npm run build
+
+      - name: Compute & sync next version across Web / Desktop / Mobile
+        id: bump
+        env:
+          INPUT_BUMP: ${{ inputs.bump || 'auto' }}
+          INPUT_APP_URL: ${{ inputs.app_url || 'https://nexoerp.asia/?app=1' }}
+          INPUT_BUILD_INSTALLERS: ${{ inputs.build_installers != false && 'true' || 'false' }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          NEXO_GITHUB_REPO: ${{ github.repository }}
+          NEXO_COMMIT_SHA: ${{ github.sha }}
+          NEXO_BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          CURRENT_VER="$(node -p "require('./version.json').version")"
+          TAG_EXISTS="$(git tag -l "v${CURRENT_VER}")"
+          MODE="${INPUT_BUMP}"
+
+          if [ "${MODE}" = "auto" ]; then
+            if [ -z "${TAG_EXISTS}" ]; then
+              MODE="sync"
+            else
+              if echo "${COMMIT_MSG}" | grep -qiE '\[major\]|BREAKING CHANGE'; then
+                MODE="major"
+              elif echo "${COMMIT_MSG}" | grep -qiE '\[minor\]|^feat(\(|:)'; then
+                MODE="minor"
+              else
+                MODE="patch"
+              fi
+            fi
+          fi
+
+          export NEXO_APP_URL="${INPUT_APP_URL}"
+          export NEXO_RELEASE_TITLE="$(echo "${COMMIT_MSG}" | head -n 1 | cut -c1-120)"
+          node scripts/sync-version.mjs "${MODE}"
+
+          NEXT_VER="$(node -p "require('./version.json').version")"
+          NEXT_TAG="v${NEXT_VER}"
+
+          git config user.name "NEXO Release Bot"
+          git config user.email "release-bot@nexoerp.asia"
+
+          if [ -n "$(git status --porcelain)" ]; then
+            git add version.json public/version.json package.json installers/desktop/package.json installers/desktop/config.json installers/mobile/package.json
+            git commit -m "chore(release): upgrade NEXO ERP to ${NEXT_TAG} [skip ci]"
+            git push origin HEAD:${{ github.ref_name }}
+          fi
+
+          if [ -z "$(git tag -l "${NEXT_TAG}")" ]; then
+            git tag -a "${NEXT_TAG}" -m "NEXO ERP ${NEXT_TAG}"
+            git push origin "${NEXT_TAG}"
+          fi
+
+          echo "version=${NEXT_VER}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${NEXT_TAG}" >> "$GITHUB_OUTPUT"
+          echo "app_url=${INPUT_APP_URL}" >> "$GITHUB_OUTPUT"
+          echo "should_build_installers=${INPUT_BUILD_INSTALLERS}" >> "$GITHUB_OUTPUT"
+
+  build-and-publish-installers:
+    name: Build & Publish Cross-Platform Installers
+    needs: verify-and-upgrade-version
+    if: needs.verify-and-upgrade-version.outputs.should_build_installers == 'true'
+    uses: ./.github/workflows/build-installers.yml
+    with:
+      version: ${{ needs.verify-and-upgrade-version.outputs.version }}
+      app_url: ${{ needs.verify-and-upgrade-version.outputs.app_url }}
+      publish_release: true
+    secrets: inherit
