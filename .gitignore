@@ -6,3 +6,12 @@ coverage/
 *.log
 .env*
 !.env.example
+installers/desktop/node_modules/
+installers/desktop/dist-desktop/
+installers/desktop/build/
+installers/mobile/node_modules/
+installers/mobile/android/
+installers/mobile/ios/
+installers/mobile/assets/
+installers/mobile/dist-android/
+installers/mobile/dist-ios/

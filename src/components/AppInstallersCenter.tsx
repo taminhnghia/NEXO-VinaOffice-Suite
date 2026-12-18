@@ -757,6 +757,32 @@ export const AppInstallersCenter: React.FC<AppInstallersCenterProps> = ({
                     </a>
                   </div>
                 </div>
+
+                <div className="rounded-lg border border-indigo-200 dark:border-indigo-900/70 bg-indigo-50/50 dark:bg-indigo-950/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="text-xs font-bold text-slate-950 dark:text-white">
+                      {isEn
+                        ? 'GitHub Actions Cloud Auto-Build (.EXE · .DMG · .APK · .AAB · .IPA)'
+                        : 'Tự động biên dịch trên GitHub Actions (.EXE · .DMG · .APK · .AAB · .IPA)'}
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {isEn
+                        ? 'Workflow .github/workflows/build-installers.yml is ready in this repo. Push to GitHub → Actions → Run workflow (or push tag v2.6.0) to auto-build all 4 platforms and attach binaries to GitHub Releases.'
+                        : 'Workflow .github/workflows/build-installers.yml đã tích hợp sẵn trong mã nguồn. Đẩy lên GitHub → mở tab Actions → bấm "Run workflow" (hoặc đẩy tag v2.6.0) để tự động biên dịch cả 4 hệ điều hành và xuất GitHub Release.'}
+                    </p>
+                  </div>
+                  {import.meta.env.VITE_GITHUB_RELEASES_URL && (
+                    <a
+                      href={import.meta.env.VITE_GITHUB_RELEASES_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 px-3.5 py-2 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>{isEn ? 'Open GitHub Releases' : 'Mở GitHub Releases'}</span>
+                    </a>
+                  )}
+                </div>
               </div>
             )}
           </div>

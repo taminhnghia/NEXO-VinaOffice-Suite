@@ -1,0 +1,24 @@
+{
+  "name": "nexo-erp-mobile",
+  "version": "2.6.0",
+  "private": true,
+  "description": "NEXO ERP Native Mobile Packaging (Android APK/AAB & iOS IPA)",
+  "scripts": {
+    "cap:add:android": "cap add android",
+    "cap:add:ios": "cap add ios",
+    "cap:sync:android": "cap sync android",
+    "cap:sync:ios": "cap sync ios",
+    "assets:android": "capacitor-assets generate --android --iconBackgroundColor '#0f172a' --splashBackgroundColor '#0f172a'",
+    "assets:ios": "capacitor-assets generate --ios --iconBackgroundColor '#0f172a' --splashBackgroundColor '#0f172a'",
+    "ios:profile": "node scripts/generate-ios-profile.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.0"
+  }
+}

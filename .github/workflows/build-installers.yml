@@ -1,0 +1,457 @@
+name: Build NEXO ERP Installers (Win / Mac / Android / iOS)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Phiên bản phát hành (VD: 2.6.0)'
+        required: true
+        default: '2.6.0'
+        type: string
+      app_url:
+        description: 'URL hệ thống NEXO ERP (Production hoặc /demo)'
+        required: true
+        default: 'https://nexoerp.asia/?app=1'
+        type: string
+      publish_release:
+        description: 'Tự động tạo GitHub Release và đính kèm toàn bộ bộ cài'
+        required: false
+        default: true
+        type: boolean
+      build_windows:
+        description: 'Build bộ cài Windows (.exe NSIS & Portable)'
+        required: false
+        default: true
+        type: boolean
+      build_macos:
+        description: 'Build bộ cài macOS (.dmg & .zip cho Apple Silicon + Intel)'
+        required: false
+        default: true
+        type: boolean
+      build_android:
+        description: 'Build bộ cài Android (.apk & .aab)'
+        required: false
+        default: true
+        type: boolean
+      build_ios:
+        description: 'Build bộ cài iOS (.mobileconfig & .ipa)'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nexo-installers-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare Release Metadata
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag_name: ${{ steps.meta.outputs.tag_name }}
+      app_url: ${{ steps.meta.outputs.app_url }}
+      publish_release: ${{ steps.meta.outputs.publish_release }}
+      build_windows: ${{ steps.meta.outputs.build_windows }}
+      build_macos: ${{ steps.meta.outputs.build_macos }}
+      build_android: ${{ steps.meta.outputs.build_android }}
+      build_ios: ${{ steps.meta.outputs.build_ios }}
+    steps:
+      - id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            RAW_TAG="${GITHUB_REF_NAME}"
+            VERSION="${RAW_TAG#v}"
+            TAG_NAME="${RAW_TAG}"
+            APP_URL="https://nexoerp.asia/?app=1"
+            PUBLISH="true"
+            B_WIN="true"
+            B_MAC="true"
+            B_AND="true"
+            B_IOS="true"
+          else
+            VERSION="${{ inputs.version }}"
+            VERSION="${VERSION#v}"
+            [ -z "$VERSION" ] && VERSION="2.6.0"
+            TAG_NAME="v${VERSION}"
+            APP_URL="${{ inputs.app_url }}"
+            [ -z "$APP_URL" ] && APP_URL="https://nexoerp.asia/?app=1"
+            PUBLISH="${{ inputs.publish_release }}"
+            B_WIN="${{ inputs.build_windows }}"
+            B_MAC="${{ inputs.build_macos }}"
+            B_AND="${{ inputs.build_android }}"
+            B_IOS="${{ inputs.build_ios }}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "app_url=${APP_URL}" >> "$GITHUB_OUTPUT"
+          echo "publish_release=${PUBLISH}" >> "$GITHUB_OUTPUT"
+          echo "build_windows=${B_WIN}" >> "$GITHUB_OUTPUT"
+          echo "build_macos=${B_MAC}" >> "$GITHUB_OUTPUT"
+          echo "build_android=${B_AND}" >> "$GITHUB_OUTPUT"
+          echo "build_ios=${B_IOS}" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    name: Windows (.exe NSIS & Portable)
+    needs: prepare
+    if: needs.prepare.outputs.build_windows == 'true'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Prepare desktop assets & runtime config
+        shell: pwsh
+        env:
+          APP_VERSION: ${{ needs.prepare.outputs.version }}
+          APP_URL: ${{ needs.prepare.outputs.app_url }}
+        run: |
+          New-Item -ItemType Directory -Force -Path "installers/desktop/build" | Out-Null
+          Copy-Item "public/pwa-512x512.png" "installers/desktop/build/icon.png" -Force
+
+          $pkg = Get-Content "installers/desktop/package.json" -Raw | ConvertFrom-Json
+          $pkg.version = $env:APP_VERSION
+          $pkg | ConvertTo-Json -Depth 10 | Set-Content "installers/desktop/package.json" -Encoding UTF8
+
+          $cfg = @{
+            appName = "NEXO ERP"
+            appUrl  = $env:APP_URL
+            version = $env:APP_VERSION
+          }
+          $cfg | ConvertTo-Json -Depth 5 | Set-Content "installers/desktop/config.json" -Encoding UTF8
+
+      - name: Install Electron dependencies
+        working-directory: installers/desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Build Windows Setup & Portable (.exe)
+        working-directory: installers/desktop
+        env:
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.WIN_CSC_LINK != '' }}
+        run: npx electron-builder --win nsis portable --x64 --publish never
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexo-windows-installers
+          path: installers/desktop/dist-desktop/*.exe
+          if-no-files-found: error
+
+  build-macos:
+    name: macOS (.dmg & .zip ARM64 + Intel)
+    needs: prepare
+    if: needs.prepare.outputs.build_macos == 'true'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Prepare desktop assets & runtime config
+        env:
+          APP_VERSION: ${{ needs.prepare.outputs.version }}
+          APP_URL: ${{ needs.prepare.outputs.app_url }}
+        run: |
+          mkdir -p installers/desktop/build
+          cp public/pwa-512x512.png installers/desktop/build/icon.png
+          node -e '
+            const fs = require("fs");
+            const pkgPath = "installers/desktop/package.json";
+            const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+            pkg.version = process.env.APP_VERSION;
+            fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+            fs.writeFileSync("installers/desktop/config.json", JSON.stringify({
+              appName: "NEXO ERP",
+              appUrl: process.env.APP_URL,
+              version: process.env.APP_VERSION
+            }, null, 2) + "\n");
+          '
+
+      - name: Install Electron dependencies
+        working-directory: installers/desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Build macOS DMG & ZIP (Apple Silicon & Intel)
+        working-directory: installers/desktop
+        env:
+          CSC_LINK: ${{ secrets.MAC_CERTS }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTS_PASSWORD }}
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.MAC_CERTS != '' }}
+        run: npx electron-builder --mac dmg zip --arm64 --x64 --publish never
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexo-macos-installers
+          path: |
+            installers/desktop/dist-desktop/*.dmg
+            installers/desktop/dist-desktop/*.zip
+          if-no-files-found: error
+
+  build-android:
+    name: Android (.apk & .aab)
+    needs: prepare
+    if: needs.prepare.outputs.build_android == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Prepare Capacitor config & branded icons
+        env:
+          APP_VERSION: ${{ needs.prepare.outputs.version }}
+          APP_URL: ${{ needs.prepare.outputs.app_url }}
+        run: |
+          mkdir -p installers/mobile/assets installers/mobile/dist-android
+          if command -v convert >/dev/null 2>&1; then
+            convert public/pwa-512x512.png -resize 1024x1024 installers/mobile/assets/icon.png
+            convert -size 2732x2732 xc:"#0f172a" \( public/pwa-512x512.png -resize 720x720 \) -gravity center -composite installers/mobile/assets/splash.png
+          else
+            cp public/pwa-512x512.png installers/mobile/assets/icon.png
+            cp public/pwa-512x512.png installers/mobile/assets/splash.png
+          fi
+          node -e '
+            const fs = require("fs");
+            const cfgPath = "installers/mobile/capacitor.config.json";
+            const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+            cfg.server = cfg.server || {};
+            cfg.server.url = process.env.APP_URL;
+            fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
+          '
+
+      - name: Install Capacitor & generate Android project
+        working-directory: installers/mobile
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#0f172a' --splashBackgroundColor '#0f172a' || true
+          npx cap sync android
+
+      - name: Stamp Android versionCode & versionName
+        working-directory: installers/mobile
+        env:
+          APP_VERSION: ${{ needs.prepare.outputs.version }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const gradlePath = "android/app/build.gradle";
+            let text = fs.readFileSync(gradlePath, "utf8");
+            const code = Math.max(1, Number(process.env.RUN_NUMBER) || 1);
+            text = text.replace(/versionCode\s+\d+/, `versionCode ${code}`);
+            text = text.replace(/versionName\s+"[^"]*"/, `versionName "${process.env.APP_VERSION}"`);
+            fs.writeFileSync(gradlePath, text);
+          '
+
+      - name: Compile Android APK & Play Store AAB
+        working-directory: installers/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug assembleRelease bundleRelease
+
+      - name: Package & optionally sign Android outputs
+        working-directory: installers/mobile
+        env:
+          APP_VERSION: ${{ needs.prepare.outputs.version }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p dist-android
+          DEBUG_APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          RELEASE_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          RELEASE_AAB="android/app/build/outputs/bundle/release/app-release.aab"
+
+          if [ -n "${ANDROID_KEYSTORE_BASE64}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD}" ] && [ -n "${ANDROID_KEY_ALIAS}" ]; then
+            echo "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > release.keystore
+            BUILD_TOOLS_DIR="$(ls -d "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"/build-tools/* | sort -V | tail -n 1)"
+            "${BUILD_TOOLS_DIR}/zipalign" -v -p 4 "${RELEASE_APK}" "dist-android/aligned.apk"
+            "${BUILD_TOOLS_DIR}/apksigner" sign \
+              --ks release.keystore \
+              --ks-pass "pass:${ANDROID_KEYSTORE_PASSWORD}" \
+              --ks-key-alias "${ANDROID_KEY_ALIAS}" \
+              --key-pass "pass:${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}" \
+              --out "dist-android/NEXO-ERP-${APP_VERSION}-Android-Signed.apk" \
+              "dist-android/aligned.apk"
+            rm -f "dist-android/aligned.apk"
+
+            cp "${RELEASE_AAB}" "dist-android/NEXO-ERP-${APP_VERSION}-Android-Signed.aab"
+            jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+              -keystore release.keystore \
+              -storepass "${ANDROID_KEYSTORE_PASSWORD}" \
+              -keypass "${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}" \
+              "dist-android/NEXO-ERP-${APP_VERSION}-Android-Signed.aab" \
+              "${ANDROID_KEY_ALIAS}"
+            rm -f release.keystore
+          else
+            # Signed-debug APK can be installed directly on any Android device without extra signing
+            cp "${DEBUG_APK}" "dist-android/NEXO-ERP-${APP_VERSION}-Android.apk"
+            if [ -f "${RELEASE_AAB}" ]; then
+              cp "${RELEASE_AAB}" "dist-android/NEXO-ERP-${APP_VERSION}-Android-Unsigned.aab"
+            fi
+          fi
+          ls -lh dist-android
+
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexo-android-installers
+          path: installers/mobile/dist-android/*
+          if-no-files-found: error
+
+  build-ios:
+    name: iOS (.mobileconfig & .ipa)
+    needs: prepare
+    if: needs.prepare.outputs.build_ios == 'true'
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Generate instant-install iOS .mobileconfig profile
+        working-directory: installers/mobile
+        env:
+          NEXO_APP_URL: ${{ needs.prepare.outputs.app_url }}
+          NEXO_APP_VERSION: ${{ needs.prepare.outputs.version }}
+          NEXO_APP_NAME: NEXO ERP
+        run: node scripts/generate-ios-profile.mjs
+
+      - name: Prepare Capacitor iOS assets & project
+        env:
+          APP_VERSION: ${{ needs.prepare.outputs.version }}
+          APP_URL: ${{ needs.prepare.outputs.app_url }}
+        run: |
+          mkdir -p installers/mobile/assets installers/mobile/dist-ios
+          sips -z 1024 1024 public/pwa-512x512.png --out installers/mobile/assets/icon.png >/dev/null 2>&1 || cp public/pwa-512x512.png installers/mobile/assets/icon.png
+          sips -z 2732 2732 public/pwa-512x512.png --out installers/mobile/assets/splash.png >/dev/null 2>&1 || cp public/pwa-512x512.png installers/mobile/assets/splash.png
+          node -e '
+            const fs = require("fs");
+            const cfgPath = "installers/mobile/capacitor.config.json";
+            const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+            cfg.server = cfg.server || {};
+            cfg.server.url = process.env.APP_URL;
+            fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
+          '
+
+      - name: Install Capacitor iOS & build unsigned .ipa
+        working-directory: installers/mobile
+        env:
+          APP_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add ios
+          npx capacitor-assets generate --ios --iconBackgroundColor '#0f172a' --splashBackgroundColor '#0f172a' || true
+          npx cap sync ios
+
+          if [ -f "ios/App/Podfile" ]; then
+            (cd ios/App && pod install)
+          fi
+
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            xcodebuild \
+              -workspace ios/App/App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath ios/build \
+              MARKETING_VERSION="${APP_VERSION}" \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_ALLOWED=NO \
+              build
+          else
+            xcodebuild \
+              -project ios/App/App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath ios/build \
+              MARKETING_VERSION="${APP_VERSION}" \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_ALLOWED=NO \
+              build
+          fi
+
+          APP_DIR="ios/build/Build/Products/Release-iphoneos/App.app"
+          mkdir -p ios/ipa_stage/Payload
+          cp -R "${APP_DIR}" ios/ipa_stage/Payload/
+          (cd ios/ipa_stage && zip -qry "../../dist-ios/NEXO-ERP-${APP_VERSION}-iOS-Unsigned.ipa" Payload)
+          ls -lh dist-ios
+
+      - name: Upload iOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexo-ios-installers
+          path: installers/mobile/dist-ios/*
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [prepare, build-windows, build-macos, build-android, build-ios]
+    if: ${{ always() && needs.prepare.outputs.publish_release == 'true' && (needs.build-windows.result == 'success' || needs.build-macos.result == 'success' || needs.build-android.result == 'success' || needs.build-ios.result == 'success') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all built installers
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        working-directory: release-assets
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          ls -lh
+
+      - name: Create / Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag_name }}
+          name: NEXO ERP ${{ needs.prepare.outputs.tag_name }} — Bộ cài đặt đa nền tảng
+          generate_release_notes: false
+          body: |
+            ## Bộ cài đặt NEXO ERP `${{ needs.prepare.outputs.tag_name }}`
+            - **Máy chủ kết nối:** `${{ needs.prepare.outputs.app_url }}`
+
+            ### Hướng dẫn chọn đúng tệp cài đặt
+            - **Windows 10 / 11 (64-bit):** Tải `NEXO-ERP-Setup-*.exe` để cài đặt chuẩn (tạo shortcut Desktop & Start Menu), hoặc `NEXO-ERP-Portable-*.exe` để chạy ngay không cần cài.
+            - **macOS:** Tải bản `macOS-arm64.dmg` cho máy Apple Silicon (M1 / M2 / M3 / M4) hoặc `macOS-x64.dmg` cho Mac Intel. Kéo **NEXO ERP** vào thư mục **Applications**.
+            - **Android:** Tải tệp `.apk` trực tiếp trên điện thoại và cho phép cài ứng dụng. File `.aab` dùng để nộp lên Google Play Console.
+            - **iPhone / iPad (iOS):** Tải `.mobileconfig` bằng Safari → vào **Cài đặt → Đã tải về hồ sơ → Cài đặt** để mở toàn màn hình ngay. Tệp `.ipa` sẵn sàng ký lại cho AltStore / Sideloadly / MDM / App Store.
+          files: release-assets/*

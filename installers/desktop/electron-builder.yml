@@ -1,0 +1,54 @@
+appId: asia.nexoerp.desktop
+productName: NEXO ERP
+copyright: Copyright © 2026 NEXO ERP
+directories:
+  buildResources: build
+  output: dist-desktop
+files:
+  - main.cjs
+  - preload.cjs
+  - config.json
+  - offline.html
+  - build/icon.png
+asar: true
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: NEXO ERP
+  artifactName: NEXO-ERP-Setup-${version}-Windows-x64.${ext}
+portable:
+  artifactName: NEXO-ERP-Portable-${version}-Windows-x64.${ext}
+mac:
+  icon: build/icon.png
+  category: public.app-category.business
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+    - target: zip
+      arch:
+        - arm64
+        - x64
+  artifactName: NEXO-ERP-${version}-macOS-${arch}.${ext}
+dmg:
+  title: NEXO ERP ${version}
+  contents:
+    - x: 130
+      y: 220
+    - x: 410
+      y: 220
+      type: link
+      path: /Applications

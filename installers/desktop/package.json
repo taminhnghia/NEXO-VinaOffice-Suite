@@ -1,0 +1,19 @@
+{
+  "name": "nexo-erp-desktop",
+  "version": "2.6.0",
+  "private": true,
+  "description": "NEXO ERP Desktop Application (Windows & macOS)",
+  "author": "NEXO ERP",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis portable --x64",
+    "build:mac": "electron-builder --mac dmg zip --arm64 --x64",
+    "build:mac:arm64": "electron-builder --mac dmg zip --arm64",
+    "build:mac:x64": "electron-builder --mac dmg zip --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  }
+}

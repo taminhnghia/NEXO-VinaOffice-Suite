@@ -1,0 +1,19 @@
+{
+  "appId": "asia.nexoerp.app",
+  "appName": "NEXO ERP",
+  "webDir": "www",
+  "server": {
+    "url": "https://nexoerp.asia/?app=1",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "allowsLinkPreview": false
+  }
+}
