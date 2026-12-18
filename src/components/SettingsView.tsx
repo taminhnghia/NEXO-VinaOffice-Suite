@@ -39,6 +39,7 @@ import {
 } from '../utils/quickJump';
 import { CompactTabBar, type CompactTabItem } from './ui/CompactTabBar';
 import { PWAInstallButton } from './PWAControls';
+import { AppInstallersCenter } from './AppInstallersCenter';
 import { WorkspaceBackupPanel } from './WorkspaceBackupPanel';
 import { ReleaseReadinessPanel } from './ReleaseReadinessPanel';
 import { TeamShiftsPermissionsPanel } from './TeamShiftsPermissionsPanel';
@@ -774,6 +775,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </button>
             </div>
           </section>
+
+          <AppInstallersCenter lang={lang} variant="embedded" />
         </div>
       )}
 

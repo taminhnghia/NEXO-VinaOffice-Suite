@@ -9,6 +9,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Download,
   FileSpreadsheet,
   FileText,
   Globe,
@@ -65,6 +66,7 @@ export interface KovaProductLandingPageProps {
   onToggleTheme?: () => void;
   onOpenLogin: () => void;
   onOpenWiki?: () => void;
+  onOpenInstallers?: () => void;
   onOpenLegal?: (doc: 'terms' | 'privacy' | 'sla') => void;
   onBackToApp?: () => void;
 }
@@ -530,6 +532,7 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
   onToggleTheme,
   onOpenLogin,
   onOpenWiki,
+  onOpenInstallers,
   onOpenLegal,
   onBackToApp,
 }) => {
@@ -821,6 +824,16 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
                 <span>{isEn ? 'Docs' : 'Tài liệu'}</span>
               </button>
             )}
+            {onOpenInstallers && (
+              <button
+                type="button"
+                onClick={onOpenInstallers}
+                className="hidden lg:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-[13px] lg:text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{isEn ? 'Download App' : 'Tải App'}</span>
+              </button>
+            )}
           </nav>
 
           {/* Zone 3: Quick Actions (Lang / Theme / Login / Primary CTA / Mobile Menu) */}
@@ -964,6 +977,27 @@ export const KovaProductLandingPage: React.FC<KovaProductLandingPageProps> = ({
                   <span>{isEn ? 'Documentation (Wiki)' : 'Tài liệu hướng dẫn (Wiki)'}</span>
                 </span>
                 <ArrowUpRight className="w-4 h-4 text-slate-400" />
+              </button>
+            )}
+
+            {onOpenInstallers && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenInstallers();
+                }}
+                className="w-full min-h-[44px] px-3 rounded-xl text-left text-sm font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100/80 dark:hover:bg-indigo-950/70 flex items-center justify-between cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Download className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                  <span>
+                    {isEn
+                      ? 'Download App (Win · Mac · iOS · Android)'
+                      : 'Tải bộ cài đặt (Win · Mac · iOS · Android)'}
+                  </span>
+                </span>
+                <ArrowUpRight className="w-4 h-4 text-indigo-500" />
               </button>
             )}
 

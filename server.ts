@@ -41,6 +41,7 @@ import {
   attachVinaOfficeCollabWs,
   registerVinaOfficeRoutes,
 } from './serverVinaOfficeRoutes.js';
+import { registerInstallersRoutes } from './serverInstallersRoutes.js';
 
 const __filename =
   typeof import.meta?.url === 'string' ? fileURLToPath(import.meta.url) : process.cwd();
@@ -20798,6 +20799,8 @@ registerVinaOfficeRoutes(app, {
   uploadsDir: UPLOADS_DIR,
   requireMemberSession,
 });
+
+registerInstallersRoutes(app);
 
 // Return clean JSON 404 for unmatched /api/* endpoints instead of falling through to SPA HTML
 app.use('/api', (_req, res) => {

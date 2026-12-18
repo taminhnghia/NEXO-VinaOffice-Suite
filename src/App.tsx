@@ -217,6 +217,11 @@ const KovaWikiGuidePage = lazyWithRetry(() =>
     default: m.KovaWikiGuidePage,
   }))
 );
+const AppInstallersCenter = lazyWithRetry(() =>
+  import('./components/AppInstallersCenter').then((m) => ({
+    default: m.AppInstallersCenter,
+  }))
+);
 const KovaLegalDocsPage = lazyWithRetry(() =>
   import('./components/KovaLegalDocsPage').then((m) => ({
     default: m.KovaLegalDocsPage,
@@ -379,13 +384,26 @@ function KovaCRMWorkspace() {
     return g ? g.trim() : null;
   });
 
+  // Public Cross-Platform App Installers Center (/tai-ung-dung | /download | ?download=1)
+  const [installersMode, setInstallersMode] = useState<boolean>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return (
+      params.get('download') === '1' ||
+      window.location.pathname === '/tai-ung-dung' ||
+      window.location.pathname === '/download'
+    );
+  });
+
   // Commercial SaaS Product Landing Page (default entry at /, plus ?landing=1 | ?product=1 | /gioi-thieu)
   const [landingMode, setLandingMode] = useState<boolean>(() => {
     const params = new URLSearchParams(window.location.search);
     if (
       params.get('wiki') === '1' ||
+      params.get('download') === '1' ||
       Boolean(params.get('legal')) ||
       window.location.pathname === '/huong-dan' ||
+      window.location.pathname === '/tai-ung-dung' ||
+      window.location.pathname === '/download' ||
       window.location.pathname === '/dieu-khoan' ||
       window.location.pathname === '/bao-mat' ||
       window.location.pathname === '/sla'
@@ -420,6 +438,7 @@ function KovaCRMWorkspace() {
       'display',
       'investor',
       'wiki',
+      'download',
       'legal',
     ];
     if (otherPublicParams.some((key) => Boolean(params.get(key)))) {
@@ -496,6 +515,23 @@ function KovaCRMWorkspace() {
       return;
     }
 
+    if (installersMode) {
+      applyPageSeo({
+        title:
+          lang === 'en'
+            ? 'Download NEXO ERP — Windows, macOS, iOS & Android Installers'
+            : 'Tải bộ cài đặt NEXO ERP — Windows, macOS, iOS & Android',
+        description:
+          lang === 'en'
+            ? 'Download NEXO ERP desktop and mobile installers for Windows, macOS, iPhone/iPad, and Android, plus EXE/DMG/APK packaging kits.'
+            : 'Tải trực tiếp bộ cài đặt ứng dụng NEXO ERP cho Windows, macOS, iOS (iPhone/iPad) và Android cùng gói đóng gói EXE/DMG/APK.',
+        canonicalPath: '/tai-ung-dung',
+        lang,
+        noindex: false,
+      });
+      return;
+    }
+
     if (landingMode && !showLoginFromLanding) {
       applyPageSeo({
         title:
@@ -521,7 +557,7 @@ function KovaCRMWorkspace() {
       lang,
       noindex: true,
     });
-  }, [legalTab, wikiMode, landingMode, showLoginFromLanding, lang, isAuthenticated]);
+  }, [legalTab, wikiMode, installersMode, landingMode, showLoginFromLanding, lang, isAuthenticated]);
 
   // Public Shareable Mini-Order / Lead Form Mode (?public=order&src=...)
   const [publicMode, setPublicMode] = useState<boolean>(() => {
@@ -1829,6 +1865,34 @@ function KovaCRMWorkspace() {
     );
   }
 
+  if (installersMode) {
+    return (
+      <Suspense fallback={<ViewLoadingFallback />}>
+        <AppInstallersCenter
+          lang={lang}
+          variant="page"
+          isAuthenticated={isAuthenticated}
+          onOpenLogin={() => {
+            setInstallersMode(false);
+            setLandingMode(false);
+            setShowLoginFromLanding(true);
+            window.history.replaceState({}, '', '/?login=1');
+          }}
+          onBackToApp={() => {
+            setInstallersMode(false);
+            if (isAuthenticated) {
+              setLandingMode(false);
+              window.history.replaceState({}, '', '/?app=1');
+            } else {
+              setLandingMode(true);
+              window.history.replaceState({}, '', '/');
+            }
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   if (landingMode) {
     return (
       <Suspense fallback={<ViewLoadingFallback />}>
@@ -1848,6 +1912,11 @@ function KovaCRMWorkspace() {
             setWikiInitialSlug(null);
             setWikiMode(true);
             window.history.replaceState({}, '', '/?wiki=1');
+          }}
+          onOpenInstallers={() => {
+            setLandingMode(false);
+            setInstallersMode(true);
+            window.history.replaceState({}, '', '/tai-ung-dung');
           }}
           onOpenLegal={(tab) => {
             setLandingMode(false);
@@ -1891,6 +1960,11 @@ function KovaCRMWorkspace() {
               setWikiInitialSlug(null);
               setWikiMode(true);
               window.history.replaceState({}, '', '/?wiki=1');
+            }}
+            onOpenInstallers={() => {
+              setLandingMode(false);
+              setInstallersMode(true);
+              window.history.replaceState({}, '', '/tai-ung-dung');
             }}
             onOpenLegal={(tab) => {
               setLandingMode(false);

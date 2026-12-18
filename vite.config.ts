@@ -21,8 +21,36 @@ export default defineConfig(() => {
           theme_color: '#0f172a',
           background_color: '#f8fafc',
           display: 'standalone',
-          start_url: '/',
+          orientation: 'any',
+          start_url: '/?app=1',
           scope: '/',
+          categories: ['business', 'productivity', 'finance'],
+          shortcuts: [
+            {
+              name: 'Bán hàng POS',
+              short_name: 'POS',
+              url: '/?app=1#pos',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Quản lý Đơn hàng',
+              short_name: 'Đơn hàng',
+              url: '/?app=1#orders',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Trung tâm ERP',
+              short_name: 'ERP',
+              url: '/?app=1#erp',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Tải ứng dụng',
+              short_name: 'Tải App',
+              url: '/tai-ung-dung',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+          ],
           icons: [
             {
               src: '/pwa-192x192.png',
@@ -79,7 +107,8 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: false,
+          enabled: true,
+          type: 'module',
         },
       }),
       // Copies src/assets into dist/ so root-relative URLs like
