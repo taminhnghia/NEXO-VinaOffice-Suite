@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -559,7 +560,7 @@ export const SmartMailMergeModal: React.FC<{
             </div>
             <div
               className="flex-1 overflow-y-auto p-5 bg-white dark:bg-slate-900 text-xs leading-relaxed word-editor-canvas"
-              dangerouslySetInnerHTML={{ __html: previewHtml }}
+              dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(previewHtml) }}
             />
           </div>
         </div>
@@ -920,7 +921,7 @@ export const DigitalApprovalStampModal: React.FC<{
               </div>
               <div
                 className="rounded-xl bg-white p-3 border border-slate-200 text-slate-900 overflow-x-auto"
-                dangerouslySetInnerHTML={{ __html: buildApprovalBlockHtml() }}
+                dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(buildApprovalBlockHtml()) }}
               />
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">

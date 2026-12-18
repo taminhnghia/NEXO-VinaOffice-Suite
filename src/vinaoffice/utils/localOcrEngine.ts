@@ -1,17 +1,8 @@
-let pdfjsLibPromise: Promise<typeof import('pdfjs-dist')> | null = null;
+import { createWorker } from 'tesseract.js';
+import * as pdfjsLib from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
-async function getPdfJsLib() {
-  if (!pdfjsLibPromise) {
-    pdfjsLibPromise = Promise.all([
-      import('pdfjs-dist'),
-      import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
-    ]).then(([lib, workerMod]) => {
-      lib.GlobalWorkerOptions.workerSrc = workerMod.default;
-      return lib;
-    });
-  }
-  return pdfjsLibPromise;
-}
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 export type LocalOcrMode = 'preserve_layout' | 'table_only' | 'plain_text';
 
@@ -99,7 +90,6 @@ async function runTesseractOnCanvas(
   onProgress?: (p: LocalOcrProgress) => void,
   pagePrefix = ''
 ): Promise<string> {
-  const { createWorker } = await import('tesseract.js');
   const worker = await createWorker(ocrLang, 1, {
     logger: (m) => {
       if (!onProgress) return;
@@ -265,7 +255,6 @@ async function extractPdfTextOrOcr(
   }
 
   onProgress?.({ stage: 'Đang mở tệp PDF...', percent: 10 });
-  const pdfjsLib = await getPdfJsLib();
   const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
   const maxPages = Math.min(pdf.numPages, 8);
   const extractedPages: string[] = [];

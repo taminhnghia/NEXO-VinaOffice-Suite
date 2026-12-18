@@ -10,6 +10,7 @@ import {
   Copy,
   Crown,
   Gift,
+  HardDrive,
   Link2,
   Loader2,
   RefreshCw,
@@ -41,6 +42,7 @@ import {
   loadUserVoucherRedemptions,
   normalizePlanId,
   redeemPartnerVoucher,
+  resolveEffectiveDriveQuota,
   submitReferralRecord,
   updateMemberSelfProfile,
 } from '../services/officeStore';
@@ -608,6 +610,53 @@ export const MemberAccountView: React.FC<MemberAccountViewProps> = ({
                 </div>
               </div>
             </div>
+
+            {(() => {
+              const driveQuota = resolveEffectiveDriveQuota(profile, cmsConfig);
+              return (
+                <div
+                  className={`p-3.5 rounded-lg border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                    driveQuota.isExpired
+                      ? 'bg-red-50/70 dark:bg-red-950/30 border-red-200 dark:border-red-900'
+                      : 'bg-indigo-50/60 dark:bg-indigo-950/25 border-indigo-200 dark:border-indigo-900/70'
+                  }`}
+                >
+                  <div className="flex items-start gap-2.5">
+                    <HardDrive
+                      className={`w-4 h-4 shrink-0 mt-0.5 ${
+                        driveQuota.isExpired ? 'text-red-600' : 'text-indigo-600 dark:text-indigo-400'
+                      }`}
+                    />
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-1.5">
+                        <span>
+                          {lang === 'vi' ? 'Dung lượng VinaDrive đồng bộ:' : 'Synced VinaDrive Quota:'}
+                        </span>
+                        <span className="font-mono text-indigo-700 dark:text-indigo-300">
+                          {driveQuota.totalQuotaGb >= 1024
+                            ? `${(driveQuota.totalQuotaGb / 1024).toFixed(driveQuota.totalQuotaGb % 1024 === 0 ? 0 : 1)} TB`
+                            : `${driveQuota.totalQuotaGb} GB`}
+                        </span>
+                        {driveQuota.bonusGb > 0 && (
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                            +{driveQuota.bonusGb} GB KM
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+                        {driveQuota.isExpired
+                          ? lang === 'vi'
+                            ? `Gói VinaOffice đã hết hạn nên dung lượng tạm hạ về 5 GB. Gia hạn để khôi phục ngay ${driveQuota.configuredTierConfig.quotaGb} GB.`
+                            : `VinaOffice plan expired; storage temporarily reverted to 5 GB. Renew to restore ${driveQuota.configuredTierConfig.quotaGb} GB.`
+                          : lang === 'vi'
+                          ? `Gói ${driveQuota.tierConfig.nameVi} · Đồng bộ tự động theo tài khoản & hạn gói VinaOffice.`
+                          : `${driveQuota.tierConfig.nameEn} · Automatically synchronized with your VinaOffice plan validity.`}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
 
             {expiry.hasExpiry && (
               <div className="space-y-1.5">

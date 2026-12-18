@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useMemo, useState } from 'react';
 import {
   ArrowDown,
@@ -687,7 +688,7 @@ renderNav();renderPage();
               </div>
               <div
                 className="col-span-8 p-4 overflow-y-auto max-h-[340px] prose prose-sm max-w-none"
-                dangerouslySetInnerHTML={{ __html: pages[previewIdx]?.html || '' }}
+                dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(pages[previewIdx]?.html || '') }}
               />
             </div>
           </div>

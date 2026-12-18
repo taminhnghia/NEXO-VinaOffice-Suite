@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import {
@@ -19,6 +19,11 @@ import {
 } from 'lucide-react';
 import type { AppLanguage, ExcelPayload, WordPayload } from '../types';
 import { loadCompanyProfile } from '../utils/automationEngine';
+import {
+  deleteDataIntakeRecordCloud,
+  subscribeDataIntakeRecords,
+  upsertDataIntakeRecordCloud,
+} from '../services/officeStore';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -45,6 +50,7 @@ interface MeetingActionItem {
 
 interface VinaDataIntakeViewProps {
   lang: AppLanguage;
+  currentUserId?: string;
   onCreateExcelDoc: (title: string, payload: ExcelPayload, folder?: string) => void;
   onCreateWordDoc: (title: string, payload: WordPayload, folder?: string) => void;
 }
@@ -80,14 +86,22 @@ function parseNumericClean(raw: string): number {
 
 export const VinaDataIntakeView: React.FC<VinaDataIntakeViewProps> = ({
   lang,
+  currentUserId,
   onCreateExcelDoc,
   onCreateWordDoc,
 }) => {
   const isVi = lang === 'vi';
   const company = useMemo(() => loadCompanyProfile(), []);
-  const [activeTab, setActiveTab] = useState<'invoice' | 'meeting'>('invoice');
+  const [activeTab, setActiveTab] = useState<'invoice' | 'meeting' | 'form'>('invoice');
   const [toastMsg, setToastMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [formTitle, setFormTitle] = useState(isVi ? 'Phiếu Thu thập Thông tin Khách hàng / Đăng ký' : 'Customer Intake & Registration Form');
+  const [formEntries, setFormEntries] = useState<Array<{ id: string; fullName: string; email: string; phone: string; department: string; note: string; submittedAt: string }>>([]);
+  const [fName, setFName] = useState('');
+  const [fEmail, setFEmail] = useState('');
+  const [fPhone, setFPhone] = useState('');
+  const [fDept, setFDept] = useState('');
+  const [fNote, setFNote] = useState('');
 
   const notify = (msg: string) => {
     setToastMsg(msg);
@@ -124,6 +138,35 @@ export const VinaDataIntakeView: React.FC<VinaDataIntakeViewProps> = ({
       note: 'Thuê máy chủ sao lưu Quý 4',
     },
   ]);
+
+  useEffect(() => {
+    if (!currentUserId) return;
+    const unsub = subscribeDataIntakeRecords(currentUserId, (records) => {
+      if (records.length === 0) return;
+      const cloudInvoices: InvoiceLedgerRow[] = [];
+      for (const r of records) {
+        if (r.kind !== 'invoice') continue;
+        try {
+          const parsed = JSON.parse(r.payloadJson) as InvoiceLedgerRow;
+          if (parsed?.id) cloudInvoices.push(parsed);
+        } catch {
+          // ignore
+        }
+      }
+      if (cloudInvoices.length > 0) setInvoices(cloudInvoices);
+    });
+    return () => unsub();
+  }, [currentUserId]);
+
+  const syncInvoiceCloud = (row: InvoiceLedgerRow) => {
+    if (!currentUserId) return;
+    void upsertDataIntakeRecordCloud(currentUserId, {
+      id: row.id,
+      kind: 'invoice',
+      title: `${row.invoiceNo} - ${row.vendorName}`.slice(0, 180),
+      payloadJson: JSON.stringify(row),
+    }).catch(() => {});
+  };
 
   const duplicateNos = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -225,6 +268,7 @@ export const VinaDataIntakeView: React.FC<VinaDataIntakeViewProps> = ({
 
       if (extracted.length > 0) {
         setInvoices((prev) => [...extracted, ...prev]);
+        extracted.forEach((row) => syncInvoiceCloud(row));
         notify(
           isVi
             ? `Đã bóc tách tự động ${extracted.length} chứng từ/hóa đơn vào bảng kê!`
@@ -542,6 +586,17 @@ export const VinaDataIntakeView: React.FC<VinaDataIntakeViewProps> = ({
           >
             {isVi ? 'Biên bản Họp & Giao việc' : 'Smart Meeting Minutes'}
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('form')}
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+              activeTab === 'form'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+            }`}
+          >
+            {isVi ? `Biểu mẫu Thu thập (${formEntries.length})` : `Intake Forms (${formEntries.length})`}
+          </button>
         </div>
       </div>
 
@@ -755,7 +810,10 @@ export const VinaDataIntakeView: React.FC<VinaDataIntakeViewProps> = ({
                       <td className="py-2 px-2 text-center">
                         <button
                           type="button"
-                          onClick={() => setInvoices((prev) => prev.filter((x) => x.id !== inv.id))}
+                          onClick={() => {
+                            setInvoices((prev) => prev.filter((x) => x.id !== inv.id));
+                            if (currentUserId) void deleteDataIntakeRecordCloud(inv.id).catch(() => {});
+                          }}
                           className="p-1 text-slate-400 hover:text-rose-600"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -950,6 +1008,184 @@ export const VinaDataIntakeView: React.FC<VinaDataIntakeViewProps> = ({
             >
               + {isVi ? 'Thêm đầu việc mới' : 'Add Action Item'}
             </button>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'form' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-5 p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <ClipboardList className="w-4 h-4 text-teal-600" />
+                <span>{isVi ? 'Biểu mẫu Nhập liệu Trực tuyến' : 'Live Intake Form'}</span>
+              </div>
+            </div>
+            <input
+              type="text"
+              value={formTitle}
+              onChange={(e) => setFormTitle(e.target.value)}
+              className="w-full px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white"
+            />
+            <div className="space-y-2.5 pt-1">
+              <input
+                type="text"
+                placeholder={isVi ? 'Họ và tên *' : 'Full name *'}
+                value={fName}
+                onChange={(e) => setFName(e.target.value)}
+                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="email"
+                  placeholder="Email"
+                  value={fEmail}
+                  onChange={(e) => setFEmail(e.target.value)}
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                />
+                <input
+                  type="tel"
+                  placeholder={isVi ? 'Số điện thoại' : 'Phone'}
+                  value={fPhone}
+                  onChange={(e) => setFPhone(e.target.value)}
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+                />
+              </div>
+              <input
+                type="text"
+                placeholder={isVi ? 'Đơn vị / Phòng ban' : 'Company / Department'}
+                value={fDept}
+                onChange={(e) => setFDept(e.target.value)}
+                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              />
+              <textarea
+                rows={2}
+                placeholder={isVi ? 'Nội dung yêu cầu / Ghi chú...' : 'Notes / Request details...'}
+                value={fNote}
+                onChange={(e) => setFNote(e.target.value)}
+                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!fName.trim()) {
+                    setErrorMsg(isVi ? 'Vui lòng nhập Họ và tên.' : 'Please enter full name.');
+                    return;
+                  }
+                  const entry = {
+                    id: `frm_${Date.now()}`,
+                    fullName: fName.trim(),
+                    email: fEmail.trim(),
+                    phone: fPhone.trim(),
+                    department: fDept.trim(),
+                    note: fNote.trim(),
+                    submittedAt: new Date().toLocaleString('vi-VN'),
+                  };
+                  setFormEntries((prev) => [entry, ...prev]);
+                  setFName('');
+                  setFEmail('');
+                  setFPhone('');
+                  setFDept('');
+                  setFNote('');
+                  notify(isVi ? 'Đã ghi nhận phản hồi mới vào danh sách!' : 'Response recorded!');
+                }}
+                className="w-full py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{isVi ? 'Gửi phản hồi vào bảng tổng hợp' : 'Submit Response'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-sm font-bold text-slate-900 dark:text-white">
+                {isVi ? `Phản hồi đã thu thập (${formEntries.length})` : `Collected Responses (${formEntries.length})`}
+              </div>
+              <button
+                type="button"
+                disabled={formEntries.length === 0}
+                onClick={() => {
+                  const cells: Record<string, string> = {
+                    A1: 'STT',
+                    B1: 'Họ và tên',
+                    C1: 'Email',
+                    D1: 'Số điện thoại',
+                    E1: 'Đơn vị / Phòng ban',
+                    F1: 'Ghi chú',
+                    G1: 'Thời gian gửi',
+                  };
+                  const styles: Record<string, { bold?: boolean; bg?: string }> = {};
+                  ['A1', 'B1', 'C1', 'D1', 'E1', 'F1', 'G1'].forEach((k) => {
+                    styles[k] = { bold: true, bg: '#e2e8f0' };
+                  });
+                  formEntries.forEach((row, idx) => {
+                    const r = idx + 2;
+                    cells[`A${r}`] = String(idx + 1);
+                    cells[`B${r}`] = row.fullName;
+                    cells[`C${r}`] = row.email;
+                    cells[`D${r}`] = row.phone;
+                    cells[`E${r}`] = row.department;
+                    cells[`F${r}`] = row.note;
+                    cells[`G${r}`] = row.submittedAt;
+                  });
+                  onCreateExcelDoc(
+                    formTitle || 'Tổng hợp Biểu mẫu VinaData',
+                    {
+                      activeSheetId: 'sh_form_1',
+                      sheets: [{ id: 'sh_form_1', name: 'Phản hồi', cells, styles }],
+                    },
+                    'VinaData'
+                  );
+                  notify(isVi ? 'Đã đẩy toàn bộ phản hồi sang bảng tính VinaSheet!' : 'Exported responses to VinaSheet!');
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>{isVi ? 'Xuất sang VinaSheet' : 'Export to VinaSheet'}</span>
+              </button>
+            </div>
+            {formEntries.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-400">
+                {isVi ? 'Điền thông tin ở khung bên trái để thu thập và xuất sang VinaSheet 1 chạm.' : 'Submit an entry on the left to start collecting.'}
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 dark:bg-slate-800 text-left text-[11px] text-slate-500">
+                      <th className="p-2">{isVi ? 'Họ tên' : 'Name'}</th>
+                      <th className="p-2">Email / SĐT</th>
+                      <th className="p-2">{isVi ? 'Đơn vị' : 'Dept'}</th>
+                      <th className="p-2">{isVi ? 'Ghi chú' : 'Note'}</th>
+                      <th className="p-2 w-8" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {formEntries.map((row) => (
+                      <tr key={row.id} className="border-t border-slate-100 dark:border-slate-800">
+                        <td className="p-2 font-semibold text-slate-900 dark:text-white">{row.fullName}</td>
+                        <td className="p-2 text-slate-600 dark:text-slate-300">
+                          <div>{row.email || '—'}</div>
+                          <div className="text-[10.5px] text-slate-400">{row.phone}</div>
+                        </td>
+                        <td className="p-2 text-slate-600 dark:text-slate-300">{row.department || '—'}</td>
+                        <td className="p-2 text-slate-500">{row.note || '—'}</td>
+                        <td className="p-2">
+                          <button
+                            type="button"
+                            onClick={() => setFormEntries((prev) => prev.filter((x) => x.id !== row.id))}
+                            className="text-slate-400 hover:text-rose-600"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -1,7 +1,7 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.8.1",
-  "buildNumber": 281,
+  "version": "2.9.0",
+  "buildNumber": 290,
   "releaseDate": "2026-12-18",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
@@ -9,6 +9,17 @@
   "commitSha": "",
   "releaseUrl": "",
   "history": [
+    {
+      "version": "2.9.0",
+      "date": "2026-12-18",
+      "title": "Tích hợp Toàn bộ VinaOffice v1.8.0: 10 Studio Năng suất Mới, VinaSnap/VinaMood, 60fps & NĐ 30",
+      "highlights": [
+        "Tích hợp trọn bộ 6 Studio mới từ VinaOffice v1.8.0: Ký số & Đóng dấu hàng loạt xuất ZIP (VinaSign ZIP), Tra cứu toàn văn tức thì (VinaVault), Biên bản họp VinaMeet Notes tách người nói & đẩy đầu việc, Cảnh báo Hạn Hợp đồng/Bảo hành/Công nợ tự động, Slide Tài chính 1 chạm (VinaFinSlide) và Xưởng Ảnh Văn phòng 0đ.",
+        "Tích hợp 4 Studio tự động hóa & 60fps: VinaAutomate sinh đồng bộ VinaDoc + VinaSheet có công thức =SUM(), VinaOCR Bảng biểu thông minh, VinaTask Kanban & Lịch biểu tự quét việc từ văn bản, và Brand Kit thương hiệu dùng chung 1 chạm.",
+        "Nâng cấp toàn diện 4 bộ Office: VinaDoc lệnh / & chấm điểm Nghị định 30/2020/NĐ-CP; VinaSheet ảo hóa mượt 5.000 dòng + Bảng Kanban 2 chiều + Sheet-to-Form + Dashboard/Gantt; VinaSlide 16 hiệu ứng Pro Max + Sơ đồ SVG + Màn hình Diễn giả 2 màn hình + ghi hình .webm; VinaPDF Đóng dấu Giáp lai chia mép + Watermark ZIP.",
+        "Bổ sung VinaSnap (chụp ảnh khoảnh khắc 1:1 & thả reaction trực tiếp vào VinaChat), VinaMood (check-in trạng thái có streak & hẹn giờ tự ẩn), Menu trái thu gọn kiểu thanh icon, kho mẫu Giáo án CV 5512 – Đề án – Tham luận và giữ nguyên cầu đồng bộ 2 chiều NEXO ERP ↔ VinaOffice."
+      ]
+    },
     {
       "version": "2.8.1",
       "date": "2026-12-18",

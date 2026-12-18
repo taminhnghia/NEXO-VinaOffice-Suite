@@ -1181,7 +1181,7 @@ export const VinaDocApexModal: React.FC<VinaDocApexModalProps> = ({
                 </div>
                 <div
                   className="p-5 text-sm leading-relaxed overflow-y-auto max-h-[420px] prose prose-sm dark:prose-invert max-w-none"
-                  dangerouslySetInnerHTML={{ __html: redactedResult.html }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(redactedResult.html) }}
                 />
               </div>
             </div>
@@ -1506,7 +1506,7 @@ export const VinaDocApexModal: React.FC<VinaDocApexModalProps> = ({
                       </div>
                       <div
                         className="p-4 text-xs leading-relaxed max-h-[360px] overflow-y-auto prose prose-xs dark:prose-invert max-w-none"
-                        dangerouslySetInnerHTML={{ __html: translatedHtml }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(translatedHtml) }}
                       />
                     </div>
                   </div>

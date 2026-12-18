@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useMemo, useState } from 'react';
 import {
   BarChart2,
@@ -763,7 +764,7 @@ export const OcrExtractModal: React.FC<OcrExtractModalProps> = ({ lang, onInsert
               </div>
               <div
                 className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 max-h-64 overflow-y-auto word-editor-canvas text-xs"
-                dangerouslySetInnerHTML={{ __html: resultHtml }}
+                dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(resultHtml) }}
               />
               <div className="flex flex-wrap gap-2">
                 <button
@@ -1216,7 +1217,7 @@ export const TemplateLibrary50Modal: React.FC<TemplateLibrary50ModalProps> = ({
               <div
                 className="bg-white text-slate-900 p-6 rounded shadow border border-slate-200 word-editor-canvas text-[13px]"
                 style={{ fontFamily: '"Times New Roman", Georgia, serif', lineHeight: 1.5 }}
-                dangerouslySetInnerHTML={{ __html: previewHtml }}
+                dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(previewHtml) }}
               />
             </div>
           </div>

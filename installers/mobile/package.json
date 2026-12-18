@@ -1,6 +1,6 @@
 {
   "name": "nexo-erp-mobile",
-  "version": "2.8.1",
+  "version": "2.9.0",
   "private": true,
   "description": "NEXO ERP Native Mobile Packaging (Android APK/AAB & iOS IPA)",
   "scripts": {

@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -978,7 +979,7 @@ export const GanttTimelineProModal: React.FC<{
             </div>
             <div
               className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 overflow-x-auto"
-              dangerouslySetInnerHTML={{ __html: svgMarkup }}
+              dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(svgMarkup) }}
             />
           </div>
         </div>

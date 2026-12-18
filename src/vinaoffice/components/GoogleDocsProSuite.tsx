@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useMemo, useState } from 'react';
 import {
   Activity,
@@ -1817,7 +1818,7 @@ export const NamedVersionAndCompareModal: React.FC<{
                   </div>
                   <div
                     className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-sm text-slate-800 dark:text-slate-100 max-h-[340px] overflow-y-auto"
-                    dangerouslySetInnerHTML={{ __html: diffResult.html }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(diffResult.html) }}
                   />
                 </div>
               ) : (

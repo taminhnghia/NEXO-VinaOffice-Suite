@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { localContractRedline } from '../utils/localOfficeEngine';
 import {
@@ -1349,7 +1350,7 @@ export const LiveExcelLinkModal: React.FC<LiveExcelLinkModalProps> = ({
 
               {previewHtml && (
                 <div className="max-h-48 overflow-auto rounded-lg border border-slate-200 dark:border-slate-800 p-2 bg-white dark:bg-slate-950 word-editor-canvas text-[11px]">
-                  <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
+                  <div dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(previewHtml) }} />
                 </div>
               )}
 

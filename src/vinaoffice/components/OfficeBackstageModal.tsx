@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -957,7 +958,7 @@ export const OfficeBackstageModal: React.FC<OfficeBackstageProps> = ({
                       )}
                       <div
                         className="word-editor-canvas text-[15px] leading-[1.65]"
-                        dangerouslySetInnerHTML={{ __html: printHtml }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(printHtml) }}
                       />
                     </div>
                   </div>

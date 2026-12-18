@@ -18,6 +18,7 @@ import {
   GraduationCap,
   Image as ImageIcon,
   KeyRound,
+  LayoutGrid,
   Link2,
   Pause,
   Play,
@@ -212,6 +213,8 @@ export const AdvancedConverterHubView: React.FC<AdvancedConverterHubViewProps> =
     'Chào mừng bạn đến với VinaOffice AI.\nChào mừng bạn đến với VinaOffice AI.\n\nĐây là công cụ xử lý văn bản ngoại tuyến dành cho sinh viên và khối văn phòng.'
   );
   const [moneyInput, setMoneyInput] = useState('15450000');
+
+  const [mobileTabsExpanded, setMobileTabsExpanded] = useState(false);
 
   // 5. Unit Converter State
   const [unitCat, setUnitCat] = useState<'print' | 'vn_land' | 'data' | 'temp'>('print');
@@ -629,26 +632,29 @@ export const AdvancedConverterHubView: React.FC<AdvancedConverterHubViewProps> =
   const secs = String(secondsLeft % 60).padStart(2, '0');
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <ArrowLeftRight className="w-5 h-5 text-blue-600" />
-            <span>
+    <div className="max-w-6xl mx-auto px-2.5 sm:px-6 py-2.5 sm:py-6 space-y-2.5 sm:space-y-5">
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <div className="min-w-0">
+          <h1 className="text-sm sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <ArrowLeftRight className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 shrink-0" />
+            <span className="sm:hidden truncate">
+              {lang === 'vi' ? 'Chuyển đổi & Tiện ích (14)' : 'Converters & Tools (14)'}
+            </span>
+            <span className="hidden sm:inline">
               {lang === 'vi'
                 ? 'Trung tâm Chuyển đổi Nâng cao & Tiện ích Sinh viên · Văn phòng'
                 : 'Advanced Converters & Student / Office Utility Hub'}
             </span>
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 mt-1">
             {lang === 'vi'
               ? 'Chạy trực tiếp trên trình duyệt — 100% không cần API Key, không tải dữ liệu nhạy cảm lên máy chủ ngoài.'
               : 'Runs 100% locally in your browser — zero API key required, private & instant.'}
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {statusMsg && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+            <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
               <span>{statusMsg}</span>
             </div>
@@ -657,18 +663,18 @@ export const AdvancedConverterHubView: React.FC<AdvancedConverterHubViewProps> =
             <button
               type="button"
               onClick={() => onShareLink(tab)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50"
+              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50"
               title="Sao chép link công cụ đang mở"
             >
               <Link2 className="w-3.5 h-3.5 text-blue-600" />
-              <span>{lang === 'vi' ? 'Chia sẻ công cụ' : 'Share Tool'}</span>
+              <span className="hidden sm:inline">{lang === 'vi' ? 'Chia sẻ công cụ' : 'Share Tool'}</span>
             </button>
           )}
           {onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100"
+              className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-[11px] sm:text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100"
             >
               <X className="w-3.5 h-3.5" />
               <span>{lang === 'vi' ? 'Đóng' : 'Close'}</span>
@@ -677,40 +683,73 @@ export const AdvancedConverterHubView: React.FC<AdvancedConverterHubViewProps> =
         </div>
       </div>
 
-      {/* Category Switcher (12 Browser-Native Converters & Utilities) */}
-      <div className="flex flex-wrap gap-1.5 p-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-        {(
-          [
-            { id: 'vcb_fx', icon: Coins, label: 'Đổi tiền VCB Realtime' },
-            { id: 'weather_clock', icon: CloudSun, label: 'Thời tiết & Giờ Thế giới' },
-            { id: 'doc_data', icon: FileCode2, label: 'Tài liệu & Dữ liệu' },
-            { id: 'pdf_image', icon: ImageIcon, label: 'PDF & Ảnh thẻ 3×4' },
-            { id: 'img_batch', icon: Crop, label: 'Nén & Đổi ảnh Hàng loạt' },
-            { id: 'qr_studio', icon: QrCode, label: 'Tạo QR & VietQR' },
-            { id: 'dev_encode', icon: Code2, label: 'JSON · YAML · Base64 · SHA' },
-            { id: 'vn_finance', icon: Calculator, label: 'Lương Gross⇄Net & Vay' },
-            { id: 'zip_studio', icon: Archive, label: 'Nén & Giải nén .ZIP' },
-            { id: 'security_diff', icon: KeyRound, label: 'Mật khẩu · Lọc SĐT · Diff' },
-            { id: 'gpa', icon: GraduationCap, label: 'Tính GPA (4.0 & 10)' },
-            { id: 'text_lab', icon: Sparkles, label: 'Text Lab & Đọc số tiền' },
-            { id: 'units', icon: Ruler, label: 'Đổi Đơn vị (In ấn & Đất VN)' },
-            { id: 'pomodoro', icon: Clock, label: 'Pomodoro & Deadline' },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-              tab === item.id
-                ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            <item.icon className="w-3.5 h-3.5" />
-            <span>{item.label}</span>
-          </button>
-        ))}
+      {statusMsg && (
+        <div className="sm:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[11px] font-medium">
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">{statusMsg}</span>
+        </div>
+      )}
+
+      {/* Category Switcher (14 Browser-Native Converters — Single-Row Swipeable on Mobile, Full Grid on Desktop) */}
+      <div className="relative flex items-start gap-1 p-1 md:p-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div
+          className={`flex-1 min-w-0 ${
+            mobileTabsExpanded
+              ? 'grid grid-cols-2 sm:grid-cols-3 md:flex md:flex-wrap gap-1 md:gap-1.5'
+              : 'flex flex-nowrap md:flex-wrap overflow-x-auto no-scrollbar gap-1 md:gap-1.5'
+          }`}
+        >
+          {(
+            [
+              { id: 'vcb_fx', icon: Coins, label: 'Đổi tiền VCB Realtime', shortLabel: 'Đổi tiền VCB' },
+              { id: 'weather_clock', icon: CloudSun, label: 'Thời tiết & Giờ Thế giới', shortLabel: 'Giờ & Thời tiết' },
+              { id: 'doc_data', icon: FileCode2, label: 'Tài liệu & Dữ liệu', shortLabel: 'Tài liệu' },
+              { id: 'pdf_image', icon: ImageIcon, label: 'PDF & Ảnh thẻ 3×4', shortLabel: 'PDF & Ảnh thẻ' },
+              { id: 'img_batch', icon: Crop, label: 'Nén & Đổi ảnh Hàng loạt', shortLabel: 'Nén ảnh' },
+              { id: 'qr_studio', icon: QrCode, label: 'Tạo QR & VietQR', shortLabel: 'QR & VietQR' },
+              { id: 'dev_encode', icon: Code2, label: 'JSON · YAML · Base64 · SHA', shortLabel: 'JSON · Base64' },
+              { id: 'vn_finance', icon: Calculator, label: 'Lương Gross⇄Net & Vay', shortLabel: 'Lương & Vay' },
+              { id: 'zip_studio', icon: Archive, label: 'Nén & Giải nén .ZIP', shortLabel: 'Nén .ZIP' },
+              { id: 'security_diff', icon: KeyRound, label: 'Mật khẩu · Lọc SĐT · Diff', shortLabel: 'Mật khẩu · Diff' },
+              { id: 'gpa', icon: GraduationCap, label: 'Tính GPA (4.0 & 10)', shortLabel: 'Tính GPA' },
+              { id: 'text_lab', icon: Sparkles, label: 'Text Lab & Đọc số tiền', shortLabel: 'Text Lab' },
+              { id: 'units', icon: Ruler, label: 'Đổi Đơn vị (In ấn & Đất VN)', shortLabel: 'Đổi Đơn vị' },
+              { id: 'pomodoro', icon: Clock, label: 'Pomodoro & Deadline', shortLabel: 'Pomodoro' },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setTab(item.id);
+                setMobileTabsExpanded(false);
+              }}
+              className={`flex items-center gap-1 md:gap-1.5 px-2 md:px-2.5 py-1.5 rounded-lg text-[11px] md:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                tab === item.id
+                  ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <item.icon className="w-3.5 h-3.5 shrink-0" />
+              <span className="md:hidden truncate">{item.shortLabel}</span>
+              <span className="hidden md:inline">{item.label}</span>
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileTabsExpanded((prev) => !prev)}
+          className={`md:hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-bold shrink-0 border transition-colors ${
+            mobileTabsExpanded
+              ? 'bg-blue-600 border-blue-600 text-white'
+              : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+          }`}
+          title={mobileTabsExpanded ? 'Thu gọn 1 hàng' : 'Xem tất cả 14 công cụ'}
+          aria-expanded={mobileTabsExpanded}
+        >
+          <LayoutGrid className="w-3.5 h-3.5" />
+          <span>14</span>
+        </button>
       </div>
 
       {/* TAB 1: Document & Data Converters */}

@@ -31,6 +31,7 @@ import {
   History,
   Image as ImageIcon,
   Italic,
+  LayoutDashboard,
   ListChecks,
   Loader2,
   Lock,
@@ -205,6 +206,8 @@ import {
   type MultiSortRule,
 } from './VinaSheetOfficeModals';
 import { ExecutiveKpiDashboardModal } from './VinaProAutomationModals';
+import { VinaSheetUltimateStudioModal, type VinaSheetUltimateTab } from './VinaSheetUltimateStudioModal';
+import { VinaSheetKanbanFormModal, type VinaSheetKanbanFormTab } from './VinaSheetKanbanFormModal';
 
 interface ExcelEditorProps {
   title: string;
@@ -405,6 +408,8 @@ export const ExcelEditor: React.FC<ExcelEditorProps> = ({
   const [printPaperSize, setPrintPaperSize] = useState<'a4' | 'a3'>('a4');
   const [showPivotModal, setShowPivotModal] = useState(false);
   const [pivotAnomalyTab, setPivotAnomalyTab] = useState<'pivot' | 'anomaly' | null>(null);
+  const [ultimateSheetTab, setUltimateSheetTab] = useState<VinaSheetUltimateTab | null>(null);
+  const [kanbanFormTab, setKanbanFormTab] = useState<VinaSheetKanbanFormTab | null>(null);
   const [showForecastModal, setShowForecastModal] = useState(false);
   const [showValidationModal, setShowValidationModal] = useState(false);
   const [showOcrModal, setShowOcrModal] = useState(false);
@@ -1234,7 +1239,7 @@ export const ExcelEditor: React.FC<ExcelEditorProps> = ({
   const computeSmartSeriesValue = (srcVals: string[], stepOffset: number, rowDelta: number, colDelta: number): string => {
     const base = srcVals[0] ?? '';
     if (base.startsWith('=')) {
-      return shiftFormulaRefs(base, rowDelta, colDelta);
+      return shiftFormulaRefs(base, colDelta, rowDelta);
     }
     // 2+ numeric seed cells -> arithmetic progression
     if (srcVals.length >= 2) {
@@ -1296,7 +1301,7 @@ export const ExcelEditor: React.FC<ExcelEditorProps> = ({
                   const srcRefRow = minR + ((step - 1) % srcLen);
                   const srcRaw = sh.cells[`${colL}${srcRefRow}`] ?? '';
                   nextCells[destKey] = srcRaw.startsWith('=')
-                    ? shiftFormulaRefs(srcRaw, destR - srcRefRow, 0)
+                    ? shiftFormulaRefs(srcRaw, 0, destR - srcRefRow)
                     : computeSmartSeriesValue(srcVals, step, destR - minR, 0);
                   if (templateStyle) nextStyles[destKey] = { ...templateStyle };
                 }
@@ -1320,7 +1325,7 @@ export const ExcelEditor: React.FC<ExcelEditorProps> = ({
                   const srcRefCol = minC + ((step - 1) % srcLen);
                   const srcRaw = sh.cells[`${colIndexToLetter(srcRefCol)}${r}`] ?? '';
                   nextCells[destKey] = srcRaw.startsWith('=')
-                    ? shiftFormulaRefs(srcRaw, 0, destC - srcRefCol)
+                    ? shiftFormulaRefs(srcRaw, destC - srcRefCol, 0)
                     : computeSmartSeriesValue(srcVals, step, 0, destC - minC);
                   if (templateStyle) nextStyles[destKey] = { ...templateStyle };
                 }
@@ -2414,6 +2419,45 @@ export const ExcelEditor: React.FC<ExcelEditorProps> = ({
     return list;
   }, [rowCount, filterQuery, evaluatedMap, activeSheet.rowGroups, activeSheet.columnFilters, activeSheet.cells, hiddenRowsSet, activeColsCount]);
 
+  // Viewport Row Virtualization for large spreadsheets (>80 rows)
+  const [gridScrollTop, setGridScrollTop] = useState(0);
+  const [gridViewportH, setGridViewportH] = useState(640);
+  const gridContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const virtualRowWindow = useMemo(() => {
+    const VIRTUAL_THRESHOLD = 80;
+    const OVERSCAN = 14;
+    if (visibleRows.length <= VIRTUAL_THRESHOLD) {
+      return { rows: visibleRows, topSpacerPx: 0, bottomSpacerPx: 0, isVirtualized: false };
+    }
+    const frozenRows: number[] = [];
+    const scrollableRows: number[] = [];
+    for (const r of visibleRows) {
+      if (r <= freezeRowsCount) frozenRows.push(r);
+      else scrollableRows.push(r);
+    }
+    const avgH = DEFAULT_ROW_HEIGHT;
+    const approxStart = Math.max(0, Math.floor(gridScrollTop / avgH) - OVERSCAN);
+    const visibleCount = Math.ceil(gridViewportH / avgH) + OVERSCAN * 2;
+    const approxEnd = Math.min(scrollableRows.length, approxStart + visibleCount);
+
+    let topSpacerPx = 0;
+    for (let i = 0; i < approxStart; i++) {
+      topSpacerPx += getRowHeight(scrollableRows[i]);
+    }
+    let bottomSpacerPx = 0;
+    for (let i = approxEnd; i < scrollableRows.length; i++) {
+      bottomSpacerPx += getRowHeight(scrollableRows[i]);
+    }
+    const sliced = scrollableRows.slice(approxStart, approxEnd);
+    return {
+      rows: [...frozenRows, ...sliced],
+      topSpacerPx,
+      bottomSpacerPx,
+      isVirtualized: true,
+    };
+  }, [visibleRows, freezeRowsCount, gridScrollTop, gridViewportH, activeSheet.rowHeights]);
+
   const toggleSlicerOption = (colLetter: string, val: string) => {
     const allVals = Array.from(getUniqueColValues(colLetter).keys());
     updateActiveSheet((s) => {
@@ -2870,6 +2914,24 @@ export const ExcelEditor: React.FC<ExcelEditorProps> = ({
         >
           <BarChart3 className="w-3.5 h-3.5 shrink-0" />
           <span>{lang === 'vi' ? 'Biểu đồ' : 'Charts'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setUltimateSheetTab('dashboard')}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors"
+          title={lang === 'vi' ? 'Dashboard Kéo-Thả, Waterfall, Biểu đồ Gantt, Đối soát 2 bảng & Quy tắc Cảnh báo' : 'Dashboard, Gantt, 2-Way Reconcile & Alert Rules'}
+        >
+          <LayoutDashboard className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          <span>{lang === 'vi' ? 'Dashboard · Gantt · Đối soát' : 'Dashboard · Gantt · Reconcile'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setKanbanFormTab('kanban')}
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-teal-50 dark:bg-teal-950/50 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-800 text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors"
+          title={lang === 'vi' ? 'Xem dạng bảng Kanban kéo-thả & Biểu mẫu nhập liệu (Sheet-to-Form)' : 'Drag-and-drop Kanban Board & Sheet-to-Form Data Entry'}
+        >
+          <Columns className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+          <span>{lang === 'vi' ? 'Kanban · Form' : 'Kanban · Form'}</span>
         </button>
         <button
           type="button"
@@ -5050,15 +5112,26 @@ export const ExcelEditor: React.FC<ExcelEditorProps> = ({
             </div>
           )}
 
-          {/* Spreadsheet Grid */}
+          {/* Spreadsheet Grid (Virtualized for 5,000+ rows) */}
           <div
+            ref={gridContainerRef}
             tabIndex={0}
             onKeyDown={handleGridKeyDown}
             onPaste={handleGridPaste}
+            onScroll={(e) => {
+              if (visibleRows.length > 80) {
+                const el = e.currentTarget;
+                setGridScrollTop(el.scrollTop);
+                if (el.clientHeight > 0 && Math.abs(el.clientHeight - gridViewportH) > 40) {
+                  setGridViewportH(el.clientHeight);
+                }
+              }
+            }}
             className="flex-1 overflow-auto focus:outline-none select-none relative"
           >
             <table
               ref={tableRef}
+              data-no-autotranslate="true"
               style={gridZoom !== 100 ? { zoom: `${gridZoom}%` } : undefined}
               className="border-collapse table-fixed text-xs"
             >
@@ -5148,7 +5221,12 @@ export const ExcelEditor: React.FC<ExcelEditorProps> = ({
               </thead>
               )}
               <tbody>
-                {visibleRows.map((rowNum) => {
+                {virtualRowWindow.topSpacerPx > 0 && (
+                  <tr aria-hidden="true" style={{ height: `${virtualRowWindow.topSpacerPx}px` }}>
+                    <td colSpan={visibleColIndices.length + (activeSheet.showHeadings !== false ? 1 : 0)} />
+                  </tr>
+                )}
+                {virtualRowWindow.rows.map((rowNum) => {
                   const isFrozenRow = rowNum <= freezeRowsCount;
                   const stickyTopPx = (activeSheet.showHeadings !== false ? rowTopOffsets[rowNum] : (rowTopOffsets[rowNum] ?? 32) - 32) ?? (rowNum - 1) * DEFAULT_ROW_HEIGHT;
                   const rowH = getRowHeight(rowNum);
@@ -5541,10 +5619,55 @@ export const ExcelEditor: React.FC<ExcelEditorProps> = ({
                                   setIsDraggingFillHandle(true);
                                   setFillDragTarget(key);
                                 }}
+                                onDoubleClick={(e) => {
+                                  e.stopPropagation();
+                                  e.preventDefault();
+                                  const { minR, maxR, minC, maxC } = selectedBounds;
+                                  const neighborCol = minC > 0 ? minC - 1 : maxC + 1;
+                                  const neighborLetter = colIndexToLetter(neighborCol);
+                                  let lastPopulatedRow = maxR;
+                                  for (let r = maxR + 1; r <= rowCount; r++) {
+                                    if ((activeSheet.cells[`${neighborLetter}${r}`] ?? '').trim() !== '') {
+                                      lastPopulatedRow = r;
+                                    } else {
+                                      break;
+                                    }
+                                  }
+                                  const downRows = lastPopulatedRow - maxR;
+                                  if (downRows <= 0) return;
+                                  updateActiveSheet((sh) => {
+                                    const nextCells = { ...sh.cells };
+                                    const nextStyles = { ...sh.styles };
+                                    const srcLen = maxR - minR + 1;
+                                    for (let c = minC; c <= maxC; c++) {
+                                      const colL = colIndexToLetter(c);
+                                      const srcVals: string[] = [];
+                                      for (let r = minR; r <= maxR; r++) srcVals.push(sh.cells[`${colL}${r}`] ?? '');
+                                      const templateStyle = sh.styles[`${colL}${maxR}`];
+                                      for (let step = 1; step <= downRows; step++) {
+                                        const destR = maxR + step;
+                                        const destKey = `${colL}${destR}`;
+                                        const srcRefRow = minR + ((step - 1) % srcLen);
+                                        const srcRaw = sh.cells[`${colL}${srcRefRow}`] ?? '';
+                                        nextCells[destKey] = srcRaw.startsWith('=')
+                                          ? shiftFormulaRefs(srcRaw, 0, destR - srcRefRow)
+                                          : computeSmartSeriesValue(srcVals, step, destR - minR, 0);
+                                        if (templateStyle) nextStyles[destKey] = { ...templateStyle };
+                                      }
+                                    }
+                                    return { ...sh, cells: nextCells, styles: nextStyles };
+                                  });
+                                  setFocusCell(`${colIndexToLetter(maxC)}${lastPopulatedRow}`);
+                                  notify(
+                                    lang === 'vi'
+                                      ? `Đã điền nhanh công thức xuống ${downRows} hàng!`
+                                      : `Flash-filled down ${downRows} rows!`
+                                  );
+                                }}
                                 title={
                                   lang === 'vi'
-                                    ? 'Kéo xuống hoặc kéo sang phải để AutoFill công thức / chuỗi số'
-                                    : 'Drag down or right to AutoFill series/formulas'
+                                    ? 'Kéo xuống/phải hoặc nhấp đúp để AutoFill công thức theo bảng'
+                                    : 'Drag down/right or double-click to flash-fill down'
                                 }
                                 className="absolute -bottom-1 -right-1 w-2.5 h-2.5 bg-emerald-600 hover:scale-125 border border-white dark:border-slate-900 z-30 cursor-crosshair transition-transform"
                               />
@@ -5555,16 +5678,28 @@ export const ExcelEditor: React.FC<ExcelEditorProps> = ({
                     </tr>
                   );
                 })}
+                {virtualRowWindow.bottomSpacerPx > 0 && (
+                  <tr aria-hidden="true" style={{ height: `${virtualRowWindow.bottomSpacerPx}px` }}>
+                    <td colSpan={visibleColIndices.length + (activeSheet.showHeadings !== false ? 1 : 0)} />
+                  </tr>
+                )}
               </tbody>
             </table>
 
             <div className="p-2 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setRowCount((r) => Math.min(120, r + 20))}
+                onClick={() => setRowCount((r) => Math.min(5000, r + 50))}
                 className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-emerald-700 px-3 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
               >
-                + {lang === 'vi' ? 'Thêm 20 hàng' : 'Add 20 rows'}
+                + {lang === 'vi' ? 'Thêm 50 hàng' : 'Add 50 rows'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setRowCount((r) => Math.min(5000, r + 500))}
+                className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-emerald-700 px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+              >
+                + 500
               </button>
               {activeColsCount < 26 && (
                 <button
@@ -6845,6 +6980,72 @@ export const ExcelEditor: React.FC<ExcelEditorProps> = ({
             notify(summaryLabel);
           }}
           onClose={() => setShowForecastModal(false)}
+        />
+      )}
+      {ultimateSheetTab && (
+        <VinaSheetUltimateStudioModal
+          lang={lang}
+          docTitle={title}
+          payload={payload}
+          activeSheet={activeSheet}
+          evaluatedMap={evaluatedMap}
+          initialTab={ultimateSheetTab}
+          onUpdatePayload={(next) => commitChange(next)}
+          onHighlightCells={(sheetId, updates) => {
+            if (!updates.length) return;
+            commitChange({
+              ...payload,
+              sheets: payload.sheets.map((s) => {
+                if (s.id !== sheetId) return s;
+                const nextStyles = { ...s.styles };
+                const nextNotes = { ...(s.notes || {}) };
+                updates.forEach((u) => {
+                  nextStyles[u.cellRef] = {
+                    ...(nextStyles[u.cellRef] || {}),
+                    bg: u.bg,
+                    color: u.color,
+                    bold: true,
+                  };
+                  if (u.note) nextNotes[u.cellRef] = u.note;
+                });
+                return { ...s, styles: nextStyles, notes: nextNotes };
+              }),
+            });
+          }}
+          onAddSheet={(sheet, makeActive = true) => {
+            commitChange({
+              ...payload,
+              activeSheetId: makeActive ? sheet.id : payload.activeSheetId,
+              sheets: [...payload.sheets, sheet],
+            });
+          }}
+          onNotify={notify}
+          onClose={() => setUltimateSheetTab(null)}
+        />
+      )}
+      {kanbanFormTab && (
+        <VinaSheetKanbanFormModal
+          open={Boolean(kanbanFormTab)}
+          initialTab={kanbanFormTab}
+          lang={lang}
+          sheet={activeSheet}
+          evaluatedMap={evaluatedMap}
+          onUpdateCells={(updates, toast) => {
+            updateActiveSheet((s) => ({
+              ...s,
+              cells: { ...s.cells, ...updates },
+            }));
+            notify(toast);
+          }}
+          onAddSheet={(newSheet, makeActive = true) => {
+            commitChange({
+              ...payload,
+              activeSheetId: makeActive ? newSheet.id : payload.activeSheetId,
+              sheets: [...payload.sheets, newSheet],
+            });
+            notify(lang === 'vi' ? `Đã tạo sheet "${newSheet.name}".` : `Created sheet "${newSheet.name}".`);
+          }}
+          onClose={() => setKanbanFormTab(null)}
         />
       )}
     </div>

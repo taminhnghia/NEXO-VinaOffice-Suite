@@ -598,7 +598,7 @@ export class SmartSpeechPlayer {
     signal: AbortSignal
   ): Promise<PrefetchedCloudChunk | null> {
     const url = this.buildStreamUrl(text, langCode, voiceName, studioStyle);
-    // Attempt 1: Fast binary GET /api/ai/tts-stream (20s timeout so Gemini Studio voices never abort mid-synthesis)
+    // Attempt 1: Fast binary GET /api/vinaoffice/ai/tts-stream (20s timeout so Gemini Studio voices never abort mid-synthesis)
     {
       if (signal.aborted) return null;
       const reqCtrl = new AbortController();
@@ -707,7 +707,7 @@ export class SmartSpeechPlayer {
 
   /**
    * Direct client-side no-referrer Cloud TTS playback (works even on pure static CDN / Vercel domains
-   * when /api/ai/tts-stream is unavailable, because HTMLAudioElement loads opaque audio without CORS).
+   * when /api/vinaoffice/ai/tts-stream is unavailable, because HTMLAudioElement loads opaque audio without CORS).
    */
   private async playDirectCloudAudio(
     text: string,

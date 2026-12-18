@@ -9,7 +9,9 @@ import {
   Download,
   FileStack,
   Gift,
+  HardDrive,
   KeyRound,
+  LayoutGrid,
   Loader2,
   Mail,
   Megaphone,
@@ -35,6 +37,7 @@ import type {
   AdminPermission,
   AppLanguage,
   CloudPaymentOrder,
+  CloudStorageTierId,
   CmsConfigData,
   MemberFeedbackItem,
   PartnerVoucherItem,
@@ -63,8 +66,11 @@ import {
   adminUpdateTicketStatus,
   adminUpdateTrialLead,
   adminUpdateUserAccount,
+  getEffectiveDriveTiers,
+  getEffectivePlanDriveMap,
   isSuperAdminEmail,
   normalizePlanId,
+  resolveEffectiveDriveQuota,
   saveCmsConfig,
 } from '../services/officeStore';
 import {
@@ -74,6 +80,7 @@ import {
   AdminRbacManagerTab,
   AdminRewardsAffiliateTab,
 } from './AdminCmsExtraTabs';
+import { AdminVinaDrivePromoPanel } from './AdminVinaDrivePromoPanel';
 
 interface AdminCmsViewProps {
   user: User;
@@ -88,6 +95,7 @@ type AdminTab =
   | 'overview'
   | 'users'
   | 'payments'
+  | 'drive_promo'
   | 'features'
   | 'rewards'
   | 'leads'
@@ -153,6 +161,7 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
   // CMS Config Draft
   const [draftConfig, setDraftConfig] = useState<CmsConfigData>(cmsConfig);
   const [savingConfig, setSavingConfig] = useState(false);
+  const [mobileTabsExpanded, setMobileTabsExpanded] = useState(false);
 
   useEffect(() => {
     setDraftConfig(cmsConfig);
@@ -361,6 +370,8 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
     target: UserAccountProfile,
     patch: {
       plan?: SubscriptionPlanId;
+      driveTier?: CloudStorageTierId;
+      driveBonusGb?: number;
       planExpiresAt?: number;
       loyaltyPoints?: number;
       commissionBalance?: number;
@@ -372,20 +383,27 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
       showToast(lang === 'vi' ? 'Không thể hạ quyền Super Admin hệ thống.' : 'Cannot demote system Super Admin.');
       return;
     }
+    const finalPatch = { ...patch };
+    if (finalPatch.plan !== undefined && finalPatch.driveTier === undefined) {
+      const planMap = getEffectivePlanDriveMap(cmsConfig);
+      finalPatch.driveTier = planMap[normalizePlanId(finalPatch.plan)] || 'free_5gb';
+    }
     setBusyUid(target.uid);
     try {
-      await adminUpdateUserAccount(user, target, patch);
+      await adminUpdateUserAccount(user, target, finalPatch);
       setUsers((prev) =>
         prev.map((u) =>
           u.uid === target.uid
             ? {
                 ...u,
-                ...(patch.plan !== undefined ? { plan: patch.plan } : {}),
-                ...(patch.planExpiresAt !== undefined ? { planExpiresAt: patch.planExpiresAt } : {}),
-                ...(patch.loyaltyPoints !== undefined ? { loyaltyPoints: patch.loyaltyPoints } : {}),
-                ...(patch.commissionBalance !== undefined ? { commissionBalance: patch.commissionBalance } : {}),
-                ...(patch.role !== undefined ? { role: patch.role } : {}),
-                ...(patch.accountStatus !== undefined ? { accountStatus: patch.accountStatus } : {}),
+                ...(finalPatch.plan !== undefined ? { plan: finalPatch.plan } : {}),
+                ...(finalPatch.driveTier !== undefined ? { driveTier: finalPatch.driveTier } : {}),
+                ...(finalPatch.driveBonusGb !== undefined ? { driveBonusGb: finalPatch.driveBonusGb } : {}),
+                ...(finalPatch.planExpiresAt !== undefined ? { planExpiresAt: finalPatch.planExpiresAt } : {}),
+                ...(finalPatch.loyaltyPoints !== undefined ? { loyaltyPoints: finalPatch.loyaltyPoints } : {}),
+                ...(finalPatch.commissionBalance !== undefined ? { commissionBalance: finalPatch.commissionBalance } : {}),
+                ...(finalPatch.role !== undefined ? { role: finalPatch.role } : {}),
+                ...(finalPatch.accountStatus !== undefined ? { accountStatus: finalPatch.accountStatus } : {}),
                 updatedAt: Date.now(),
               }
             : u
@@ -393,8 +411,8 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
       );
       showToast(
         lang === 'vi'
-          ? `Đã cập nhật tài khoản ${target.displayName}`
-          : `Updated account ${target.displayName}`
+          ? `Đã cập nhật tài khoản & đồng bộ dung lượng cho ${target.displayName}`
+          : `Updated account & synced storage for ${target.displayName}`
       );
     } catch (err) {
       console.error(err);
@@ -452,18 +470,24 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-7 space-y-6">
+    <div className="max-w-6xl mx-auto px-2.5 sm:px-6 py-2.5 sm:py-6 space-y-2.5 sm:space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 mb-1">
+      <div className="flex items-center justify-between gap-2 sm:gap-4">
+        <div className="min-w-0">
+          <div className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 mb-1">
             <Crown className="w-3.5 h-3.5" />
             <span>{lang === 'vi' ? 'QUẢN TRỊ HỆ THỐNG · ADMIN CMS' : 'SYSTEM GOVERNANCE · ADMIN CMS'}</span>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            {lang === 'vi' ? 'Trung tâm Quản trị & Phân quyền Thành viên' : 'Admin CMS & Member RBAC Console'}
+          <h1 className="text-sm sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-1.5 sm:block truncate">
+            <Crown className="w-4 h-4 text-amber-600 shrink-0 sm:hidden" />
+            <span className="sm:hidden truncate">
+              {lang === 'vi' ? 'Quản trị Admin CMS' : 'Admin CMS Console'}
+            </span>
+            <span className="hidden sm:inline">
+              {lang === 'vi' ? 'Trung tâm Quản trị & Phân quyền Thành viên' : 'Admin CMS & Member RBAC Console'}
+            </span>
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="hidden sm:block text-sm text-slate-600 dark:text-slate-400 mt-1">
             {lang === 'vi'
               ? 'Quản lý tài khoản thành viên, phân quyền Admin CMS, cấu hình gói cước (Sinh viên 0đ · Cơ bản 19k · Pro · Enterprise) và phiếu hỗ trợ.'
               : 'Manage member roles, subscription tiers, live pricing/announcement CMS, and support tickets.'}
@@ -474,99 +498,146 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
           type="button"
           onClick={refreshAll}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 self-start"
+          className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shrink-0"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>{lang === 'vi' ? 'Làm mới dữ liệu' : 'Refresh Data'}</span>
+          <span className="sm:hidden">{lang === 'vi' ? 'Làm mới' : 'Refresh'}</span>
+          <span className="hidden sm:inline">{lang === 'vi' ? 'Làm mới dữ liệu' : 'Refresh Data'}</span>
         </button>
       </div>
 
       {toast && (
-        <div className="px-4 py-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-medium text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+        <div
+          className={`fixed bottom-5 right-5 z-50 max-w-md px-4 py-3 rounded-xl shadow-xl border text-xs font-semibold flex items-center gap-2.5 ${
+            toast.toLowerCase().includes('không thể') || toast.toLowerCase().includes('lỗi') || toast.toLowerCase().includes('failed')
+              ? 'bg-red-50 dark:bg-red-950 border-red-300 dark:border-red-800 text-red-800 dark:text-red-200'
+              : 'bg-emerald-50 dark:bg-emerald-950 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+          }`}
+        >
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{toast}</span>
         </div>
       )}
 
-      {/* Admin CMS Tab Navigation (RBAC Filtered) */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-3">
-        {(
-          [
-            { id: 'overview' as const, perm: 'overview' as const, icon: ShieldCheck, label: lang === 'vi' ? 'Tổng quan' : 'Overview' },
-            {
-              id: 'users' as const,
-              perm: 'users' as const,
-              icon: Users,
-              label: `${lang === 'vi' ? 'Thành viên & Hạn gói' : 'Members'} (${users.length})`,
-            },
-            {
-              id: 'payments' as const,
-              perm: 'users' as const,
-              icon: QrCode,
-              label: `${lang === 'vi' ? 'Duyệt QR Drive & Gia hạn' : 'QR Approvals'} (${paymentOrders.filter((o) => o.status === 'pending').length})`,
-            },
-            {
-              id: 'features' as const,
-              perm: 'features' as const,
-              icon: Sliders,
-              label: lang === 'vi' ? 'Tính năng & Tiện ích' : 'Features & Tools',
-            },
-            {
-              id: 'rewards' as const,
-              perm: 'rewards' as const,
-              icon: Gift,
-              label: `${lang === 'vi' ? 'Voucher & Hoa hồng' : 'Rewards & Affiliate'} (${referrals.filter((r) => r.status === 'pending').length})`,
-            },
-            {
-              id: 'leads' as const,
-              perm: 'leads' as const,
-              icon: UserPlus,
-              label: `${lang === 'vi' ? 'Email Dùng thử' : 'Leads'} (${leads.length})`,
-            },
-            { id: 'pricing_cms' as const, perm: 'pricing' as const, icon: Settings2, label: lang === 'vi' ? 'Bảng giá & Banner' : 'Pricing & CMS' },
-            {
-              id: 'tickets' as const,
-              perm: 'tickets' as const,
-              icon: Ticket,
-              label: `${lang === 'vi' ? 'Hỗ trợ' : 'Tickets'} (${metrics.openTickets})`,
-            },
-            {
-              id: 'feedback' as const,
-              perm: 'feedback' as const,
-              icon: MessageSquareText,
-              label: `${lang === 'vi' ? 'Góp ý & Cải thiện' : 'Feedback'} (${feedbackItems.filter((f) => f.status === 'new').length})`,
-            },
-            {
-              id: 'rbac' as const,
-              perm: 'rbac' as const,
-              icon: KeyRound,
-              label: `${lang === 'vi' ? 'Phân quyền Admin' : 'Admin RBAC'} (${admins.length})`,
-            },
-          ]
-        )
-          .filter((item) => can(item.perm))
-          .map((item) => {
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                  active
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
-                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                <item.icon className="w-3.5 h-3.5" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+      {/* Admin CMS Tab Navigation (Single-Row Swipeable on Mobile with Grid Toggle, Full Wrap on Desktop) */}
+      <div className="flex items-start gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2 sm:pb-3">
+        <div
+          className={`flex-1 min-w-0 ${
+            mobileTabsExpanded
+              ? 'grid grid-cols-2 sm:grid-cols-3 md:flex md:flex-wrap gap-1.5'
+              : 'flex flex-nowrap md:flex-wrap overflow-x-auto no-scrollbar gap-1.5'
+          }`}
+        >
+          {(
+            [
+              { id: 'overview' as const, perm: 'overview' as const, icon: ShieldCheck, label: lang === 'vi' ? 'Tổng quan' : 'Overview', shortLabel: lang === 'vi' ? 'Tổng quan' : 'Overview' },
+              {
+                id: 'users' as const,
+                perm: 'users' as const,
+                icon: Users,
+                label: `${lang === 'vi' ? 'Thành viên & Hạn gói' : 'Members'} (${users.length})`,
+                shortLabel: `${lang === 'vi' ? 'Thành viên' : 'Members'} (${users.length})`,
+              },
+              {
+                id: 'payments' as const,
+                perm: 'users' as const,
+                icon: QrCode,
+                label: `${lang === 'vi' ? 'Duyệt QR Drive & Gia hạn' : 'QR Approvals'} (${paymentOrders.filter((o) => o.status === 'pending').length})`,
+                shortLabel: `Duyệt QR (${paymentOrders.filter((o) => o.status === 'pending').length})`,
+              },
+              {
+                id: 'drive_promo' as const,
+                perm: 'pricing' as const,
+                icon: HardDrive,
+                label: `${lang === 'vi' ? 'Gói VinaDrive & Khuyến mãi' : 'VinaDrive & Promos'} (${(cmsConfig.promoCampaigns || []).filter((p) => p.active).length})`,
+                shortLabel: lang === 'vi' ? 'VinaDrive & KM' : 'Drive & Promo',
+              },
+              {
+                id: 'features' as const,
+                perm: 'features' as const,
+                icon: Sliders,
+                label: lang === 'vi' ? 'Tính năng & Tiện ích' : 'Features & Tools',
+                shortLabel: lang === 'vi' ? 'Tính năng' : 'Features',
+              },
+              {
+                id: 'rewards' as const,
+                perm: 'rewards' as const,
+                icon: Gift,
+                label: `${lang === 'vi' ? 'Voucher & Hoa hồng' : 'Rewards & Affiliate'} (${referrals.filter((r) => r.status === 'pending').length})`,
+                shortLabel: `Voucher (${referrals.filter((r) => r.status === 'pending').length})`,
+              },
+              {
+                id: 'leads' as const,
+                perm: 'leads' as const,
+                icon: UserPlus,
+                label: `${lang === 'vi' ? 'Email Dùng thử' : 'Leads'} (${leads.length})`,
+                shortLabel: `Dùng thử (${leads.length})`,
+              },
+              { id: 'pricing_cms' as const, perm: 'pricing' as const, icon: Settings2, label: lang === 'vi' ? 'Bảng giá & Banner' : 'Pricing & CMS', shortLabel: lang === 'vi' ? 'Bảng giá' : 'Pricing' },
+              {
+                id: 'tickets' as const,
+                perm: 'tickets' as const,
+                icon: Ticket,
+                label: `${lang === 'vi' ? 'Hỗ trợ' : 'Tickets'} (${metrics.openTickets})`,
+                shortLabel: `Hỗ trợ (${metrics.openTickets})`,
+              },
+              {
+                id: 'feedback' as const,
+                perm: 'feedback' as const,
+                icon: MessageSquareText,
+                label: `${lang === 'vi' ? 'Góp ý & Cải thiện' : 'Feedback'} (${feedbackItems.filter((f) => f.status === 'new').length})`,
+                shortLabel: `Góp ý (${feedbackItems.filter((f) => f.status === 'new').length})`,
+              },
+              {
+                id: 'rbac' as const,
+                perm: 'rbac' as const,
+                icon: KeyRound,
+                label: `${lang === 'vi' ? 'Phân quyền Admin' : 'Admin RBAC'} (${admins.length})`,
+                shortLabel: `Phân quyền (${admins.length})`,
+              },
+            ]
+          )
+            .filter((item) => can(item.perm))
+            .map((item) => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setTab(item.id);
+                    setMobileTabsExpanded(false);
+                  }}
+                  className={`inline-flex items-center gap-1 md:gap-1.5 px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg text-[11px] md:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
+                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <item.icon className="w-3.5 h-3.5 shrink-0" />
+                  <span className="md:hidden truncate">{item.shortLabel}</span>
+                  <span className="hidden md:inline">{item.label}</span>
+                </button>
+              );
+            })}
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileTabsExpanded((prev) => !prev)}
+          className={`md:hidden inline-flex items-center justify-center p-1.5 rounded-lg border shrink-0 transition-colors ${
+            mobileTabsExpanded
+              ? 'bg-slate-900 border-slate-900 text-white dark:bg-white dark:text-slate-900'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+          }`}
+          title={mobileTabsExpanded ? 'Thu gọn 1 hàng' : 'Mở tất cả mục quản trị'}
+          aria-expanded={mobileTabsExpanded}
+        >
+          <LayoutGrid className="w-3.5 h-3.5" />
+        </button>
       </div>
 
       {loading ? (
-        <div className="py-16 flex items-center justify-center gap-2 text-sm text-slate-500">
+        <div className="py-12 flex items-center justify-center gap-2 text-xs sm:text-sm text-slate-500">
           <Loader2 className="w-4 h-4 animate-spin" />
           <span>{lang === 'vi' ? 'Đang đồng bộ dữ liệu Firestore CMS...' : 'Loading Firestore CMS data...'}</span>
         </div>
@@ -574,75 +645,75 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
         <>
           {/* TAB 1: OVERVIEW */}
           {tab === 'overview' && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>{lang === 'vi' ? 'Tổng thành viên' : 'Total Members'}</span>
-                    <Users className="w-4 h-4 text-blue-600" />
+            <div className="space-y-3 sm:space-y-6">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+                <div className="p-2.5 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
+                  <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-slate-500">
+                    <span className="truncate">{lang === 'vi' ? 'Tổng thành viên' : 'Total Members'}</span>
+                    <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 shrink-0" />
                   </div>
-                  <div className="text-3xl font-bold text-slate-900 dark:text-white mt-2 tabular-nums">
+                  <div className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1 sm:mt-2 tabular-nums">
                     {users.length}
                   </div>
-                  <div className="text-xs text-slate-500 mt-1">
-                    {metrics.adminCount} Admin CMS · {users.length - metrics.adminCount}{' '}
-                    {lang === 'vi' ? 'Thành viên' : 'Members'}
+                  <div className="text-[10.5px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 truncate">
+                    {metrics.adminCount} Admin · {users.length - metrics.adminCount}{' '}
+                    {lang === 'vi' ? 'TV' : 'Mem'}
                   </div>
                 </div>
 
-                <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>{lang === 'vi' ? 'Doanh thu ước tính / tháng' : 'Est. Monthly MRR'}</span>
-                    <BadgeCheck className="w-4 h-4 text-emerald-600" />
+                <div className="p-2.5 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
+                  <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-slate-500">
+                    <span className="truncate">{lang === 'vi' ? 'Doanh thu / tháng' : 'Est. Monthly MRR'}</span>
+                    <BadgeCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 shrink-0" />
                   </div>
-                  <div className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-2 tabular-nums">
+                  <div className="text-lg sm:text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1 sm:mt-2 tabular-nums truncate">
                     {metrics.mrr.toLocaleString('vi-VN')} ₫
                   </div>
-                  <div className="text-xs text-slate-500 mt-1">
-                    {metrics.paidUsers} {lang === 'vi' ? 'tài khoản gói trả phí' : 'paid accounts'}
+                  <div className="text-[10.5px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 truncate">
+                    {metrics.paidUsers} {lang === 'vi' ? 'tài khoản trả phí' : 'paid accounts'}
                   </div>
                 </div>
 
-                <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>{lang === 'vi' ? 'Tài liệu Cloud' : 'Cloud Documents'}</span>
-                    <FileStack className="w-4 h-4 text-indigo-600" />
+                <div className="p-2.5 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
+                  <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-slate-500">
+                    <span className="truncate">{lang === 'vi' ? 'Tài liệu Cloud' : 'Cloud Documents'}</span>
+                    <FileStack className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600 shrink-0" />
                   </div>
-                  <div className="text-3xl font-bold text-slate-900 dark:text-white mt-2 tabular-nums">
+                  <div className="text-xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1 sm:mt-2 tabular-nums">
                     {cloudDocsCount}
                   </div>
-                  <div className="text-xs text-slate-500 mt-1">
-                    {lang === 'vi' ? 'VinaDoc · VinaSheet · VinaSlide' : 'VinaDoc · VinaSheet · VinaSlide'}
+                  <div className="text-[10.5px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 truncate">
+                    Doc · Sheet · Slide
                   </div>
                 </div>
 
-                <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>{lang === 'vi' ? 'Email Dùng thử (Upsell)' : 'Trial Leads'}</span>
-                    <UserPlus className="w-4 h-4 text-blue-600" />
+                <div className="p-2.5 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 min-w-0">
+                  <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-slate-500">
+                    <span className="truncate">{lang === 'vi' ? 'Email Dùng thử' : 'Trial Leads'}</span>
+                    <UserPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600 shrink-0" />
                   </div>
-                  <div className="text-3xl font-bold text-blue-700 dark:text-blue-400 mt-2 tabular-nums">
+                  <div className="text-xl sm:text-3xl font-bold text-blue-700 dark:text-blue-400 mt-1 sm:mt-2 tabular-nums">
                     {leads.length}
                   </div>
-                  <div className="text-xs text-slate-500 mt-1 flex items-center justify-between gap-2">
-                    <span>
+                  <div className="text-[10.5px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 flex items-center justify-between gap-1">
+                    <span className="truncate">
                       {metrics.newLeads} {lang === 'vi' ? 'mới' : 'new'} · {metrics.convertedLeads}{' '}
-                      {lang === 'vi' ? 'đã nâng gói' : 'converted'}
+                      {lang === 'vi' ? 'nâng' : 'conv'}
                     </span>
                     <button
                       type="button"
                       onClick={() => setTab('leads')}
-                      className="text-blue-600 dark:text-blue-400 font-semibold hover:underline"
+                      className="text-blue-600 dark:text-blue-400 font-semibold hover:underline shrink-0"
                     >
-                      {lang === 'vi' ? 'Mở CRM →' : 'Open →'}
+                      CRM →
                     </button>
                   </div>
                 </div>
               </div>
 
               {/* Subscription Distribution + RBAC Matrix */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-5">
+                <div className="p-3 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 sm:space-y-4">
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
                     {lang === 'vi' ? 'Phân bổ thành viên theo 4 gói cước' : 'Member Distribution by Plan'}
                   </h2>
@@ -976,7 +1047,8 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                     <tr>
                       <th className="px-4 py-3 font-medium">{lang === 'vi' ? 'Thành viên' : 'Member'}</th>
                       <th className="px-4 py-3 font-medium">{lang === 'vi' ? 'Vai trò' : 'Role'}</th>
-                      <th className="px-4 py-3 font-medium">{lang === 'vi' ? 'Gói & Thời hạn sử dụng' : 'Plan & Expiry'}</th>
+                      <th className="px-4 py-3 font-medium">{lang === 'vi' ? 'Gói VinaOffice & Hạn dùng' : 'Plan & Expiry'}</th>
+                      <th className="px-4 py-3 font-medium">{lang === 'vi' ? 'Dung lượng VinaDrive (GB)' : 'VinaDrive Quota'}</th>
                       <th className="px-4 py-3 font-medium">{lang === 'vi' ? 'Điểm & Hoa hồng' : 'Points & Comm.'}</th>
                       <th className="px-4 py-3 font-medium">{lang === 'vi' ? 'Trạng thái' : 'Status'}</th>
                       <th className="px-4 py-3 font-medium text-right">{lang === 'vi' ? 'Thao tác' : 'Actions'}</th>
@@ -987,6 +1059,8 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                       const isSuper = isSuperAdminEmail(u.email);
                       const isBusy = busyUid === u.uid;
                       const baseExp = u.planExpiresAt && u.planExpiresAt > Date.now() ? u.planExpiresAt : Date.now();
+                      const quotaInfo = resolveEffectiveDriveQuota(u, cmsConfig);
+                      const driveTierList = getEffectiveDriveTiers(cmsConfig);
                       return (
                         <tr key={u.uid} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                           <td className="px-4 py-3">
@@ -1047,9 +1121,15 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                               ))}
                             </select>
                             <div className="flex flex-wrap items-center gap-1 text-[10px]">
-                              <span className="font-mono text-slate-500">
+                              <span
+                                className={`font-mono ${
+                                  quotaInfo.isExpired
+                                    ? 'text-red-600 dark:text-red-400 font-bold'
+                                    : 'text-slate-500'
+                                }`}
+                              >
                                 {u.planExpiresAt && u.planExpiresAt > 0
-                                  ? `HSD: ${new Date(u.planExpiresAt).toLocaleDateString('vi-VN')}`
+                                  ? `${quotaInfo.isExpired ? 'Hết hạn:' : 'HSD:'} ${new Date(u.planExpiresAt).toLocaleDateString('vi-VN')}`
                                   : 'Không giới hạn'}
                               </span>
                               <button
@@ -1071,6 +1151,64 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                                 className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold hover:bg-emerald-100"
                               >
                                 +1 năm
+                              </button>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 space-y-1.5">
+                            <select
+                              disabled={isBusy}
+                              value={u.driveTier || quotaInfo.configuredTierId}
+                              onChange={(e) =>
+                                handleUpdateUser(u, { driveTier: e.target.value as CloudStorageTierId })
+                              }
+                              className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-100"
+                            >
+                              {driveTierList.map((dt) => (
+                                <option key={dt.id} value={dt.id}>
+                                  {dt.nameVi} ({dt.quotaGb} GB)
+                                </option>
+                              ))}
+                            </select>
+                            <div className="flex flex-wrap items-center gap-1 text-[10px]">
+                              <span
+                                className={`font-mono font-bold ${
+                                  quotaInfo.isExpired
+                                    ? 'text-red-600 dark:text-red-400'
+                                    : 'text-indigo-700 dark:text-indigo-300'
+                                }`}
+                                title={
+                                  quotaInfo.isExpired
+                                    ? 'Gói VinaOffice đã hết hạn, tạm hạ về 5GB'
+                                    : `Gốc ${quotaInfo.baseQuotaGb}GB + Thưởng ${quotaInfo.bonusGb}GB`
+                                }
+                              >
+                                {quotaInfo.totalQuotaGb >= 1024
+                                  ? `${(quotaInfo.totalQuotaGb / 1024).toFixed(1)} TB`
+                                  : `${quotaInfo.totalQuotaGb} GB`}
+                                {quotaInfo.bonusGb > 0 ? ` (+${quotaInfo.bonusGb}GB)` : ''}
+                                {quotaInfo.isExpired ? ' · Hết hạn' : ''}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  handleUpdateUser(u, { driveBonusGb: (u.driveBonusGb || 0) + 20 })
+                                }
+                                className="px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold hover:bg-indigo-100"
+                                title="Tặng thêm +20GB Cloud"
+                              >
+                                +20GB
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  handleUpdateUser(u, { driveBonusGb: (u.driveBonusGb || 0) + 50 })
+                                }
+                                className="px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 font-semibold hover:bg-rose-100"
+                                title="Tặng thêm +50GB Cloud"
+                              >
+                                +50GB
                               </button>
                             </div>
                           </td>
@@ -1461,6 +1599,17 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
               orders={paymentOrders}
               onOrdersChanged={setPaymentOrders}
               onUserUpgraded={() => void refreshAll()}
+              showToast={showToast}
+            />
+          )}
+
+          {/* TAB: VINADRIVE STORAGE PLANS & PROMOTION CAMPAIGNS */}
+          {tab === 'drive_promo' && can('pricing') && (
+            <AdminVinaDrivePromoPanel
+              user={user}
+              lang={lang}
+              cmsConfig={cmsConfig}
+              onCmsConfigSaved={onCmsConfigSaved}
               showToast={showToast}
             />
           )}

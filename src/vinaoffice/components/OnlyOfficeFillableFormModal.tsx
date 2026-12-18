@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -512,7 +513,7 @@ export const OnlyOfficeFillableFormModal: React.FC<{
               <div
                 className="w-full max-w-[740px] bg-white text-slate-900 rounded-lg border border-slate-200 shadow-sm p-8 prose prose-sm max-w-none"
                 style={{ fontFamily: '"Times New Roman", serif', lineHeight: 1.55 }}
-                dangerouslySetInnerHTML={{ __html: renderedHtml }}
+                dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(renderedHtml) }}
               />
             </div>
           </div>

@@ -423,9 +423,9 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
         ? 'Standard Decree 30 header, Times New Roman 13-14pt, and one-click DOCX/PDF export.'
         : 'Tự động căn Quốc hiệu, tiêu ngữ, phông Times New Roman và xuất .DOCX / PDF chuẩn in.',
       metrics: [
-        { label: isEn ? 'Formatting speed' : 'Tốc độ chuẩn hóa NĐ30', value: '1 chạm' },
+        { label: isEn ? 'Formatting speed' : 'Tốc độ chuẩn hóa NĐ30', value: isEn ? '1-click' : '1 chạm' },
         { label: isEn ? 'Compatibility' : 'Định dạng tương thích', value: '.DOCX · PDF' },
-        { label: isEn ? 'Legal checks' : 'Tiêu chí Radar Pháp lý', value: '18+ mục' },
+        { label: isEn ? 'Legal checks' : 'Tiêu chí Radar Pháp lý', value: isEn ? '18+ checks' : '18+ mục' },
       ],
       features: [
         {
@@ -473,7 +473,7 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
         : 'Phân tích tài chính chuyên sâu, biểu đồ động và mở/xuất file .XLSX giữ nguyên công thức.',
       metrics: [
         { label: isEn ? 'VN built-in formulas' : 'Hàm chuyên dụng VN', value: 'THUETNCN · DOCSO' },
-        { label: isEn ? 'Forecast models' : 'Kịch bản dự báo', value: '3 kịch bản AI' },
+        { label: isEn ? 'Forecast models' : 'Kịch bản dự báo', value: isEn ? '3 AI scenarios' : '3 kịch bản AI' },
         { label: isEn ? 'Excel roundtrip' : 'Tương thích Excel', value: '100% .XLSX' },
       ],
       features: [
@@ -521,7 +521,7 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
         ? 'Full Presenter Studio: laser pointer, drawing ink, speaker notes, live Q&A QR, and .PPTX export.'
         : 'Phòng Diễn giả toàn diện: tia laser, bút ghi chú, đồng hồ tốc độ nói, QR Q&A và xuất .PPTX.',
       metrics: [
-        { label: isEn ? 'Studio presenter' : 'Phòng Diễn giả', value: 'Laser · Ghi hình' },
+        { label: isEn ? 'Studio presenter' : 'Phòng Diễn giả', value: isEn ? 'Laser · Record' : 'Laser · Ghi hình' },
         { label: isEn ? 'Audience engagement' : 'Tương tác khán giả', value: 'QR Q&A Live' },
         { label: isEn ? 'Deck export' : 'Xuất file chuẩn', value: '.PPTX · PDF · Video' },
       ],
@@ -560,10 +560,10 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
       eyebrow: isEn ? '04 · INTERNAL SOCIAL, CHAT & WEBRTC CALL' : '04 · MẠNG XÃ HỘI NỘI BỘ, CHAT & GỌI VIDEO',
       title: isEn
         ? 'Company feed, rich posts & videos, private Archive Vault, 1-1 VinaChat & WebRTC VinaCall'
-        : 'Bảng tin nội bộ chuẩn Facebook, Video & Kho lưu trữ, VinaChat 1-1 và Gọi Video trực tiếp',
+        : 'Bảng tin nội bộ hiện đại, Video & Kho lưu trữ, VinaChat 1-1 và Gọi Video trực tiếp',
       summary: isEn
-        ? 'Keep internal communication inside your workspace. Publish formatted posts with bold/highlight/font styles, attach feelings, check-ins, tags, GIFs, live video, or direct Message/WhatsApp/Call buttons, edit posts & videos within 24 hours, archive safely instead of losing data, chat offline 1-1 with voice notes, and launch instant voice/video calls.'
-        : 'Kết nối toàn bộ đội ngũ ngay trong phần mềm văn phòng: đăng bài viết có định dạng in đậm/tô sáng/đổi kiểu chữ, đăng video trực tiếp, gắn cảm xúc/check-in/gắn thẻ/GIF/nút Nhắn tin-WhatsApp-Gọi, chỉnh sửa bài viết & video trong 24 giờ, xác nhận trước khi xóa kèm Kho lưu trữ riêng tư, nhắn tin 1-1 & gọi Video WebRTC.',
+        ? 'Keep internal communication inside your workspace. Publish formatted posts with bold/highlight/font styles, attach feelings, check-ins, tags, GIFs, live video, or direct Message/Call buttons, edit posts & videos within 24 hours, archive safely instead of losing data, chat offline 1-1 with voice notes, and launch instant voice/video calls.'
+        : 'Kết nối toàn bộ đội ngũ ngay trong phần mềm văn phòng: đăng bài viết có định dạng in đậm/tô sáng/đổi kiểu chữ, đăng video trực tiếp, gắn cảm xúc/check-in/gắn thẻ/GIF/nút Nhắn tin-Gọi nhanh, chỉnh sửa bài viết & video trong 24 giờ, xác nhận trước khi xóa kèm Kho lưu trữ riêng tư, nhắn tin 1-1 & gọi Video WebRTC.',
       icon: MessageSquare,
       image: salesTeamImg,
       imageCaption: isEn
@@ -576,9 +576,9 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
       ],
       features: [
         {
-          title: isEn ? 'Rich Post Composer, Videos & Facebook-style Attachments' : 'Đăng bài, Video & Gắn tiện ích chuẩn Facebook',
+          title: isEn ? 'Rich Post Composer, Videos & Smart Attachments' : 'Đăng bài, Video & Gắn tiện ích đa năng',
           detail: isEn
-            ? 'Live formatted preview (bold, highlight, serif/mono fonts), direct video upload, Stories 24h, feelings, check-in, tags, GIFs, and CTA buttons (Message, WhatsApp, Call).'
+            ? 'Live formatted preview (bold, highlight, serif/mono fonts), direct video upload, Stories 24h, feelings, check-in, tags, GIFs, and CTA buttons (Message & Call).'
             : 'Hỗ trợ xem trước trực tiếp chữ in đậm/tô sáng/font báo chí, đăng video, Stories 24h, gắn cảm xúc, check-in, gắn thẻ, GIF và nút nhận tin nhắn/cuộc gọi.',
         },
         {

@@ -23,6 +23,11 @@ import {
 import type { AppLanguage, OfficeDocument, WordPayload } from '../types';
 import { printDocumentReliable } from '../utils/officeIO';
 import { loadCompanyProfile } from '../utils/automationEngine';
+import {
+  deleteApprovalDossierCloud,
+  subscribeApprovalDossiers,
+  upsertApprovalDossierCloud,
+} from '../services/officeStore';
 
 type ApprovalStepStatus = 'pending' | 'approved' | 'rejected';
 
@@ -61,6 +66,7 @@ interface ApprovalDossier {
 interface VinaFlowApprovalViewProps {
   lang: AppLanguage;
   allDocs: OfficeDocument[];
+  currentUserId?: string;
   currentUserName: string;
   onOpenDoc: (docId: string) => void;
   onUpdateWordDocPayload?: (docId: string, nextPayload: WordPayload) => void;
@@ -99,6 +105,7 @@ function serializeDocsForHash(docIds: string[], allDocs: OfficeDocument[]): stri
 export const VinaFlowApprovalView: React.FC<VinaFlowApprovalViewProps> = ({
   lang,
   allDocs,
+  currentUserId,
   currentUserName,
   onOpenDoc,
   onUpdateWordDocPayload,
@@ -210,6 +217,45 @@ export const VinaFlowApprovalView: React.FC<VinaFlowApprovalViewProps> = ({
     }
   }, [dossiers]);
 
+  const computeDossierStatus = (dos: ApprovalDossier): 'pending' | 'approved' | 'rejected' => {
+    if (dos.steps.some((s) => s.status === 'rejected')) return 'rejected';
+    if (dos.steps.length > 0 && dos.steps.every((s) => s.status === 'approved')) return 'approved';
+    return 'pending';
+  };
+
+  const syncDossierToCloud = (dos: ApprovalDossier) => {
+    if (!currentUserId) return;
+    void upsertApprovalDossierCloud(currentUserId, {
+      id: dos.id,
+      code: dos.code,
+      title: dos.title,
+      priority: dos.priority,
+      deadline: dos.deadline,
+      status: computeDossierStatus(dos),
+      payloadJson: JSON.stringify(dos),
+    }).catch((err) => console.warn('VinaFlow cloud sync skipped:', err));
+  };
+
+  useEffect(() => {
+    if (!currentUserId) return;
+    const unsub = subscribeApprovalDossiers(currentUserId, (cloudItems) => {
+      if (cloudItems.length === 0) return;
+      const parsed: ApprovalDossier[] = [];
+      for (const item of cloudItems) {
+        try {
+          const obj = JSON.parse(item.payloadJson) as ApprovalDossier;
+          if (obj && obj.id && Array.isArray(obj.steps)) parsed.push(obj);
+        } catch {
+          // ignore malformed record
+        }
+      }
+      if (parsed.length > 0) {
+        setDossiers(parsed);
+      }
+    });
+    return () => unsub();
+  }, [currentUserId]);
+
   const activeDossier = useMemo(
     () => dossiers.find((d) => d.id === selectedId) || dossiers[0] || null,
     [dossiers, selectedId]
@@ -296,6 +342,7 @@ export const VinaFlowApprovalView: React.FC<VinaFlowApprovalViewProps> = ({
       ],
     };
     setDossiers((prev) => [created, ...prev]);
+    syncDossierToCloud(created);
     setSelectedId(created.id);
     setShowCreateForm(false);
     setNewTitle('');
@@ -307,6 +354,7 @@ export const VinaFlowApprovalView: React.FC<VinaFlowApprovalViewProps> = ({
     if (!activeDossier) return;
     const now = Date.now();
     const updatedHash = await computeSha256Hex(serializeDocsForHash(activeDossier.docIds, allDocs));
+    let updatedDossier: ApprovalDossier | null = null;
     setDossiers((prev) =>
       prev.map((dos) => {
         if (dos.id !== activeDossier.id) return dos;
@@ -322,7 +370,7 @@ export const VinaFlowApprovalView: React.FC<VinaFlowApprovalViewProps> = ({
             : s
         );
         const allApproved = nextSteps.every((s) => s.status === 'approved');
-        return {
+        const nextDos: ApprovalDossier = {
           ...dos,
           sha256Hash: decision === 'approved' && allApproved ? updatedHash : dos.sha256Hash,
           lockedAt: allApproved ? now : dos.lockedAt,
@@ -345,8 +393,11 @@ export const VinaFlowApprovalView: React.FC<VinaFlowApprovalViewProps> = ({
             ...dos.auditTrail,
           ],
         };
+        updatedDossier = nextDos;
+        return nextDos;
       })
     );
+    if (updatedDossier) syncDossierToCloud(updatedDossier);
     setActionNote('');
     notify(
       decision === 'approved'
@@ -807,7 +858,9 @@ export const VinaFlowApprovalView: React.FC<VinaFlowApprovalViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setDossiers((prev) => prev.filter((x) => x.id !== activeDossier.id));
+                      const delId = activeDossier.id;
+                      setDossiers((prev) => prev.filter((x) => x.id !== delId));
+                      if (currentUserId) void deleteApprovalDossierCloud(delId).catch(() => {});
                       setSelectedId('');
                     }}
                     title={isVi ? 'Xóa hồ sơ' : 'Delete packet'}

@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
@@ -218,7 +219,7 @@ export const SplitReferencePane: React.FC<{
             </div>
             <div
               className="prose prose-xs dark:prose-invert max-w-none p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs"
-              dangerouslySetInnerHTML={{ __html: (selectedDoc.payload as WordPayload).html || '' }}
+              dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml((selectedDoc.payload as WordPayload).html || '') }}
             />
           </div>
         )}

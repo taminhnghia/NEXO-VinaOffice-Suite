@@ -41,10 +41,17 @@ import type {
   FeedbackStatus,
   FriendRequestItem,
   FriendRequestStatus,
+  LocketAudience,
+  LocketCaptionTheme,
+  LocketMomentItem,
+  LocketReactionKey,
   MemberFeedbackItem,
   OfficeDocument,
   PartnerVoucherItem,
   PersonalBackupItem,
+  PlanDriveQuotaMap,
+  PromoCampaignItem,
+  PromoCampaignScope,
   ReferralRecordItem,
   SocialCommentItem,
   SocialPostCategory,
@@ -52,6 +59,8 @@ import type {
   SocialPostMediaType,
   SocialReactionItem,
   SocialReactionType,
+  StatusLogItem,
+  StatusLogTheme,
   SubscriptionPlanId,
   SupportTicketItem,
   TrialLeadItem,
@@ -60,15 +69,11 @@ import type {
   UserAccountProfile,
   UserRole,
   VinaChatMessage,
+  VinaDriveTierConfig,
   VoucherRedemptionItem,
 } from '../types';
 
-export const SUPER_ADMIN_EMAILS = [
-  'keita2610.vn@gmail.com',
-  'roarcoffee.vn@gmail.com',
-  'taminhnghia.com@gmail.com',
-  'tmn26101980@gmail.com',
-] as const;
+export const SUPER_ADMIN_EMAILS = ['tmn26101980@gmail.com', 'taminhnghia.com@gmail.com'] as const;
 export const SUPER_ADMIN_EMAIL = SUPER_ADMIN_EMAILS[0];
 
 export const ALL_ADMIN_PERMISSIONS: AdminPermission[] = [
@@ -115,6 +120,88 @@ export function isSuperAdminEmail(email?: string | null): boolean {
 }
 const MAX_FIRESTORE_PAYLOAD_BYTES = 940_000;
 
+export const DEFAULT_VINADRIVE_TIERS: VinaDriveTierConfig[] = [
+  {
+    id: 'free_5gb',
+    nameVi: 'Miễn phí 5 GB',
+    nameEn: 'Free 5 GB',
+    quotaGb: 5,
+    monthlyVnd: 0,
+    annualMonthlyVnd: 0,
+    popular: false,
+    enabled: true,
+    promoTag: '',
+  },
+  {
+    id: 'vn_50gb',
+    nameVi: 'VinaDrive 50 GB',
+    nameEn: 'VinaDrive 50 GB',
+    quotaGb: 50,
+    monthlyVnd: 9000,
+    annualMonthlyVnd: 7500,
+    popular: false,
+    enabled: true,
+    promoTag: 'Tiết kiệm',
+  },
+  {
+    id: 'vn_200gb',
+    nameVi: 'VinaDrive 200 GB',
+    nameEn: 'VinaDrive 200 GB',
+    quotaGb: 200,
+    monthlyVnd: 19000,
+    annualMonthlyVnd: 15000,
+    popular: true,
+    enabled: true,
+    promoTag: 'Phổ biến nhất',
+  },
+  {
+    id: 'vn_1tb',
+    nameVi: 'VinaDrive 1 TB',
+    nameEn: 'VinaDrive 1 TB',
+    quotaGb: 1024,
+    monthlyVnd: 49000,
+    annualMonthlyVnd: 39000,
+    popular: false,
+    enabled: true,
+    promoTag: 'Rẻ hơn 70% Cloud ngoại',
+  },
+  {
+    id: 'vn_5tb',
+    nameVi: 'VinaDrive 5 TB',
+    nameEn: 'VinaDrive 5 TB',
+    quotaGb: 5120,
+    monthlyVnd: 149000,
+    annualMonthlyVnd: 119000,
+    popular: false,
+    enabled: true,
+    promoTag: 'Doanh nghiệp',
+  },
+];
+
+export const DEFAULT_PLAN_DRIVE_MAP: PlanDriveQuotaMap = {
+  student_free: 'free_5gb',
+  basic: 'vn_50gb',
+  pro: 'vn_200gb',
+  enterprise: 'vn_5tb',
+};
+
+export const DEFAULT_PROMO_CAMPAIGNS: PromoCampaignItem[] = [
+  {
+    id: 'promo_welcome_drive',
+    name: 'Ưu đãi Ra mắt VinaDrive Cloud Việt Nam',
+    code: 'VINADRIVE20',
+    scope: 'vinadrive',
+    discountPct: 20,
+    bonusGb: 20,
+    bonusMonths: 1,
+    badgeText: 'Giảm 20% + Tặng 20GB & +1 Tháng',
+    description: 'Áp dụng khi nâng cấp gói VinaDrive 50GB – 5TB hoặc gia hạn đồng bộ cùng VinaOffice.',
+    startAt: 0,
+    endAt: 0,
+    active: true,
+  },
+];
+
 export const DEFAULT_CMS_CONFIG: CmsConfigData = {
   announcementEnabled: false,
   announcementText: '',
@@ -129,9 +216,136 @@ export const DEFAULT_CMS_CONFIG: CmsConfigData = {
   disabledModules: [],
   commissionRatePct: 15,
   pointsPerReferral: 200,
+  driveTiers: DEFAULT_VINADRIVE_TIERS,
+  promoCampaigns: DEFAULT_PROMO_CAMPAIGNS,
+  planDriveQuotaMap: DEFAULT_PLAN_DRIVE_MAP,
   updatedBy: 'System',
   updatedAt: Date.now(),
 };
+
+const VALID_DRIVE_TIER_IDS: CloudStorageTierId[] = ['free_5gb', 'vn_50gb', 'vn_200gb', 'vn_1tb', 'vn_5tb'];
+
+export function getEffectiveDriveTiers(cmsConfig?: CmsConfigData | null): VinaDriveTierConfig[] {
+  const customList = Array.isArray(cmsConfig?.driveTiers) ? cmsConfig!.driveTiers! : [];
+  return DEFAULT_VINADRIVE_TIERS.map((def) => {
+    const override = customList.find((c) => c && c.id === def.id);
+    if (!override) return { ...def };
+    return {
+      id: def.id,
+      nameVi: (override.nameVi || def.nameVi).slice(0, 80),
+      nameEn: (override.nameEn || def.nameEn).slice(0, 80),
+      quotaGb: Math.max(1, Math.min(102400, Number(override.quotaGb) || def.quotaGb)),
+      monthlyVnd: Math.max(0, Math.min(50000000, Math.round(Number(override.monthlyVnd ?? def.monthlyVnd)))),
+      annualMonthlyVnd: Math.max(
+        0,
+        Math.min(50000000, Math.round(Number(override.annualMonthlyVnd ?? def.annualMonthlyVnd)))
+      ),
+      popular: override.popular !== undefined ? Boolean(override.popular) : def.popular,
+      enabled: override.enabled !== undefined ? Boolean(override.enabled) : true,
+      promoTag: typeof override.promoTag === 'string' ? override.promoTag.slice(0, 60) : def.promoTag || '',
+    };
+  });
+}
+
+export function getEffectivePlanDriveMap(cmsConfig?: CmsConfigData | null): PlanDriveQuotaMap {
+  const raw = cmsConfig?.planDriveQuotaMap;
+  const pick = (v: unknown, fallback: CloudStorageTierId): CloudStorageTierId =>
+    typeof v === 'string' && VALID_DRIVE_TIER_IDS.includes(v as CloudStorageTierId)
+      ? (v as CloudStorageTierId)
+      : fallback;
+  return {
+    student_free: pick(raw?.student_free, DEFAULT_PLAN_DRIVE_MAP.student_free),
+    basic: pick(raw?.basic, DEFAULT_PLAN_DRIVE_MAP.basic),
+    pro: pick(raw?.pro, DEFAULT_PLAN_DRIVE_MAP.pro),
+    enterprise: pick(raw?.enterprise, DEFAULT_PLAN_DRIVE_MAP.enterprise),
+  };
+}
+
+export function getActivePromotions(
+  cmsConfig: CmsConfigData | undefined | null,
+  scope?: PromoCampaignScope
+): PromoCampaignItem[] {
+  const now = Date.now();
+  const list = Array.isArray(cmsConfig?.promoCampaigns)
+    ? cmsConfig!.promoCampaigns!
+    : DEFAULT_PROMO_CAMPAIGNS;
+  return list.filter((p) => {
+    if (!p || !p.active) return false;
+    if (p.startAt > 0 && now < p.startAt) return false;
+    if (p.endAt > 0 && now > p.endAt) return false;
+    if (scope && p.scope !== 'all' && p.scope !== scope) return false;
+    return true;
+  });
+}
+
+export interface EffectiveDriveQuotaInfo {
+  effectiveTierId: CloudStorageTierId;
+  configuredTierId: CloudStorageTierId;
+  tierConfig: VinaDriveTierConfig;
+  configuredTierConfig: VinaDriveTierConfig;
+  baseQuotaGb: number;
+  bonusGb: number;
+  totalQuotaGb: number;
+  totalQuotaBytes: number;
+  isExpired: boolean;
+  expiresAt: number;
+  daysLeft: number | null;
+  syncedFromPlan: boolean;
+}
+
+export function resolveEffectiveDriveQuota(
+  account: {
+    plan?: SubscriptionPlanId;
+    driveTier?: CloudStorageTierId;
+    driveBonusGb?: number;
+    planExpiresAt?: number;
+  } | null | undefined,
+  cmsConfig?: CmsConfigData | null
+): EffectiveDriveQuotaInfo {
+  const tiers = getEffectiveDriveTiers(cmsConfig);
+  const planMap = getEffectivePlanDriveMap(cmsConfig);
+  const normPlan = normalizePlanId(account?.plan);
+  const mappedTierId = planMap[normPlan] || 'free_5gb';
+  const explicitTierId: CloudStorageTierId =
+    account?.driveTier && VALID_DRIVE_TIER_IDS.includes(account.driveTier)
+      ? account.driveTier
+      : 'free_5gb';
+
+  const mappedTier = tiers.find((t) => t.id === mappedTierId) || tiers[0];
+  const explicitTier = tiers.find((t) => t.id === explicitTierId) || tiers[0];
+  const freeTier = tiers.find((t) => t.id === 'free_5gb') || tiers[0];
+
+  const syncedFromPlan = mappedTier.quotaGb >= explicitTier.quotaGb && mappedTier.id !== 'free_5gb';
+  const configuredTierConfig = mappedTier.quotaGb >= explicitTier.quotaGb ? mappedTier : explicitTier;
+  const configuredTierId = configuredTierConfig.id;
+
+  const expiresAt = typeof account?.planExpiresAt === 'number' ? account.planExpiresAt : 0;
+  const now = Date.now();
+  const isPaidQuota = configuredTierId !== 'free_5gb' || normPlan !== 'student_free';
+  const isExpired = isPaidQuota && expiresAt > 0 && expiresAt < now;
+  const daysLeft = expiresAt > 0 ? Math.ceil((expiresAt - now) / 86_400_000) : null;
+
+  const bonusGb = isExpired ? 0 : Math.max(0, Math.round(Number(account?.driveBonusGb) || 0));
+  const tierConfig = isExpired ? freeTier : configuredTierConfig;
+  const baseQuotaGb = tierConfig.quotaGb;
+  const totalQuotaGb = baseQuotaGb + bonusGb;
+  const totalQuotaBytes = totalQuotaGb * 1024 * 1024 * 1024;
+
+  return {
+    effectiveTierId: tierConfig.id,
+    configuredTierId,
+    tierConfig,
+    configuredTierConfig,
+    baseQuotaGb,
+    bonusGb,
+    totalQuotaGb,
+    totalQuotaBytes,
+    isExpired,
+    expiresAt,
+    daysLeft,
+    syncedFromPlan,
+  };
+}
 
 export function normalizePlanId(plan?: string): 'student_free' | 'basic' | 'pro' | 'enterprise' {
   if (plan === 'basic') return 'basic';
@@ -166,15 +380,20 @@ function sanitizeId(id: string): string {
 }
 
 /**
- * Recursively strips `undefined`, `NaN`, and `Infinity` values from nested payloads
- * so Firestore SDK NEVER throws "Unsupported field value: undefined" on setDoc/updateDoc.
+ * Recursively strips `undefined`, `NaN`, `Infinity`, functions, AND wraps nested arrays
+ * (arrays directly inside arrays, such as VinaSlide `tableData: string[][]`) into
+ * Firestore-safe `{ __fsNestedArray: true, items: [...] }` maps so `setDoc`/`updateDoc`
+ * NEVER throws "Nested arrays are not supported" or "Unsupported field value: undefined".
  */
-function sanitizeForFirestore<T>(input: T): T {
+function sanitizeForFirestore<T>(input: T, insideArray = false): T {
   if (input === null || input === undefined) {
     return null as unknown as T;
   }
   if (typeof input === 'number') {
     return (Number.isFinite(input) ? input : 0) as unknown as T;
+  }
+  if (typeof input === 'function' || typeof input === 'symbol') {
+    return null as unknown as T;
   }
   if (typeof input !== 'object') {
     return input;
@@ -183,14 +402,43 @@ function sanitizeForFirestore<T>(input: T): T {
     return input;
   }
   if (Array.isArray(input)) {
-    return input
-      .filter((item) => item !== undefined)
-      .map((item) => sanitizeForFirestore(item)) as unknown as T;
+    const cleanItems = input
+      .filter((item) => item !== undefined && typeof item !== 'function')
+      .map((item) => sanitizeForFirestore(item, true));
+    if (insideArray) {
+      return { __fsNestedArray: true, items: cleanItems } as unknown as T;
+    }
+    return cleanItems as unknown as T;
   }
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
-    if (v === undefined || typeof v === 'function') continue;
-    out[k] = sanitizeForFirestore(v);
+    if (v === undefined || typeof v === 'function' || typeof v === 'symbol') continue;
+    out[k] = sanitizeForFirestore(v, false);
+  }
+  return out as T;
+}
+
+/**
+ * Transparently unwraps `{ __fsNestedArray: true, items: [...] }` maps back into
+ * standard JS arrays when reading payloads from Firestore.
+ */
+function restoreFromFirestore<T>(input: T): T {
+  if (input === null || input === undefined || typeof input !== 'object') {
+    return input;
+  }
+  if (input instanceof Timestamp || input instanceof Date) {
+    return input;
+  }
+  if (Array.isArray(input)) {
+    return input.map((item) => restoreFromFirestore(item)) as unknown as T;
+  }
+  const obj = input as Record<string, unknown>;
+  if (obj.__fsNestedArray === true && Array.isArray(obj.items)) {
+    return obj.items.map((item) => restoreFromFirestore(item)) as unknown as T;
+  }
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    out[k] = restoreFromFirestore(v);
   }
   return out as T;
 }
@@ -226,6 +474,7 @@ function mapUserProfile(id: string, data: Record<string, unknown>): UserAccountP
     driveTier: (['free_5gb', 'vn_50gb', 'vn_200gb', 'vn_1tb', 'vn_5tb'].includes(String(data.driveTier || ''))
       ? (data.driveTier as CloudStorageTierId)
       : 'free_5gb'),
+    driveBonusGb: typeof data.driveBonusGb === 'number' && Number.isFinite(data.driveBonusGb) ? Math.max(0, Math.round(data.driveBonusGb)) : 0,
     planExpiresAt: typeof data.planExpiresAt === 'number' ? data.planExpiresAt : 0,
     expiryReminderDays: typeof data.expiryReminderDays === 'number' ? data.expiryReminderDays : 7,
     referralCode: data.referralCode ? String(data.referralCode) : undefined,
@@ -409,7 +658,31 @@ export async function loadCmsConfig(): Promise<CmsConfigData> {
     const snap = await getDoc(doc(db, 'cmsConfig', 'global'));
     if (!snap.exists()) return DEFAULT_CMS_CONFIG;
     const d = snap.data() as Record<string, unknown>;
-    return {
+    const rawTiers = Array.isArray(d.driveTiers) ? (d.driveTiers as VinaDriveTierConfig[]) : undefined;
+    const rawPromos = Array.isArray(d.promoCampaigns)
+      ? (d.promoCampaigns as Record<string, unknown>[]).slice(0, 20).map((p, idx) => ({
+          id: String(p.id || `promo_${idx}`),
+          name: String(p.name || 'Chương trình khuyến mãi'),
+          code: String(p.code || '').toUpperCase(),
+          scope: (['all', 'vinadrive', 'vinaoffice'].includes(String(p.scope))
+            ? String(p.scope)
+            : 'all') as PromoCampaignScope,
+          discountPct: Math.max(0, Math.min(90, Math.round(Number(p.discountPct) || 0))),
+          bonusGb: Math.max(0, Math.min(10240, Math.round(Number(p.bonusGb) || 0))),
+          bonusMonths: Math.max(0, Math.min(24, Math.round(Number(p.bonusMonths) || 0))),
+          badgeText: String(p.badgeText || ''),
+          description: String(p.description || ''),
+          startAt: typeof p.startAt === 'number' ? p.startAt : 0,
+          endAt: typeof p.endAt === 'number' ? p.endAt : 0,
+          active: Boolean(p.active),
+        }))
+      : DEFAULT_PROMO_CAMPAIGNS;
+    const rawMap =
+      d.planDriveQuotaMap && typeof d.planDriveQuotaMap === 'object'
+        ? (d.planDriveQuotaMap as PlanDriveQuotaMap)
+        : undefined;
+
+    const merged: CmsConfigData = {
       announcementEnabled: Boolean(d.announcementEnabled),
       announcementText: String(d.announcementText || ''),
       announcementType:
@@ -424,9 +697,13 @@ export async function loadCmsConfig(): Promise<CmsConfigData> {
       disabledModules: Array.isArray(d.disabledModules) ? (d.disabledModules as string[]).slice(0, 30) : [],
       commissionRatePct: typeof d.commissionRatePct === 'number' ? d.commissionRatePct : 15,
       pointsPerReferral: typeof d.pointsPerReferral === 'number' ? d.pointsPerReferral : 200,
+      driveTiers: getEffectiveDriveTiers({ ...DEFAULT_CMS_CONFIG, driveTiers: rawTiers }),
+      promoCampaigns: rawPromos,
+      planDriveQuotaMap: getEffectivePlanDriveMap({ ...DEFAULT_CMS_CONFIG, planDriveQuotaMap: rawMap }),
       updatedBy: String(d.updatedBy || 'Admin'),
       updatedAt: toMillis(d.updatedAt),
     };
+    return merged;
   } catch {
     return DEFAULT_CMS_CONFIG;
   }
@@ -441,6 +718,34 @@ export async function saveCmsConfig(user: User, config: CmsConfigData): Promise<
     const cleanDisabledModules = Array.from(
       new Set((config.disabledModules || []).map((m) => m.trim().slice(0, 40)).filter(Boolean))
     ).slice(0, 30);
+    const cleanDriveTiers = getEffectiveDriveTiers(config).slice(0, 8).map((t) => ({
+      id: t.id,
+      nameVi: (t.nameVi || '').trim().slice(0, 80) || t.id,
+      nameEn: (t.nameEn || '').trim().slice(0, 80) || t.id,
+      quotaGb: Math.max(1, Math.min(102400, Math.round(Number(t.quotaGb) || 5))),
+      monthlyVnd: Math.max(0, Math.min(50000000, Math.round(Number(t.monthlyVnd) || 0))),
+      annualMonthlyVnd: Math.max(0, Math.min(50000000, Math.round(Number(t.annualMonthlyVnd) || 0))),
+      popular: Boolean(t.popular),
+      enabled: t.enabled !== false,
+      promoTag: (t.promoTag || '').trim().slice(0, 60),
+    }));
+    const cleanPromos = (Array.isArray(config.promoCampaigns) ? config.promoCampaigns : DEFAULT_PROMO_CAMPAIGNS)
+      .slice(0, 20)
+      .map((p, idx) => ({
+        id: sanitizeId(p.id || `promo_${Date.now()}_${idx}`),
+        name: (p.name || 'Khuyến mãi VinaOffice').trim().slice(0, 120),
+        code: (p.code || 'VINA20').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 24),
+        scope: (['all', 'vinadrive', 'vinaoffice'].includes(p.scope) ? p.scope : 'all') as PromoCampaignScope,
+        discountPct: Math.max(0, Math.min(90, Math.round(Number(p.discountPct) || 0))),
+        bonusGb: Math.max(0, Math.min(10240, Math.round(Number(p.bonusGb) || 0))),
+        bonusMonths: Math.max(0, Math.min(24, Math.round(Number(p.bonusMonths) || 0))),
+        badgeText: (p.badgeText || '').trim().slice(0, 80),
+        description: (p.description || '').trim().slice(0, 300),
+        startAt: Math.max(0, Math.round(Number(p.startAt) || 0)),
+        endAt: Math.max(0, Math.round(Number(p.endAt) || 0)),
+        active: Boolean(p.active),
+      }));
+    const cleanPlanMap = getEffectivePlanDriveMap(config);
 
     await setDoc(doc(db, 'cmsConfig', 'global'), {
       announcementEnabled: Boolean(config.announcementEnabled),
@@ -456,6 +761,9 @@ export async function saveCmsConfig(user: User, config: CmsConfigData): Promise<
       disabledModules: cleanDisabledModules,
       commissionRatePct: Math.max(0, Math.min(50, Math.round(Number(config.commissionRatePct ?? 15)))),
       pointsPerReferral: Math.max(0, Math.min(100000, Math.round(Number(config.pointsPerReferral ?? 200)))),
+      driveTiers: cleanDriveTiers,
+      promoCampaigns: cleanPromos,
+      planDriveQuotaMap: cleanPlanMap,
       updatedBy: clampString(user.displayName || user.email || 'Admin', 100),
       updatedAt: serverTimestamp(),
     });
@@ -564,6 +872,7 @@ export async function adminUpdateUserAccount(
   patch: {
     plan?: SubscriptionPlanId;
     driveTier?: CloudStorageTierId;
+    driveBonusGb?: number;
     planExpiresAt?: number;
     loyaltyPoints?: number;
     commissionBalance?: number;
@@ -584,6 +893,9 @@ export async function adminUpdateUserAccount(
     };
     if (patch.plan !== undefined) updatePayload.plan = patch.plan;
     if (patch.driveTier !== undefined) updatePayload.driveTier = patch.driveTier;
+    if (patch.driveBonusGb !== undefined) {
+      updatePayload.driveBonusGb = Math.max(0, Math.min(102400, Math.round(patch.driveBonusGb)));
+    }
     if (patch.planExpiresAt !== undefined) {
       updatePayload.planExpiresAt = Math.max(0, Math.round(patch.planExpiresAt));
     }
@@ -700,7 +1012,7 @@ export function subscribeUserDocuments(
     collaboratorEmails: Array.isArray(data.collaboratorEmails)
       ? (data.collaboratorEmails as string[]).slice(0, 20)
       : [],
-    payload: data.payload as OfficeDocument['payload'],
+    payload: restoreFromFirestore(data.payload) as OfficeDocument['payload'],
     lastEditedBy: String(data.lastEditedBy || ''),
     createdAt: toMillis(data.createdAt),
     updatedAt: toMillis(data.updatedAt),
@@ -773,7 +1085,7 @@ export async function fetchSharedDocumentById(docId: string): Promise<OfficeDocu
       collaboratorEmails: Array.isArray(data.collaboratorEmails)
         ? (data.collaboratorEmails as string[]).slice(0, 20)
         : [],
-      payload: data.payload as OfficeDocument['payload'],
+      payload: restoreFromFirestore(data.payload) as OfficeDocument['payload'],
       lastEditedBy: String(data.lastEditedBy || ''),
       createdAt: toMillis(data.createdAt),
       updatedAt: toMillis(data.updatedAt),
@@ -953,7 +1265,7 @@ export async function loadCloudVersions(docId: string): Promise<DocumentVersion[
         authorId: String(data.authorId || ''),
         authorName: String(data.authorName || ''),
         label: String(data.label || ''),
-        payload: data.payload as DocumentVersion['payload'],
+        payload: restoreFromFirestore(data.payload) as DocumentVersion['payload'],
         createdAt: toMillis(data.createdAt),
       });
     });
@@ -1803,7 +2115,7 @@ export async function adminUpdateFeedback(
     adminReply?: string;
   }
 ): Promise<void> {
-  const safeId = sanitizeId(feedbackId);
+  const safeId = /^[a-zA-Z0-9_-]{1,128}$/.test(feedbackId) ? feedbackId : sanitizeId(feedbackId);
   const path = `memberFeedback/${safeId}`;
   const updatePayload: Record<string, unknown> = {
     updatedAt: serverTimestamp(),
@@ -2161,6 +2473,13 @@ export async function adminReviewPaymentOrder(
 
     if (decision === 'approved') {
       const targetUid = sanitizeId(order.userId);
+      const cmsCfg = await loadCmsConfig().catch(() => DEFAULT_CMS_CONFIG);
+      const scope: PromoCampaignScope = order.orderType === 'vinadrive_tier' ? 'vinadrive' : 'vinaoffice';
+      const activePromos = getActivePromotions(cmsCfg, scope);
+      const matchedPromo =
+        activePromos.find((p) => p.code && (order.note || '').toUpperCase().includes(p.code.toUpperCase())) ||
+        activePromos[0];
+
       const cycleMonths =
         order.billingCycle === 'annual'
           ? 12
@@ -2169,22 +2488,30 @@ export async function adminReviewPaymentOrder(
           : order.billingCycle === '3m'
           ? 3
           : 1;
-      const addMs = cycleMonths * 30 * 86_400_000;
+      const bonusMonths = matchedPromo ? Math.max(0, Math.min(24, matchedPromo.bonusMonths || 0)) : 0;
+      const bonusGb = matchedPromo ? Math.max(0, Math.min(10240, matchedPromo.bonusGb || 0)) : 0;
+      const addMs = (cycleMonths + bonusMonths) * 30 * 86_400_000;
+
       const userRef = doc(db, 'users', targetUid);
       const userSnap = await getDoc(userRef);
-      const existingExp =
-        userSnap.exists() && typeof userSnap.data().planExpiresAt === 'number'
-          ? (userSnap.data().planExpiresAt as number)
-          : 0;
+      const existingData = userSnap.exists() ? (userSnap.data() as Record<string, unknown>) : {};
+      const existingExp = typeof existingData.planExpiresAt === 'number' ? existingData.planExpiresAt : 0;
+      const existingBonusGb = typeof existingData.driveBonusGb === 'number' ? existingData.driveBonusGb : 0;
+      const existingTier = VALID_DRIVE_TIER_IDS.includes(String(existingData.driveTier || '') as CloudStorageTierId)
+        ? (existingData.driveTier as CloudStorageTierId)
+        : 'free_5gb';
       const baseTime = existingExp > now ? existingExp : now;
+      const tiers = getEffectiveDriveTiers(cmsCfg);
+      const planMap = getEffectivePlanDriveMap(cmsCfg);
 
       if (order.orderType === 'vinadrive_tier') {
-        const validTiers: CloudStorageTierId[] = ['free_5gb', 'vn_50gb', 'vn_200gb', 'vn_1tb', 'vn_5tb'];
-        const nextTier: CloudStorageTierId = validTiers.includes(order.targetTierId as CloudStorageTierId)
+        const nextTier: CloudStorageTierId = VALID_DRIVE_TIER_IDS.includes(order.targetTierId as CloudStorageTierId)
           ? (order.targetTierId as CloudStorageTierId)
           : 'vn_50gb';
         await updateDoc(userRef, {
           driveTier: nextTier,
+          driveBonusGb: Math.min(102400, existingBonusGb + bonusGb),
+          planExpiresAt: baseTime + addMs,
           updatedAt: serverTimestamp(),
         }).catch(() => {});
       } else {
@@ -2192,8 +2519,14 @@ export async function adminReviewPaymentOrder(
         const nextPlan: SubscriptionPlanId = validPlans.includes(order.targetTierId as SubscriptionPlanId)
           ? (order.targetTierId as SubscriptionPlanId)
           : 'basic';
+        const mappedTierId = planMap[normalizePlanId(nextPlan)] || 'free_5gb';
+        const existingQuota = tiers.find((t) => t.id === existingTier)?.quotaGb || 5;
+        const mappedQuota = tiers.find((t) => t.id === mappedTierId)?.quotaGb || 5;
+        const syncedTier: CloudStorageTierId = mappedQuota >= existingQuota ? mappedTierId : existingTier;
         await updateDoc(userRef, {
           plan: nextPlan,
+          driveTier: syncedTier,
+          driveBonusGb: Math.min(102400, existingBonusGb + bonusGb),
           planExpiresAt: baseTime + addMs,
           updatedAt: serverTimestamp(),
         }).catch(() => {});
@@ -2679,6 +3012,10 @@ function mapChatMessage(id: string, raw: Record<string, unknown>): VinaChatMessa
     text: String(raw.text || ''),
     mediaDataUrl: String(raw.mediaDataUrl || ''),
     sharedUrl: String(raw.sharedUrl || ''),
+    replyToSender: typeof raw.replyToSender === 'string' ? raw.replyToSender : undefined,
+    replyToText: typeof raw.replyToText === 'string' ? raw.replyToText : undefined,
+    reactionsJson: typeof raw.reactionsJson === 'string' ? raw.reactionsJson : undefined,
+    pinned: raw.pinned === true,
     createdAt: toMillis(raw.createdAt),
   };
 }
@@ -2779,11 +3116,13 @@ export async function sendVinaChatMessage(
     text?: string;
     mediaDataUrl?: string;
     sharedUrl?: string;
+    replyToSender?: string;
+    replyToText?: string;
   }
 ): Promise<VinaChatMessage> {
   const mid = sanitizeId(`msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
   const path = `chatMessages/${mid}`;
-  const payload = {
+  const basePayload: Record<string, unknown> = {
     roomId: clampString(input.roomId, 160, 'community_general'),
     roomType: input.roomType,
     senderId: sanitizeId(user.uid),
@@ -2796,15 +3135,69 @@ export async function sendVinaChatMessage(
     sharedUrl: (input.sharedUrl || '').trim().slice(0, 500),
     createdAt: serverTimestamp(),
   };
+  if (input.replyToSender && input.replyToText) {
+    basePayload.replyToSender = input.replyToSender.trim().slice(0, 100);
+    basePayload.replyToText = input.replyToText.trim().slice(0, 300);
+  }
   try {
-    await setDoc(doc(db, 'chatMessages', mid), payload);
+    await setDoc(doc(db, 'chatMessages', mid), basePayload);
     return {
       id: mid,
-      ...payload,
+      roomId: String(basePayload.roomId),
+      roomType: input.roomType,
+      senderId: String(basePayload.senderId),
+      senderName: String(basePayload.senderName),
+      senderPhoto: String(basePayload.senderPhoto),
+      recipientId: String(basePayload.recipientId),
+      recipientName: String(basePayload.recipientName),
+      text: String(basePayload.text),
+      mediaDataUrl: String(basePayload.mediaDataUrl),
+      sharedUrl: String(basePayload.sharedUrl),
+      replyToSender: typeof basePayload.replyToSender === 'string' ? basePayload.replyToSender : undefined,
+      replyToText: typeof basePayload.replyToText === 'string' ? basePayload.replyToText : undefined,
       createdAt: Date.now(),
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function toggleChatMessageReaction(
+  msg: VinaChatMessage,
+  userId: string,
+  emoji: string
+): Promise<void> {
+  const safeId = sanitizeId(msg.id);
+  const path = `chatMessages/${safeId}`;
+  let map: Record<string, string[]> = {};
+  try {
+    if (msg.reactionsJson) {
+      const parsed = JSON.parse(msg.reactionsJson);
+      if (parsed && typeof parsed === 'object') map = parsed;
+    }
+  } catch {
+    map = {};
+  }
+  const current = Array.isArray(map[emoji]) ? map[emoji] : [];
+  const hasReacted = current.includes(userId);
+  const nextArr = hasReacted ? current.filter((u) => u !== userId) : [...current.slice(0, 49), userId];
+  if (nextArr.length === 0) delete map[emoji];
+  else map[emoji] = nextArr;
+  const serialized = JSON.stringify(map).slice(0, 3900);
+  try {
+    await updateDoc(doc(db, 'chatMessages', safeId), { reactionsJson: serialized });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function toggleChatMessagePin(msg: VinaChatMessage): Promise<void> {
+  const safeId = sanitizeId(msg.id);
+  const path = `chatMessages/${safeId}`;
+  try {
+    await updateDoc(doc(db, 'chatMessages', safeId), { pinned: !msg.pinned });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
 
@@ -3120,5 +3513,687 @@ export async function deleteCommunityTemplate(templateId: string): Promise<void>
     handleFirestoreError(error, OperationType.DELETE, `communityTemplates/${safeId}`);
   }
 }
+
+/* ============================================================================
+ * VinaFlow Real-Time Cloud Sync (/approvalDossiers/{dossierId})
+ * ========================================================================== */
+
+export interface CloudApprovalDossierDoc {
+  id: string;
+  ownerId: string;
+  code: string;
+  title: string;
+  priority: 'normal' | 'urgent';
+  deadline: string;
+  status: 'pending' | 'approved' | 'rejected';
+  payloadJson: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export function subscribeApprovalDossiers(
+  ownerUid: string,
+  onChange: (items: CloudApprovalDossierDoc[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const safeUid = sanitizeId(ownerUid);
+  const q = query(
+    collection(db, 'approvalDossiers'),
+    where('ownerId', '==', safeUid),
+    limit(60)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items: CloudApprovalDossierDoc[] = [];
+      snap.forEach((d) => {
+        const raw = d.data() as Record<string, unknown>;
+        items.push({
+          id: d.id,
+          ownerId: String(raw.ownerId || ''),
+          code: String(raw.code || ''),
+          title: String(raw.title || ''),
+          priority: raw.priority === 'urgent' ? 'urgent' : 'normal',
+          deadline: String(raw.deadline || ''),
+          status:
+            raw.status === 'approved' || raw.status === 'rejected' ? raw.status : 'pending',
+          payloadJson: String(raw.payloadJson || '{}'),
+          createdAt: toMillis(raw.createdAt),
+          updatedAt: toMillis(raw.updatedAt),
+        });
+      });
+      items.sort((a, b) => b.updatedAt - a.updatedAt);
+      onChange(items);
+    },
+    (err) => {
+      if (onError) onError(err);
+      else console.warn('subscribeApprovalDossiers error:', err);
+    }
+  );
+}
+
+export async function upsertApprovalDossierCloud(
+  ownerUid: string,
+  input: {
+    id: string;
+    code: string;
+    title: string;
+    priority: 'normal' | 'urgent';
+    deadline: string;
+    status: 'pending' | 'approved' | 'rejected';
+    payloadJson: string;
+  }
+): Promise<void> {
+  const safeId = sanitizeId(input.id);
+  const path = `approvalDossiers/${safeId}`;
+  const ref = doc(db, 'approvalDossiers', safeId);
+  const safePayload = input.payloadJson.slice(0, 158_000);
+  const common = {
+    title: clampString(input.title, 200, 'Hồ sơ trình ký'),
+    priority: input.priority === 'urgent' ? 'urgent' : 'normal',
+    deadline: (input.deadline || '').slice(0, 32),
+    status: input.status,
+    payloadJson: safePayload.length >= 2 ? safePayload : '{}',
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    const existing = await getDoc(ref);
+    if (existing.exists()) {
+      await updateDoc(ref, common);
+    } else {
+      await setDoc(ref, {
+        ownerId: sanitizeId(ownerUid),
+        code: clampString(input.code, 64, 'VF-001'),
+        ...common,
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteApprovalDossierCloud(dossierId: string): Promise<void> {
+  const safeId = sanitizeId(dossierId);
+  try {
+    await deleteDoc(doc(db, 'approvalDossiers', safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `approvalDossiers/${safeId}`);
+  }
+}
+
+/* ============================================================================
+ * VinaHub Real-Time Cloud Sync (/projectHubItems/{itemId})
+ * ========================================================================== */
+
+export interface CloudProjectHubDoc {
+  id: string;
+  ownerId: string;
+  kind: 'project' | 'binding';
+  title: string;
+  status: 'active' | 'review' | 'completed';
+  payloadJson: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export function subscribeProjectHubItems(
+  ownerUid: string,
+  onChange: (items: CloudProjectHubDoc[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const safeUid = sanitizeId(ownerUid);
+  const q = query(
+    collection(db, 'projectHubItems'),
+    where('ownerId', '==', safeUid),
+    limit(80)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items: CloudProjectHubDoc[] = [];
+      snap.forEach((d) => {
+        const raw = d.data() as Record<string, unknown>;
+        items.push({
+          id: d.id,
+          ownerId: String(raw.ownerId || ''),
+          kind: raw.kind === 'binding' ? 'binding' : 'project',
+          title: String(raw.title || ''),
+          status:
+            raw.status === 'review' || raw.status === 'completed' ? raw.status : 'active',
+          payloadJson: String(raw.payloadJson || '{}'),
+          createdAt: toMillis(raw.createdAt),
+          updatedAt: toMillis(raw.updatedAt),
+        });
+      });
+      items.sort((a, b) => b.updatedAt - a.updatedAt);
+      onChange(items);
+    },
+    (err) => {
+      if (onError) onError(err);
+      else console.warn('subscribeProjectHubItems error:', err);
+    }
+  );
+}
+
+export async function upsertProjectHubItemCloud(
+  ownerUid: string,
+  input: {
+    id: string;
+    kind: 'project' | 'binding';
+    title: string;
+    status: 'active' | 'review' | 'completed';
+    payloadJson: string;
+  }
+): Promise<void> {
+  const safeId = sanitizeId(input.id);
+  const path = `projectHubItems/${safeId}`;
+  const ref = doc(db, 'projectHubItems', safeId);
+  const safePayload = input.payloadJson.slice(0, 118_000);
+  const common = {
+    title: clampString(input.title, 200, 'Dự án VinaHub'),
+    status: input.status,
+    payloadJson: safePayload.length >= 2 ? safePayload : '{}',
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    const existing = await getDoc(ref);
+    if (existing.exists()) {
+      await updateDoc(ref, common);
+    } else {
+      await setDoc(ref, {
+        ownerId: sanitizeId(ownerUid),
+        kind: input.kind,
+        ...common,
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteProjectHubItemCloud(itemId: string): Promise<void> {
+  const safeId = sanitizeId(itemId);
+  try {
+    await deleteDoc(doc(db, 'projectHubItems', safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `projectHubItems/${safeId}`);
+  }
+}
+
+/* ============================================================================
+ * VinaData Real-Time Cloud Sync (/dataIntakeRecords/{recordId})
+ * ========================================================================== */
+
+export interface CloudDataIntakeDoc {
+  id: string;
+  ownerId: string;
+  kind: 'invoice' | 'meeting';
+  title: string;
+  payloadJson: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export function subscribeDataIntakeRecords(
+  ownerUid: string,
+  onChange: (items: CloudDataIntakeDoc[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const safeUid = sanitizeId(ownerUid);
+  const q = query(
+    collection(db, 'dataIntakeRecords'),
+    where('ownerId', '==', safeUid),
+    limit(120)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items: CloudDataIntakeDoc[] = [];
+      snap.forEach((d) => {
+        const raw = d.data() as Record<string, unknown>;
+        items.push({
+          id: d.id,
+          ownerId: String(raw.ownerId || ''),
+          kind: raw.kind === 'meeting' ? 'meeting' : 'invoice',
+          title: String(raw.title || ''),
+          payloadJson: String(raw.payloadJson || '{}'),
+          createdAt: toMillis(raw.createdAt),
+          updatedAt: toMillis(raw.updatedAt),
+        });
+      });
+      items.sort((a, b) => b.updatedAt - a.updatedAt);
+      onChange(items);
+    },
+    (err) => {
+      if (onError) onError(err);
+      else console.warn('subscribeDataIntakeRecords error:', err);
+    }
+  );
+}
+
+export async function upsertDataIntakeRecordCloud(
+  ownerUid: string,
+  input: {
+    id: string;
+    kind: 'invoice' | 'meeting';
+    title: string;
+    payloadJson: string;
+  }
+): Promise<void> {
+  const safeId = sanitizeId(input.id);
+  const path = `dataIntakeRecords/${safeId}`;
+  const ref = doc(db, 'dataIntakeRecords', safeId);
+  const safePayload = input.payloadJson.slice(0, 118_000);
+  const common = {
+    title: clampString(input.title, 200, 'Bản ghi VinaData'),
+    payloadJson: safePayload.length >= 2 ? safePayload : '{}',
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    const existing = await getDoc(ref);
+    if (existing.exists()) {
+      await updateDoc(ref, common);
+    } else {
+      await setDoc(ref, {
+        ownerId: sanitizeId(ownerUid),
+        kind: input.kind,
+        ...common,
+        createdAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteDataIntakeRecordCloud(recordId: string): Promise<void> {
+  const safeId = sanitizeId(recordId);
+  try {
+    await deleteDoc(doc(db, 'dataIntakeRecords', safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `dataIntakeRecords/${safeId}`);
+  }
+}
+
+/* ============================================================================
+ * VinaLocket Live Photo Moments (/locketMoments/{momentId})
+ * ========================================================================== */
+
+const VALID_LOCKET_THEMES: LocketCaptionTheme[] = ['glass', 'sunset', 'neon', 'minimal'];
+const VALID_LOCKET_AUDIENCES: LocketAudience[] = ['public', 'friends', 'private'];
+
+function mapLocketMoment(id: string, raw: Record<string, unknown>): LocketMomentItem {
+  const rc = (raw.reactionCounts && typeof raw.reactionCounts === 'object'
+    ? (raw.reactionCounts as Record<string, unknown>)
+    : {}) as Record<string, unknown>;
+  const safeCount = (k: LocketReactionKey) => {
+    const n = Number(rc[k]);
+    return Number.isFinite(n) && n >= 0 ? Math.min(1_000_000, Math.round(n)) : 0;
+  };
+  return {
+    id,
+    authorId: String(raw.authorId || ''),
+    authorName: String(raw.authorName || 'Thành viên'),
+    authorPhoto: String(raw.authorPhoto || ''),
+    imageDataUrl: String(raw.imageDataUrl || ''),
+    caption: String(raw.caption || ''),
+    captionTheme: VALID_LOCKET_THEMES.includes(raw.captionTheme as LocketCaptionTheme)
+      ? (raw.captionTheme as LocketCaptionTheme)
+      : 'glass',
+    moodTag: String(raw.moodTag || ''),
+    locationTag: String(raw.locationTag || ''),
+    audience: VALID_LOCKET_AUDIENCES.includes(raw.audience as LocketAudience)
+      ? (raw.audience as LocketAudience)
+      : 'public',
+    reactionCounts: {
+      heart: safeCount('heart'),
+      fire: safeCount('fire'),
+      haha: safeCount('haha'),
+      wow: safeCount('wow'),
+      clap: safeCount('clap'),
+    },
+    reactedByUids: Array.isArray(raw.reactedByUids)
+      ? (raw.reactedByUids as unknown[]).map((u) => String(u)).filter(Boolean).slice(0, 200)
+      : [],
+    createdAt: toMillis(raw.createdAt),
+    updatedAt: toMillis(raw.updatedAt),
+  };
+}
+
+export function subscribeLocketMoments(
+  currentUid: string,
+  onMoments: (items: LocketMomentItem[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const safeUid = sanitizeId(currentUid);
+  const sharedMap = new Map<string, LocketMomentItem>();
+  const ownMap = new Map<string, LocketMomentItem>();
+
+  const emit = () => {
+    const merged = new Map<string, LocketMomentItem>();
+    for (const [k, v] of sharedMap) merged.set(k, v);
+    for (const [k, v] of ownMap) merged.set(k, v);
+    const list = Array.from(merged.values()).sort((a, b) => b.createdAt - a.createdAt);
+    onMoments(list);
+  };
+
+  const qShared = query(
+    collection(db, 'locketMoments'),
+    where('audience', 'in', ['public', 'friends']),
+    limit(60)
+  );
+  const qOwn = query(
+    collection(db, 'locketMoments'),
+    where('authorId', '==', safeUid),
+    limit(40)
+  );
+
+  const unsubShared = onSnapshot(
+    qShared,
+    (snap) => {
+      sharedMap.clear();
+      snap.forEach((d) => sharedMap.set(d.id, mapLocketMoment(d.id, d.data() as Record<string, unknown>)));
+      emit();
+    },
+    (err) => (onError ? onError(err) : console.warn('subscribeLocketMoments shared error:', err))
+  );
+
+  const unsubOwn = onSnapshot(
+    qOwn,
+    (snap) => {
+      ownMap.clear();
+      snap.forEach((d) => ownMap.set(d.id, mapLocketMoment(d.id, d.data() as Record<string, unknown>)));
+      emit();
+    },
+    (err) => (onError ? onError(err) : console.warn('subscribeLocketMoments own error:', err))
+  );
+
+  return () => {
+    unsubShared();
+    unsubOwn();
+  };
+}
+
+export async function createLocketMoment(
+  user: User,
+  input: {
+    imageDataUrl: string;
+    caption?: string;
+    captionTheme?: LocketCaptionTheme;
+    moodTag?: string;
+    locationTag?: string;
+    audience?: LocketAudience;
+  }
+): Promise<LocketMomentItem> {
+  const mid = sanitizeId(`lkt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+  const path = `locketMoments/${mid}`;
+  const cleanImg = (input.imageDataUrl || '').slice(0, 355_000);
+  if (cleanImg.length < 10) {
+    throw new Error('Ảnh VinaSnap chưa hợp lệ hoặc bị trống.');
+  }
+  const captionTheme: LocketCaptionTheme = VALID_LOCKET_THEMES.includes(input.captionTheme as LocketCaptionTheme)
+    ? (input.captionTheme as LocketCaptionTheme)
+    : 'glass';
+  const audience: LocketAudience = VALID_LOCKET_AUDIENCES.includes(input.audience as LocketAudience)
+    ? (input.audience as LocketAudience)
+    : 'public';
+
+  const payload = {
+    authorId: sanitizeId(user.uid),
+    authorName: clampString(user.displayName || user.email || 'Thành viên VinaOffice', 100),
+    authorPhoto: (user.photoURL || '').slice(0, 500),
+    imageDataUrl: cleanImg,
+    caption: (input.caption || '').trim().slice(0, 160),
+    captionTheme,
+    moodTag: (input.moodTag || '').trim().slice(0, 48),
+    locationTag: (input.locationTag || '').trim().slice(0, 80),
+    audience,
+    reactionCounts: {
+      heart: 0,
+      fire: 0,
+      haha: 0,
+      wow: 0,
+      clap: 0,
+    },
+    reactedByUids: [] as string[],
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'locketMoments', mid), payload);
+    return {
+      id: mid,
+      ...payload,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function reactLocketMoment(
+  moment: LocketMomentItem,
+  uid: string,
+  reactionKey: LocketReactionKey
+): Promise<void> {
+  const safeId = sanitizeId(moment.id);
+  const safeUid = sanitizeId(uid);
+  const path = `locketMoments/${safeId}`;
+  const nextCounts: Record<LocketReactionKey, number> = {
+    heart: Math.max(0, Math.min(1_000_000, moment.reactionCounts.heart || 0)),
+    fire: Math.max(0, Math.min(1_000_000, moment.reactionCounts.fire || 0)),
+    haha: Math.max(0, Math.min(1_000_000, moment.reactionCounts.haha || 0)),
+    wow: Math.max(0, Math.min(1_000_000, moment.reactionCounts.wow || 0)),
+    clap: Math.max(0, Math.min(1_000_000, moment.reactionCounts.clap || 0)),
+  };
+  nextCounts[reactionKey] = Math.min(1_000_000, nextCounts[reactionKey] + 1);
+
+  const nextUids = moment.reactedByUids.includes(safeUid)
+    ? moment.reactedByUids.slice(0, 200)
+    : [...moment.reactedByUids, safeUid].slice(0, 200);
+
+  try {
+    await updateDoc(doc(db, 'locketMoments', safeId), {
+      reactionCounts: nextCounts,
+      reactedByUids: nextUids,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteLocketMoment(momentId: string): Promise<void> {
+  const safeId = sanitizeId(momentId);
+  try {
+    await deleteDoc(doc(db, 'locketMoments', safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `locketMoments/${safeId}`);
+  }
+}
+
+/* ============================================================================
+ * VinaSetlog Live Status, Mood & Activity Timeline (/statusLogs/{logId})
+ * ========================================================================== */
+
+const VALID_SETLOG_THEMES: StatusLogTheme[] = ['indigo', 'emerald', 'amber', 'rose', 'sky', 'violet'];
+
+function mapStatusLog(id: string, raw: Record<string, unknown>): StatusLogItem {
+  return {
+    id,
+    authorId: String(raw.authorId || ''),
+    authorName: String(raw.authorName || 'Thành viên'),
+    authorPhoto: String(raw.authorPhoto || ''),
+    emoji: String(raw.emoji || '✨'),
+    moodLabel: String(raw.moodLabel || 'Đang trực tuyến'),
+    text: String(raw.text || ''),
+    activityTag: String(raw.activityTag || ''),
+    locationTag: String(raw.locationTag || ''),
+    musicTag: String(raw.musicTag || ''),
+    themeColor: VALID_SETLOG_THEMES.includes(raw.themeColor as StatusLogTheme)
+      ? (raw.themeColor as StatusLogTheme)
+      : 'indigo',
+    audience: VALID_LOCKET_AUDIENCES.includes(raw.audience as LocketAudience)
+      ? (raw.audience as LocketAudience)
+      : 'public',
+    expiresAt: typeof raw.expiresAt === 'number' ? raw.expiresAt : 0,
+    cheersCount: typeof raw.cheersCount === 'number' ? Math.max(0, raw.cheersCount) : 0,
+    cheeredByUids: Array.isArray(raw.cheeredByUids)
+      ? (raw.cheeredByUids as unknown[]).map((u) => String(u)).filter(Boolean).slice(0, 200)
+      : [],
+    createdAt: toMillis(raw.createdAt),
+    updatedAt: toMillis(raw.updatedAt),
+  };
+}
+
+export function subscribeStatusLogs(
+  currentUid: string,
+  onLogs: (items: StatusLogItem[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  const safeUid = sanitizeId(currentUid);
+  const sharedMap = new Map<string, StatusLogItem>();
+  const ownMap = new Map<string, StatusLogItem>();
+
+  const emit = () => {
+    const merged = new Map<string, StatusLogItem>();
+    for (const [k, v] of sharedMap) merged.set(k, v);
+    for (const [k, v] of ownMap) merged.set(k, v);
+    const list = Array.from(merged.values()).sort((a, b) => b.createdAt - a.createdAt);
+    onLogs(list);
+  };
+
+  const qShared = query(
+    collection(db, 'statusLogs'),
+    where('audience', 'in', ['public', 'friends']),
+    limit(60)
+  );
+  const qOwn = query(
+    collection(db, 'statusLogs'),
+    where('authorId', '==', safeUid),
+    limit(40)
+  );
+
+  const unsubShared = onSnapshot(
+    qShared,
+    (snap) => {
+      sharedMap.clear();
+      snap.forEach((d) => sharedMap.set(d.id, mapStatusLog(d.id, d.data() as Record<string, unknown>)));
+      emit();
+    },
+    (err) => (onError ? onError(err) : console.warn('subscribeStatusLogs shared error:', err))
+  );
+
+  const unsubOwn = onSnapshot(
+    qOwn,
+    (snap) => {
+      ownMap.clear();
+      snap.forEach((d) => ownMap.set(d.id, mapStatusLog(d.id, d.data() as Record<string, unknown>)));
+      emit();
+    },
+    (err) => (onError ? onError(err) : console.warn('subscribeStatusLogs own error:', err))
+  );
+
+  return () => {
+    unsubShared();
+    unsubOwn();
+  };
+}
+
+export async function createStatusLog(
+  user: User,
+  input: {
+    emoji: string;
+    moodLabel: string;
+    text?: string;
+    activityTag?: string;
+    locationTag?: string;
+    musicTag?: string;
+    themeColor?: StatusLogTheme;
+    audience?: LocketAudience;
+    durationHours?: number; // 0 = pinned / no expiry
+  }
+): Promise<StatusLogItem> {
+  const lid = sanitizeId(`slog_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+  const path = `statusLogs/${lid}`;
+  const themeColor: StatusLogTheme = VALID_SETLOG_THEMES.includes(input.themeColor as StatusLogTheme)
+    ? (input.themeColor as StatusLogTheme)
+    : 'indigo';
+  const audience: LocketAudience = VALID_LOCKET_AUDIENCES.includes(input.audience as LocketAudience)
+    ? (input.audience as LocketAudience)
+    : 'public';
+  const hrs = typeof input.durationHours === 'number' && input.durationHours > 0 ? input.durationHours : 0;
+  const expiresAt = hrs > 0 ? Date.now() + hrs * 3_600_000 : 0;
+
+  const payload = {
+    authorId: sanitizeId(user.uid),
+    authorName: clampString(user.displayName || user.email || 'Thành viên VinaOffice', 100),
+    authorPhoto: (user.photoURL || '').slice(0, 500),
+    emoji: clampString(input.emoji, 16, '✨'),
+    moodLabel: clampString(input.moodLabel, 48, 'Đang hoạt động'),
+    text: (input.text || '').trim().slice(0, 200),
+    activityTag: (input.activityTag || '').trim().slice(0, 64),
+    locationTag: (input.locationTag || '').trim().slice(0, 80),
+    musicTag: (input.musicTag || '').trim().slice(0, 100),
+    themeColor,
+    audience,
+    expiresAt,
+    cheersCount: 0,
+    cheeredByUids: [] as string[],
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'statusLogs', lid), payload);
+    return {
+      id: lid,
+      ...payload,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function toggleCheerStatusLog(
+  log: StatusLogItem,
+  uid: string
+): Promise<void> {
+  const safeId = sanitizeId(log.id);
+  const safeUid = sanitizeId(uid);
+  const path = `statusLogs/${safeId}`;
+  const already = log.cheeredByUids.includes(safeUid);
+  if (!already && log.cheeredByUids.length >= 200) return;
+  const nextUids = already
+    ? log.cheeredByUids.filter((u) => u !== safeUid)
+    : [...log.cheeredByUids, safeUid];
+  const nextCount = already ? Math.max(0, log.cheersCount - 1) : log.cheersCount + 1;
+  try {
+    await updateDoc(doc(db, 'statusLogs', safeId), {
+      cheersCount: nextCount,
+      cheeredByUids: nextUids,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteStatusLog(logId: string): Promise<void> {
+  const safeId = sanitizeId(logId);
+  try {
+    await deleteDoc(doc(db, 'statusLogs', safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `statusLogs/${safeId}`);
+  }
+}
+
+
 
 

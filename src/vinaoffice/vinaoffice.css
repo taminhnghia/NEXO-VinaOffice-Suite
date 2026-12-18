@@ -1,7 +1,8 @@
-/* VinaOffice Editor & Workspace Styles (merged into NEXO ERP) */
+/* VinaOffice v1.8.0 Editor, VinaSlide Pro Max FX & Workspace Styles (merged into NEXO ERP) */
 .font-serif-doc {
   font-family: "Lora", Georgia, "Times New Roman", serif;
 }
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* Rich text document canvas styles */
 .word-editor-canvas {
@@ -729,88 +730,220 @@
 }
 
 /* =====================================================================
-   VINASLIDE PRO — 60FPS GPU TRANSITIONS & ELEMENT ENTRANCE ANIMATIONS
+   VINASLIDE PRO MAX — 16 TRANSITIONS, 16 ENTRANCES, 6 EMPHASIS & FX
    ===================================================================== */
 @keyframes vsFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 @keyframes vsSlideLeft {
-  from { opacity: 0; transform: translate3d(48px, 0, 0) scale(0.985); }
+  from { opacity: 0; transform: translate3d(56px, 0, 0) scale(0.985); }
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes vsSlideUp {
-  from { opacity: 0; transform: translate3d(0, 42px, 0) scale(0.985); }
+  from { opacity: 0; transform: translate3d(0, 48px, 0) scale(0.985); }
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes vsZoomIn {
-  from { opacity: 0; transform: scale(0.91); }
+  from { opacity: 0; transform: scale(0.89); }
   to { opacity: 1; transform: scale(1); }
 }
 @keyframes vsMorphIn {
-  from { opacity: 0.15; transform: scale(1.04) translate3d(0, 8px, 0); filter: blur(4px); }
+  from { opacity: 0.15; transform: scale(1.045) translate3d(0, 8px, 0); filter: blur(4px); }
   to { opacity: 1; transform: scale(1) translate3d(0, 0, 0); filter: blur(0); }
 }
 @keyframes vsCubeIn {
-  from { opacity: 0; transform: perspective(1200px) rotateY(-18deg) translate3d(36px, 0, 0) scale(0.96); }
+  from { opacity: 0; transform: perspective(1200px) rotateY(-22deg) translate3d(42px, 0, 0) scale(0.95); }
   to { opacity: 1; transform: perspective(1200px) rotateY(0deg) translate3d(0, 0, 0) scale(1); }
 }
 @keyframes vsBlurIn {
-  from { opacity: 0; filter: blur(12px); transform: scale(0.97); }
+  from { opacity: 0; filter: blur(14px); transform: scale(0.97); }
   to { opacity: 1; filter: blur(0); transform: scale(1); }
 }
+@keyframes vsFlipX {
+  from { opacity: 0; transform: perspective(1400px) rotateY(52deg) scale(0.94); }
+  to { opacity: 1; transform: perspective(1400px) rotateY(0deg) scale(1); }
+}
+@keyframes vsFlipY {
+  from { opacity: 0; transform: perspective(1400px) rotateX(-38deg) scale(0.95); }
+  to { opacity: 1; transform: perspective(1400px) rotateX(0deg) scale(1); }
+}
+@keyframes vsCurtain {
+  from { opacity: 0.35; clip-path: inset(0 50% 0 50%); }
+  to { opacity: 1; clip-path: inset(0 0% 0 0%); }
+}
+@keyframes vsIris {
+  from { opacity: 0.35; clip-path: circle(0% at 50% 50%); }
+  to { opacity: 1; clip-path: circle(88% at 50% 50%); }
+}
+@keyframes vsWipeRight {
+  from { opacity: 0.4; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0 0% 0 0); }
+}
+@keyframes vsSwirl {
+  from { opacity: 0; transform: scale(0.84) rotate(-5deg); filter: blur(6px); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); filter: blur(0); }
+}
+@keyframes vsDrop {
+  0% { opacity: 0; transform: translate3d(0, -54px, 0) scale(1.02); }
+  70% { opacity: 1; transform: translate3d(0, 6px, 0) scale(0.995); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes vsShutter {
+  from { opacity: 0; transform: scaleY(0.18); transform-origin: center; }
+  to { opacity: 1; transform: scaleY(1); transform-origin: center; }
+}
 
-.vs-trans-fade { animation: vsFadeIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: opacity; }
-.vs-trans-slide { animation: vsSlideLeft 480ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
-.vs-trans-slide_up { animation: vsSlideUp 480ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
-.vs-trans-zoom { animation: vsZoomIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
-.vs-trans-morph { animation: vsMorphIn 540ms cubic-bezier(0.16, 1, 0.3, 1) both; will-change: transform, opacity, filter; }
-.vs-trans-cube { animation: vsCubeIn 560ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
-.vs-trans-blur_in { animation: vsBlurIn 500ms cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity, filter; }
+.vs-trans-fade { animation: vsFadeIn var(--vs-trans-dur, 460ms) cubic-bezier(0.22, 1, 0.36, 1) both; will-change: opacity; }
+.vs-trans-slide { animation: vsSlideLeft var(--vs-trans-dur, 500ms) cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+.vs-trans-slide_up { animation: vsSlideUp var(--vs-trans-dur, 500ms) cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+.vs-trans-zoom { animation: vsZoomIn var(--vs-trans-dur, 480ms) cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+.vs-trans-morph { animation: vsMorphIn var(--vs-trans-dur, 560ms) cubic-bezier(0.16, 1, 0.3, 1) both; will-change: transform, opacity, filter; }
+.vs-trans-cube { animation: vsCubeIn var(--vs-trans-dur, 580ms) cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+.vs-trans-blur_in { animation: vsBlurIn var(--vs-trans-dur, 520ms) cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity, filter; }
+.vs-trans-flip_x { animation: vsFlipX var(--vs-trans-dur, 620ms) cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+.vs-trans-flip_y { animation: vsFlipY var(--vs-trans-dur, 600ms) cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+.vs-trans-curtain { animation: vsCurtain var(--vs-trans-dur, 620ms) cubic-bezier(0.22, 1, 0.36, 1) both; will-change: clip-path, opacity; }
+.vs-trans-iris { animation: vsIris var(--vs-trans-dur, 640ms) cubic-bezier(0.22, 1, 0.36, 1) both; will-change: clip-path, opacity; }
+.vs-trans-wipe_right { animation: vsWipeRight var(--vs-trans-dur, 540ms) cubic-bezier(0.22, 1, 0.36, 1) both; will-change: clip-path, opacity; }
+.vs-trans-swirl { animation: vsSwirl var(--vs-trans-dur, 600ms) cubic-bezier(0.16, 1, 0.3, 1) both; will-change: transform, opacity, filter; }
+.vs-trans-drop { animation: vsDrop var(--vs-trans-dur, 560ms) cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
+.vs-trans-shutter { animation: vsShutter var(--vs-trans-dur, 500ms) cubic-bezier(0.22, 1, 0.36, 1) both; will-change: transform, opacity; }
 .vs-trans-none { animation: none; }
 
+/* 16 Object Entrance Animations */
 @keyframes vsElFade {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 @keyframes vsElFlyUp {
-  from { opacity: 0; transform: translate3d(0, 26px, 0); }
+  from { opacity: 0; transform: translate3d(0, 28px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes vsElFlyDown {
+  from { opacity: 0; transform: translate3d(0, -28px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes vsElFlyLeft {
-  from { opacity: 0; transform: translate3d(-32px, 0, 0); }
+  from { opacity: 0; transform: translate3d(-36px, 0, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes vsElFlyRight {
-  from { opacity: 0; transform: translate3d(32px, 0, 0); }
+  from { opacity: 0; transform: translate3d(36px, 0, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes vsElZoom {
-  from { opacity: 0; transform: scale(0.84); }
+  from { opacity: 0; transform: scale(0.82); }
   to { opacity: 1; transform: scale(1); }
 }
 @keyframes vsElPop {
-  0% { opacity: 0; transform: scale(0.76); }
-  65% { opacity: 1; transform: scale(1.045); }
+  0% { opacity: 0; transform: scale(0.72); }
+  65% { opacity: 1; transform: scale(1.055); }
   100% { opacity: 1; transform: scale(1); }
 }
 @keyframes vsElBlurReveal {
   from { opacity: 0; filter: blur(10px); transform: translate3d(0, 10px, 0) scale(0.97); }
   to { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
 }
+@keyframes vsElBounceIn {
+  0% { opacity: 0; transform: translate3d(0, -34px, 0) scale(0.88); }
+  55% { opacity: 1; transform: translate3d(0, 8px, 0) scale(1.03); }
+  78% { transform: translate3d(0, -4px, 0) scale(0.99); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes vsElFlipIn {
+  from { opacity: 0; transform: perspective(900px) rotateY(-64deg) scale(0.92); }
+  to { opacity: 1; transform: perspective(900px) rotateY(0deg) scale(1); }
+}
+@keyframes vsElRotateIn {
+  from { opacity: 0; transform: rotate(-12deg) scale(0.86); }
+  to { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+@keyframes vsElWipeReveal {
+  from { opacity: 0.2; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0 0% 0 0); }
+}
+@keyframes vsElElasticScale {
+  0% { opacity: 0; transform: scale(0.55); }
+  55% { opacity: 1; transform: scale(1.08); }
+  78% { transform: scale(0.96); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes vsElRiseTilt {
+  from { opacity: 0; transform: perspective(900px) translate3d(0, 32px, 0) rotateX(16deg) scale(0.95); }
+  to { opacity: 1; transform: perspective(900px) translate3d(0, 0, 0) rotateX(0deg) scale(1); }
+}
+@keyframes vsElDropStamp {
+  0% { opacity: 0; transform: scale(1.38); filter: blur(4px); }
+  75% { opacity: 1; transform: scale(0.96); filter: blur(0); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0); }
+}
 
-.vs-anim-preview-fade { animation: vsElFade 460ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.vs-anim-preview-fly_up { animation: vsElFlyUp 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.vs-anim-preview-fly_left { animation: vsElFlyLeft 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.vs-anim-preview-fly_right { animation: vsElFlyRight 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.vs-anim-preview-zoom { animation: vsElZoom 500ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.vs-anim-preview-pop { animation: vsElPop 540ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-.vs-anim-preview-blur_reveal { animation: vsElBlurReveal 560ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vs-anim-preview-fade { animation: vsElFade var(--vs-el-dur, 480ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vs-anim-preview-fly_up { animation: vsElFlyUp var(--vs-el-dur, 520ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vs-anim-preview-fly_down { animation: vsElFlyDown var(--vs-el-dur, 520ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vs-anim-preview-fly_left { animation: vsElFlyLeft var(--vs-el-dur, 520ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vs-anim-preview-fly_right { animation: vsElFlyRight var(--vs-el-dur, 520ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vs-anim-preview-zoom { animation: vsElZoom var(--vs-el-dur, 500ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vs-anim-preview-pop { animation: vsElPop var(--vs-el-dur, 540ms) cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.vs-anim-preview-blur_reveal { animation: vsElBlurReveal var(--vs-el-dur, 560ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vs-anim-preview-bounce_in { animation: vsElBounceIn var(--vs-el-dur, 640ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vs-anim-preview-flip_in { animation: vsElFlipIn var(--vs-el-dur, 580ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vs-anim-preview-rotate_in { animation: vsElRotateIn var(--vs-el-dur, 540ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vs-anim-preview-wipe_reveal { animation: vsElWipeReveal var(--vs-el-dur, 560ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vs-anim-preview-elastic_scale { animation: vsElElasticScale var(--vs-el-dur, 660ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vs-anim-preview-rise_tilt { animation: vsElRiseTilt var(--vs-el-dur, 580ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.vs-anim-preview-drop_stamp { animation: vsElDropStamp var(--vs-el-dur, 520ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
 .vs-anim-preview-none { animation: none; }
+
+/* 5 Continuous Emphasis Loop Effects */
+@keyframes vsEmphPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.032); }
+}
+@keyframes vsEmphFloat {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -6px, 0); }
+}
+@keyframes vsEmphGlow {
+  0%, 100% { filter: drop-shadow(0 0 0px rgba(249, 115, 22, 0)); }
+  50% { filter: drop-shadow(0 0 14px rgba(249, 115, 22, 0.55)); }
+}
+@keyframes vsEmphShimmer {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.14); }
+}
+@keyframes vsEmphWiggle {
+  0%, 82%, 100% { transform: rotate(0deg); }
+  86% { transform: rotate(-2.2deg); }
+  90% { transform: rotate(2.2deg); }
+  94% { transform: rotate(-1.4deg); }
+  98% { transform: rotate(1.2deg); }
+}
+
+.vs-emphasis-pulse { animation: vsEmphPulse 2.4s ease-in-out infinite; }
+.vs-emphasis-float { animation: vsEmphFloat 3.2s ease-in-out infinite; }
+.vs-emphasis-glow { animation: vsEmphGlow 2.6s ease-in-out infinite; }
+.vs-emphasis-shimmer { animation: vsEmphShimmer 2.4s ease-in-out infinite; }
+.vs-emphasis-wiggle { animation: vsEmphWiggle 3.6s ease-in-out infinite; }
+.vs-emphasis-none { animation: none; }
+
+/* Live Presentation Confetti Burst */
+@keyframes vsConfettiFall {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(var(--cf-dx, 24px), 108vh, 0) rotate(540deg); opacity: 0; }
+}
+.vs-confetti-piece {
+  animation: vsConfettiFall var(--cf-dur, 2.8s) cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  will-change: transform, opacity;
+}
 
 @media (prefers-reduced-motion: reduce) {
   [class*="vs-trans-"],
-  [class*="vs-anim-preview-"] {
+  [class*="vs-anim-preview-"],
+  [class*="vs-emphasis-"],
+  .vs-confetti-piece {
     animation: none !important;
     transition: none !important;
   }

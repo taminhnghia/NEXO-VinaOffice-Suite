@@ -16,6 +16,7 @@ import {
   FileText,
   Folder,
   FolderPlus,
+  Gift,
   HardDrive,
   Link2,
   Lock,
@@ -27,7 +28,9 @@ import {
   Share2,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Star,
+  Tag,
   Trash2,
   Upload,
   X,
@@ -39,12 +42,17 @@ import type {
   CloudFileShareMode,
   CloudPaymentOrder,
   CloudStorageTierId,
+  CmsConfigData,
   OfficeDocument,
+  SubscriptionPlanId,
 } from '../types';
 import {
   createCloudFile,
   createCloudPaymentOrder,
   deleteCloudFile,
+  getActivePromotions,
+  getEffectiveDriveTiers,
+  resolveEffectiveDriveQuota,
   subscribeCloudFiles,
   subscribeUserPaymentOrders,
   updateCloudFile,
@@ -67,6 +75,8 @@ export interface CloudStorageTierSpec {
   highlightsVi: string[];
   highlightsEn: string[];
   popular?: boolean;
+  enabled?: boolean;
+  promoTag?: string;
 }
 
 export const VINADRIVE_STORAGE_TIERS: CloudStorageTierSpec[] = [
@@ -286,6 +296,9 @@ interface VinaDriveCloudViewProps {
   user: User | null;
   currentPlan?: string;
   activeDriveTier?: CloudStorageTierId;
+  planExpiresAt?: number;
+  driveBonusGb?: number;
+  cmsConfig?: CmsConfigData;
   officeDocs: OfficeDocument[];
   compact?: boolean;
   onOpenFullDrive?: () => void;
@@ -305,6 +318,9 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
   user,
   currentPlan = 'student_free',
   activeDriveTier,
+  planExpiresAt = 0,
+  driveBonusGb = 0,
+  cmsConfig,
   officeDocs,
   compact = false,
   onOpenFullDrive,
@@ -328,16 +344,52 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
     return [];
   });
 
-  // Security: Active storage tier comes strictly from server-verified profile/plan (never client self-activation)
-  const selectedTierId = useMemo<CloudStorageTierId>(() => {
-    if (activeDriveTier && VINADRIVE_STORAGE_TIERS.some((t) => t.id === activeDriveTier)) {
-      return activeDriveTier;
-    }
-    if (currentPlan === 'enterprise') return 'vn_5tb';
-    if (currentPlan === 'pro' || currentPlan === 'sme') return 'vn_200gb';
-    if (currentPlan === 'basic') return 'vn_50gb';
-    return 'free_5gb';
-  }, [activeDriveTier, currentPlan]);
+  // Merge Admin CMS customized VinaDrive tiers & pricing
+  const liveTiers = useMemo<CloudStorageTierSpec[]>(() => {
+    const cfgTiers = getEffectiveDriveTiers(cmsConfig);
+    return VINADRIVE_STORAGE_TIERS.map((base) => {
+      const custom = cfgTiers.find((c) => c.id === base.id);
+      if (!custom) return { ...base, enabled: true };
+      const quotaGb = Math.max(1, custom.quotaGb);
+      return {
+        ...base,
+        nameVi: custom.nameVi || base.nameVi,
+        nameEn: custom.nameEn || base.nameEn,
+        quotaGb,
+        quotaBytes: quotaGb * 1024 * 1024 * 1024,
+        monthlyVnd: custom.monthlyVnd,
+        annualMonthlyVnd: custom.annualMonthlyVnd,
+        popular: custom.popular !== undefined ? custom.popular : base.popular,
+        enabled: custom.enabled !== false,
+        promoTag: custom.promoTag || '',
+      };
+    }).filter((t) => t.id === 'free_5gb' || t.enabled !== false);
+  }, [cmsConfig]);
+
+  const activePromos = useMemo(() => getActivePromotions(cmsConfig, 'vinadrive'), [cmsConfig]);
+  const topPromo = activePromos[0] || null;
+
+  // Synchronized effective GB quota combining VinaOffice plan, VinaDrive tier, bonus GB, and plan expiry
+  const quotaInfo = useMemo(
+    () =>
+      resolveEffectiveDriveQuota(
+        {
+          plan: currentPlan as SubscriptionPlanId,
+          driveTier: activeDriveTier,
+          driveBonusGb,
+          planExpiresAt,
+        },
+        cmsConfig
+      ),
+    [currentPlan, activeDriveTier, driveBonusGb, planExpiresAt, cmsConfig]
+  );
+
+  const selectedTierId = quotaInfo.effectiveTierId;
+
+  const getDiscountedPrice = (baseVnd: number): number => {
+    if (!topPromo || topPromo.discountPct <= 0 || baseVnd <= 0) return baseVnd;
+    return Math.max(0, Math.round((baseVnd * (100 - topPromo.discountPct)) / 100 / 500) * 500);
+  };
 
   const [paymentOrders, setPaymentOrders] = useState<CloudPaymentOrder[]>([]);
   const [viewMode, setViewMode] = useState<'drive' | 'pricing'>('drive');
@@ -346,6 +398,37 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
   const [newFolderName, setNewFolderName] = useState('');
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [search, setSearch] = useState('');
+  const [activeTagFilter, setActiveTagFilter] = useState<string>('');
+  const [fileTagsMap, setFileTagsMap] = useState<Record<string, string>>(() => {
+    try {
+      const raw = localStorage.getItem('vinaoffice_drive_color_tags_v1');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+  const DRIVE_COLOR_TAGS = [
+    { id: 'important', labelVi: 'Quan trọng', labelEn: 'Important', dot: 'bg-rose-500', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
+    { id: 'finance', labelVi: 'Kế toán', labelEn: 'Finance', dot: 'bg-emerald-500', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+    { id: 'contract', labelVi: 'Hợp đồng', labelEn: 'Contract', dot: 'bg-blue-500', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
+    { id: 'internal', labelVi: 'Nội bộ', labelEn: 'Internal', dot: 'bg-amber-500', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
+  ];
+  const cycleFileTag = (fileId: string) => {
+    setFileTagsMap((prev) => {
+      const cur = prev[fileId] || '';
+      const ids = ['', ...DRIVE_COLOR_TAGS.map((t) => t.id)];
+      const nextTag = ids[(ids.indexOf(cur) + 1) % ids.length];
+      const next = { ...prev };
+      if (!nextTag) delete next[fileId];
+      else next[fileId] = nextTag;
+      try {
+        localStorage.setItem('vinaoffice_drive_color_tags_v1', JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
   const [busy, setBusy] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [statusToast, setStatusToast] = useState('');
@@ -441,11 +524,12 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
       setCheckoutQrUrl('');
       return;
     }
-    const amount =
+    const rawAmount =
       billingCycle === 'annual' ? checkoutTier.annualMonthlyVnd * 12 : checkoutTier.monthlyVnd;
+    const amount = getDiscountedPrice(rawAmount);
     const memo = `${checkoutTransferCode || `VD${checkoutTier.quotaGb}G`} ${
       billingCycle === 'annual' ? '12T' : '1T'
-    }`;
+    }${topPromo?.code ? ` ${topPromo.code}` : ''}`;
     const payload = buildVietQrPayload({
       bankBin: '970422', // MB Bank Napas 247
       accountNo: '0988686868',
@@ -458,12 +542,16 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
     return () => {
       active = false;
     };
-  }, [checkoutTier, billingCycle, checkoutTransferCode]);
+  }, [checkoutTier, billingCycle, checkoutTransferCode, topPromo]);
 
-  const activeTier = useMemo(
-    () => VINADRIVE_STORAGE_TIERS.find((t) => t.id === selectedTierId) || VINADRIVE_STORAGE_TIERS[0],
-    [selectedTierId]
-  );
+  const activeTier = useMemo(() => {
+    const base = liveTiers.find((t) => t.id === selectedTierId) || liveTiers[0] || VINADRIVE_STORAGE_TIERS[0];
+    return {
+      ...base,
+      quotaGb: quotaInfo.totalQuotaGb,
+      quotaBytes: quotaInfo.totalQuotaBytes,
+    };
+  }, [liveTiers, selectedTierId, quotaInfo]);
 
   const storageBreakdown = useMemo(() => {
     const activeItems = cloudFiles.filter((f) => !f.trashed);
@@ -527,14 +615,23 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
           return false;
         }
       }
+      if (activeTagFilter && fileTagsMap[f.id] !== activeTagFilter) return false;
       if (!q) return true;
+      const tagMeta = DRIVE_COLOR_TAGS.find((t) => t.id === fileTagsMap[f.id]);
       return (
         f.name.toLowerCase().includes(q) ||
         f.folder.toLowerCase().includes(q) ||
-        f.extension.toLowerCase().includes(q)
+        f.extension.toLowerCase().includes(q) ||
+        (f.previewText || '').toLowerCase().includes(q) ||
+        Boolean(tagMeta && (tagMeta.labelVi.toLowerCase().includes(q) || tagMeta.labelEn.toLowerCase().includes(q)))
       );
     });
-  }, [cloudFiles, activeNav, search]);
+  }, [cloudFiles, activeNav, search, activeTagFilter, fileTagsMap]);
+
+  const [visibleFileLimit, setVisibleFileLimit] = useState(30);
+  useEffect(() => {
+    setVisibleFileLimit(30);
+  }, [activeNav, search, activeTagFilter]);
 
   const handleUploadFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -738,6 +835,40 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
     notify(isVi ? `Đã xóa vĩnh viễn "${item.name}".` : `Permanently deleted "${item.name}".`);
   };
 
+  const handleEmptyTrash = async () => {
+    const trashed = cloudFiles.filter((f) => f.trashed);
+    if (trashed.length === 0) return;
+    setBusy(true);
+    try {
+      for (const item of trashed) {
+        if (user && !item.id.startsWith('local_')) {
+          await deleteCloudFile(item.id);
+        }
+      }
+      setCloudFiles((prev) => prev.filter((f) => !f.trashed));
+      notify(isVi ? `Đã dọn sạch ${trashed.length} tệp trong Thùng rác.` : `Emptied ${trashed.length} items from Trash.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRestoreAllTrash = async () => {
+    const trashed = cloudFiles.filter((f) => f.trashed);
+    if (trashed.length === 0) return;
+    setBusy(true);
+    try {
+      for (const item of trashed) {
+        if (user && !item.id.startsWith('local_')) {
+          await updateCloudFile(item.id, { trashed: false });
+        }
+      }
+      setCloudFiles((prev) => prev.map((f) => (f.trashed ? { ...f, trashed: false } : f)));
+      notify(isVi ? `Đã khôi phục ${trashed.length} tệp từ Thùng rác!` : `Restored ${trashed.length} files from Trash!`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleDownloadFile = (item: CloudFileItem) => {
     if (item.linkedDocId && onOpenOfficeDoc) {
       onOpenOfficeDoc(item.linkedDocId);
@@ -825,9 +956,12 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
 
     setCheckoutError('');
     setCheckoutSubmitting(true);
-    const totalAmount =
+    const rawTotalAmount =
       billingCycle === 'annual' ? checkoutTier.annualMonthlyVnd * 12 : checkoutTier.monthlyVnd;
+    const totalAmount = getDiscountedPrice(rawTotalAmount);
     const code = checkoutTransferCode.trim() || `VD-${checkoutTier.quotaGb}G`;
+    const promoSuffix = topPromo ? `[KM: ${topPromo.code}]` : '';
+    const finalNote = [promoSuffix, transferNote.trim()].filter(Boolean).join(' ').slice(0, 500);
     try {
       await createCloudPaymentOrder(user, {
         orderType: 'vinadrive_tier',
@@ -842,7 +976,7 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
         senderName: senderName.trim(),
         phone: senderPhone.trim(),
         receiptImageData,
-        note: transferNote.trim(),
+        note: finalNote,
       });
       if (onSubmitUpgradeTicket) {
         await onSubmitUpgradeTicket(
@@ -851,7 +985,7 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
             'vi-VN'
           )} ₫ (${billingCycle === 'annual' ? '12 tháng' : '1 tháng'})\nMã giao dịch NH: ${
             bankRef.trim() || '(Đính kèm ảnh biên lai)'
-          }\nGhi chú: ${transferNote.trim() || 'Không có'}. Đang chờ Admin CMS đối soát và duyệt kích hoạt.`,
+          }\nGhi chú: ${finalNote || 'Không có'}. Đang chờ Admin CMS đối soát và duyệt kích hoạt.`,
           'high'
         ).catch(() => {});
       }
@@ -870,8 +1004,9 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
 
   const renderVietQrVerificationModal = () => {
     if (!checkoutTier) return null;
-    const totalVnd =
+    const rawTotalVnd =
       billingCycle === 'annual' ? checkoutTier.annualMonthlyVnd * 12 : checkoutTier.monthlyVnd;
+    const totalVnd = getDiscountedPrice(rawTotalVnd);
     return (
       <div
         className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
@@ -1599,32 +1734,80 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
               </div>
             </div>
 
-            {/* Storage Quota Card */}
+            {/* Storage Quota Card (Synced with Account Plan & Expiry) */}
             <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-900 dark:text-white">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
                   {activeTier.nameVi}
                 </span>
-                <span className="text-[11px] font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-semibold">
+                <span className="text-[11px] font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-semibold shrink-0">
                   {storageBreakdown.pct.toFixed(2)}%
                 </span>
               </div>
               <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                 <div
-                  className="h-full bg-blue-600 rounded-full transition-all"
+                  className={`h-full rounded-full transition-all ${
+                    quotaInfo.isExpired ? 'bg-red-500' : 'bg-blue-600'
+                  }`}
                   style={{ width: `${Math.max(storageBreakdown.totalUsed > 0 ? 3 : 0, storageBreakdown.pct)}%` }}
                 />
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                Đã dùng <strong className="text-slate-800 dark:text-slate-200">{formatBytes(storageBreakdown.totalUsed)}</strong> trong{' '}
-                <strong>{activeTier.quotaGb >= 1024 ? `${activeTier.quotaGb / 1024} TB` : `${activeTier.quotaGb} GB`}</strong>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums space-y-1">
+                <div>
+                  Đã dùng{' '}
+                  <strong className="text-slate-800 dark:text-slate-200">
+                    {formatBytes(storageBreakdown.totalUsed)}
+                  </strong>{' '}
+                  trong{' '}
+                  <strong className="text-slate-900 dark:text-white">
+                    {quotaInfo.totalQuotaGb >= 1024
+                      ? `${(quotaInfo.totalQuotaGb / 1024).toFixed(quotaInfo.totalQuotaGb % 1024 === 0 ? 0 : 1)} TB`
+                      : `${quotaInfo.totalQuotaGb} GB`}
+                  </strong>
+                  {quotaInfo.bonusGb > 0 && (
+                    <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                      {' '}
+                      (+{quotaInfo.bonusGb} GB KM)
+                    </span>
+                  )}
+                </div>
+                {quotaInfo.expiresAt > 0 && (
+                  <div
+                    className={`text-[10.5px] font-medium flex items-center gap-1 ${
+                      quotaInfo.isExpired
+                        ? 'text-red-600 dark:text-red-400 font-bold'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    <Clock className="w-3 h-3 shrink-0" />
+                    <span>
+                      {quotaInfo.isExpired
+                        ? isVi
+                          ? `Gói đã hết hạn (${new Date(quotaInfo.expiresAt).toLocaleDateString('vi-VN')}) · Tạm về 5 GB`
+                          : `Plan expired (${new Date(quotaInfo.expiresAt).toLocaleDateString('en-US')}) · Reverted to 5 GB`
+                        : isVi
+                        ? `Đồng bộ hạn VinaOffice đến ${new Date(quotaInfo.expiresAt).toLocaleDateString('vi-VN')}`
+                        : `Synced with VinaOffice until ${new Date(quotaInfo.expiresAt).toLocaleDateString('en-US')}`}
+                    </span>
+                  </div>
+                )}
               </div>
               <button
                 type="button"
                 onClick={() => setViewMode('pricing')}
-                className="w-full py-2 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold"
+                className={`w-full py-2 rounded-lg border text-xs font-bold ${
+                  quotaInfo.isExpired
+                    ? 'border-red-300 bg-red-600 hover:bg-red-700 text-white'
+                    : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300'
+                }`}
               >
-                {isVi ? 'Mua thêm dung lượng (Từ 9k/tháng)' : 'Upgrade Storage (From 9k/mo)'}
+                {quotaInfo.isExpired
+                  ? isVi
+                    ? `Gia hạn khôi phục ${quotaInfo.configuredTierConfig.quotaGb} GB`
+                    : `Renew to restore ${quotaInfo.configuredTierConfig.quotaGb} GB`
+                  : isVi
+                  ? 'Mua thêm dung lượng & Xem Khuyến mãi'
+                  : 'Upgrade Storage & View Promos'}
               </button>
             </div>
           </aside>
@@ -1678,6 +1861,61 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
               </div>
             </div>
 
+            {/* Color Tags Quick Filter + Trash Bulk Actions */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-slate-500">
+                  {isVi ? 'Nhãn màu:' : 'Color tags:'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTagFilter('')}
+                  className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                    !activeTagFilter
+                      ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  {isVi ? 'Tất cả' : 'All'}
+                </button>
+                {DRIVE_COLOR_TAGS.map((tag) => (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    onClick={() => setActiveTagFilter((prev) => (prev === tag.id ? '' : tag.id))}
+                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                      activeTagFilter === tag.id
+                        ? tag.badge
+                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    <span className={`w-2 h-2 rounded-full ${tag.dot}`} />
+                    <span>{isVi ? tag.labelVi : tag.labelEn}</span>
+                  </button>
+                ))}
+              </div>
+              {activeNav === 'trash' && storageBreakdown.trashCount > 0 && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleRestoreAllTrash()}
+                    className="px-2.5 py-1 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-[11px] font-semibold"
+                  >
+                    {isVi ? 'Khôi phục tất cả' : 'Restore All'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleEmptyTrash()}
+                    className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold"
+                  >
+                    {isVi ? 'Dọn sạch Thùng rác' : 'Empty Trash'}
+                  </button>
+                </div>
+              )}
+            </div>
+
             {/* File Table */}
             <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
               {visibleFiles.length === 0 ? (
@@ -1704,15 +1942,16 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
                     <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-left border-b border-slate-200 dark:border-slate-800">
                       <tr>
                         <th className="px-4 py-2.5 font-semibold">{isVi ? 'Tên tệp' : 'Name'}</th>
-                        <th className="px-3 py-2.5 font-semibold">{isVi ? 'Thư mục' : 'Folder'}</th>
+                        <th className="px-3 py-2.5 font-semibold">{isVi ? 'Thư mục & Nhãn' : 'Folder & Tag'}</th>
                         <th className="px-3 py-2.5 font-semibold text-right">{isVi ? 'Dung lượng' : 'Size'}</th>
                         <th className="px-3 py-2.5 font-semibold">{isVi ? 'Chia sẻ' : 'Access'}</th>
                         <th className="px-4 py-2.5 font-semibold text-right">{isVi ? 'Thao tác' : 'Actions'}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200/80 dark:divide-slate-800">
-                      {visibleFiles.map((f) => {
+                      {visibleFiles.slice(0, visibleFileLimit).map((f) => {
                         const { Icon, cls, bg } = categoryIcon(f.category);
+                        const activeTag = DRIVE_COLOR_TAGS.find((t) => t.id === fileTagsMap[f.id]);
                         return (
                           <tr key={f.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                             <td className="px-4 py-2.5">
@@ -1731,7 +1970,28 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
                               </div>
                             </td>
                             <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                              {f.folder}
+                              <div className="flex items-center gap-1.5">
+                                <span>{f.folder}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => cycleFileTag(f.id)}
+                                  title={isVi ? 'Bấm để đổi nhãn màu' : 'Click to cycle color tag'}
+                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold ${
+                                    activeTag
+                                      ? activeTag.badge
+                                      : 'border-dashed border-slate-300 dark:border-slate-700 text-slate-400 hover:text-slate-600'
+                                  }`}
+                                >
+                                  {activeTag ? (
+                                    <>
+                                      <span className={`w-1.5 h-1.5 rounded-full ${activeTag.dot}`} />
+                                      <span>{isVi ? activeTag.labelVi : activeTag.labelEn}</span>
+                                    </>
+                                  ) : (
+                                    <span>+ {isVi ? 'Nhãn' : 'Tag'}</span>
+                                  )}
+                                </button>
+                              </div>
                             </td>
                             <td className="px-3 py-2.5 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
                               {formatBytes(f.sizeBytes)}
@@ -1817,6 +2077,22 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
                       })}
                     </tbody>
                   </table>
+                  {visibleFiles.length > visibleFileLimit && (
+                    <div className="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/60 dark:bg-slate-900/40">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                        {isVi
+                          ? `Đang hiển thị ${visibleFileLimit} / ${visibleFiles.length} tệp`
+                          : `Showing ${visibleFileLimit} of ${visibleFiles.length} files`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setVisibleFileLimit((c) => c + 40)}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+                      >
+                        {isVi ? 'Hiển thị thêm tệp' : 'Load more files'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1864,10 +2140,49 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
             </div>
           </div>
 
+          {/* Active Admin CMS Promotion Banner */}
+          {activePromos.length > 0 && (
+            <div className="rounded-xl bg-gradient-to-r from-rose-600 via-orange-600 to-amber-500 p-4 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/20 text-[10.5px] font-bold uppercase tracking-wider">
+                    <Sparkles className="w-3 h-3" />
+                    {isVi ? 'Chương trình Khuyến mãi đang áp dụng' : 'Active Promotion'}
+                  </span>
+                  {topPromo?.badgeText && (
+                    <span className="px-2 py-0.5 rounded bg-slate-950/30 text-[11px] font-bold">
+                      {topPromo.badgeText}
+                    </span>
+                  )}
+                </div>
+                <div className="text-sm font-extrabold">{topPromo?.name}</div>
+                {topPromo?.description && (
+                  <p className="text-xs text-white/90">{topPromo.description}</p>
+                )}
+              </div>
+              {topPromo?.code && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(topPromo.code).catch(() => {});
+                    notify(isVi ? `Đã sao chép mã khuyến mãi ${topPromo.code}!` : `Copied promo code ${topPromo.code}!`);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white text-rose-700 hover:bg-rose-50 text-xs font-extrabold shrink-0 shadow-xs"
+                >
+                  <Tag className="w-3.5 h-3.5" />
+                  <span className="font-mono">{topPromo.code}</span>
+                  <Copy className="w-3 h-3 opacity-70" />
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
-            {VINADRIVE_STORAGE_TIERS.map((tier) => {
-              const effPrice = billingCycle === 'annual' ? tier.annualMonthlyVnd : tier.monthlyVnd;
-              const isCurrent = tier.id === selectedTierId;
+            {liveTiers.map((tier) => {
+              const baseEffPrice = billingCycle === 'annual' ? tier.annualMonthlyVnd : tier.monthlyVnd;
+              const effPrice = getDiscountedPrice(baseEffPrice);
+              const hasPromoDiscount = effPrice < baseEffPrice && baseEffPrice > 0;
+              const isCurrent = tier.id === selectedTierId && !quotaInfo.isExpired;
               const savingYear =
                 tier.googleOneCompareVnd > effPrice
                   ? (tier.googleOneCompareVnd - effPrice) * 12
@@ -1883,19 +2198,43 @@ export const VinaDriveCloudView: React.FC<VinaDriveCloudViewProps> = ({
                 >
                   <div className="space-y-2.5">
                     <div>
-                      <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                        {isVi ? tier.audienceVi : tier.audienceEn}
+                      <div className="flex flex-wrap items-center justify-between gap-1">
+                        <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          {isVi ? tier.audienceVi : tier.audienceEn}
+                        </span>
+                        {tier.promoTag && (
+                          <span className="px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-[10px] font-bold">
+                            {tier.promoTag}
+                          </span>
+                        )}
                       </div>
                       <h3 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
                         {isVi ? tier.nameVi : tier.nameEn}
                       </h3>
+                      <div className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 mt-0.5">
+                        {tier.quotaGb >= 1024 ? `${(tier.quotaGb / 1024).toFixed(0)} TB` : `${tier.quotaGb} GB`}
+                        {topPromo && topPromo.bonusGb > 0 && tier.monthlyVnd > 0
+                          ? ` + ${topPromo.bonusGb} GB tặng thêm`
+                          : ''}
+                      </div>
                     </div>
 
                     <div className="space-y-0.5">
+                      {hasPromoDiscount && (
+                        <div className="text-xs text-slate-400 line-through tabular-nums">
+                          {baseEffPrice.toLocaleString('vi-VN')} ₫/tháng
+                        </div>
+                      )}
                       <div className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">
                         {effPrice === 0 ? '0 ₫' : `${effPrice.toLocaleString('vi-VN')} ₫`}
                         <span className="text-xs font-medium text-slate-500">/tháng</span>
                       </div>
+                      {topPromo && topPromo.bonusMonths > 0 && tier.monthlyVnd > 0 && (
+                        <div className="inline-flex items-center gap-1 text-[10.5px] font-bold text-rose-600 dark:text-rose-400">
+                          <Gift className="w-3 h-3" />
+                          <span>Tặng thêm +{topPromo.bonusMonths} tháng hạn gói</span>
+                        </div>
+                      )}
                       {tier.googleOneCompareVnd > 0 && (
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                           {isVi ? 'Thị trường:' : 'Market avg:'}{' '}

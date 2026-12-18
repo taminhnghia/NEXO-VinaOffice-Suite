@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -550,7 +551,7 @@ export const MailMergeModal: React.FC<MailMergeModalProps> = ({
             </div>
             <div
               className="p-5 max-h-60 overflow-y-auto bg-white dark:bg-slate-950 word-editor-canvas text-xs"
-              dangerouslySetInnerHTML={{ __html: previewHtml }}
+              dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(previewHtml) }}
             />
           </div>
         </div>
@@ -1703,7 +1704,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
         <div className="flex-1 overflow-y-auto bg-slate-200 dark:bg-slate-950 p-6 flex justify-center">
           <div
             className="w-full max-w-[794px] min-h-[960px] bg-white text-slate-900 shadow-lg p-12 word-editor-canvas"
-            dangerouslySetInnerHTML={{ __html: previewHtml }}
+            dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(previewHtml) }}
           />
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useMemo, useState } from 'react';
 import {
   CalendarRange,
@@ -385,7 +386,7 @@ export const SmartCanvasBlocksPanel: React.FC<SmartCanvasBlocksPanelProps> = ({
             <div className="text-[11px] font-semibold text-slate-500 mb-2">
               {isVi ? 'Xem trước trực tiếp trên trang giấy A4:' : 'Live A4 Document Preview:'}
             </div>
-            <div dangerouslySetInnerHTML={{ __html: generatedHtml }} />
+            <div dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(generatedHtml) }} />
           </div>
         </div>
       </div>

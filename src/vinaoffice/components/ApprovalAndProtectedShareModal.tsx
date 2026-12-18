@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -975,7 +976,7 @@ export const ApprovalAndProtectedShareModal: React.FC<{
                   )}
                   <div
                     className="relative z-10 prose prose-sm max-w-none"
-                    dangerouslySetInnerHTML={{ __html: activePreviewLink.docHtmlPreview }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(activePreviewLink.docHtmlPreview) }}
                   />
                 </div>
 

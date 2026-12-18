@@ -234,15 +234,28 @@ export const VinaBookProfilePage: React.FC<VinaBookProfilePageProps> = ({
   const memberPhotos = useMemo(() => {
     const list: LightboxPhotoPayload[] = [];
     memberPosts.forEach(({ post }) => {
+      const parsed = parseVinaBookContent(post.content);
       const src = post.mediaDataUrl || (post.mediaType === 'image' ? post.mediaUrl : '');
       if (post.mediaType === 'image' && src) {
-        const parsed = parseVinaBookContent(post.content);
         list.push({
           src,
           caption: post.mediaCaption || parsed.body.slice(0, 120),
           authorName: post.authorName,
           authorPhoto: post.authorPhoto,
           createdAt: post.createdAt,
+        });
+      }
+      if (parsed.meta.inlineImages) {
+        Object.values(parsed.meta.inlineImages).forEach((img) => {
+          if (img?.src) {
+            list.push({
+              src: img.src,
+              caption: img.caption || post.mediaCaption || 'Ảnh trong bài viết VinaBook',
+              authorName: post.authorName,
+              authorPhoto: post.authorPhoto,
+              createdAt: post.createdAt,
+            });
+          }
         });
       }
     });
@@ -796,16 +809,16 @@ export const VinaBookProfilePage: React.FC<VinaBookProfilePageProps> = ({
               )}
             </div>
 
-            {/* Friends Preview */}
-            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+            {/* Friends Preview (Compact) */}
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                <h3 className="text-xs font-bold text-slate-900 dark:text-white">
                   Bạn bè ({friends.length})
                 </h3>
                 <button
                   type="button"
                   onClick={() => setSubTab('friends')}
-                  className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                  className="text-[11.5px] font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                 >
                   Xem tất cả
                 </button>
@@ -813,32 +826,45 @@ export const VinaBookProfilePage: React.FC<VinaBookProfilePageProps> = ({
               {friends.length === 0 ? (
                 <p className="text-xs text-slate-400">Chưa có danh sách bạn bè công khai.</p>
               ) : (
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-1.5">
                   {friends.slice(0, 6).map((f) => (
-                    <button
+                    <div
                       key={f.uid}
-                      type="button"
-                      onClick={() => onSelectProfile({ uid: f.uid, name: f.name, photo: f.photo })}
-                      className="text-left group space-y-1"
+                      className="flex items-center justify-between gap-2 p-1.5 rounded-xl border border-slate-100 dark:border-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
                     >
-                      <div className="aspect-square rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden flex items-center justify-center">
-                        {f.photo ? (
-                          <img
-                            src={f.photo}
-                            alt={f.name}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                          />
-                        ) : (
-                          <span className="text-lg font-bold text-blue-600 dark:text-blue-400">
-                            {f.name.slice(0, 1).toUpperCase()}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 truncate group-hover:text-blue-600">
-                        {f.name}
-                      </div>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => onSelectProfile({ uid: f.uid, name: f.name, photo: f.photo })}
+                        className="flex items-center gap-2 min-w-0 text-left group flex-1"
+                      >
+                        <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0 flex items-center justify-center">
+                          {f.photo ? (
+                            <img
+                              src={f.photo}
+                              alt={f.name}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                            />
+                          ) : (
+                            <span className="text-xs font-bold text-blue-600 dark:text-blue-400">
+                              {f.name.slice(0, 1).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate group-hover:text-blue-600">
+                          {f.name}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onStartDm({ uid: f.uid, name: f.name, avatar: f.photo })}
+                        title={`Nhắn tin cho ${f.name}`}
+                        aria-label={`Nhắn tin cho ${f.name}`}
+                        className="w-7 h-7 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 inline-flex items-center justify-center shrink-0 transition-colors"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   ))}
                 </div>
               )}
@@ -1027,22 +1053,22 @@ export const VinaBookProfilePage: React.FC<VinaBookProfilePageProps> = ({
           {friends.length === 0 ? (
             <p className="text-xs text-slate-500">Chưa có bạn bè nào được kết nối.</p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {friends.map((f) => (
                 <div
                   key={f.uid}
-                  className="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+                  className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
                 >
                   <button
                     type="button"
                     onClick={() => onSelectProfile({ uid: f.uid, name: f.name, photo: f.photo })}
-                    className="flex items-center gap-2.5 min-w-0 text-left"
+                    className="flex items-center gap-2 min-w-0 text-left"
                   >
-                    <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-950 overflow-hidden shrink-0 flex items-center justify-center">
+                    <div className="w-9 h-9 rounded-lg bg-blue-100 dark:bg-blue-950 overflow-hidden shrink-0 flex items-center justify-center">
                       {f.photo ? (
                         <img src={f.photo} alt={f.name} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                       ) : (
-                        <span className="text-sm font-bold text-blue-700">{f.name.slice(0, 1).toUpperCase()}</span>
+                        <span className="text-xs font-bold text-blue-700">{f.name.slice(0, 1).toUpperCase()}</span>
                       )}
                     </div>
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate hover:underline">
@@ -1052,7 +1078,7 @@ export const VinaBookProfilePage: React.FC<VinaBookProfilePageProps> = ({
                   <button
                     type="button"
                     onClick={() => onStartDm({ uid: f.uid, name: f.name, avatar: f.photo })}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-blue-50 hover:text-blue-700 shrink-0"
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11.5px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-blue-50 hover:text-blue-700 shrink-0"
                   >
                     Nhắn tin
                   </button>

@@ -848,7 +848,7 @@ export const ImmersiveReaderOverlay: React.FC<{
             <article className={`mx-auto ${widthClass} rounded-xl border p-8 sm:p-12 md:p-16 ${themeStyle.paper}`}>
               <div
                 className="word-editor-canvas immersive-reader-content"
-                dangerouslySetInnerHTML={{ __html: anchoredHtml }}
+                dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(anchoredHtml) }}
               />
             </article>
           </div>
@@ -870,7 +870,7 @@ export const ImmersiveReaderOverlay: React.FC<{
                         {content ? (
                           <div
                             className="word-editor-canvas immersive-reader-content flex-1"
-                            dangerouslySetInnerHTML={{ __html: content }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(content) }}
                           />
                         ) : (
                           <div className="flex-1 flex items-center justify-center text-xs opacity-60 italic">
@@ -891,7 +891,7 @@ export const ImmersiveReaderOverlay: React.FC<{
                 <article className={`w-full max-w-3xl rounded-xl border p-8 sm:p-12 min-h-[72vh] flex flex-col justify-between ${themeStyle.paper}`}>
                   <div
                     className="word-editor-canvas immersive-reader-content flex-1"
-                    dangerouslySetInnerHTML={{ __html: readerPages[safePageIdx] || '' }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(readerPages[safePageIdx] || '') }}
                   />
                   <div className={`pt-4 mt-6 border-t border-black/10 text-[11px] flex items-center justify-between ${themeStyle.muted}`}>
                     <span className="truncate max-w-[65%]">{title}</span>

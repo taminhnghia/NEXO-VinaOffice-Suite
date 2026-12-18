@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useMemo, useState } from 'react';
 import { localWordToSlides } from '../utils/localOfficeEngine';
 import {
@@ -240,7 +241,7 @@ export const EquationEditorModal: React.FC<{
 
           <div className="p-4 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/40 dark:bg-slate-950 text-center">
             <div className="text-[11px] text-slate-500 mb-2">{lang === 'vi' ? 'Xem trước hiển thị trong Word:' : 'Live Preview:'}</div>
-            <div className="text-lg text-slate-900 dark:text-slate-100" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+            <div className="text-lg text-slate-900 dark:text-slate-100" dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(previewHtml) }} />
           </div>
         </div>
 
@@ -876,7 +877,7 @@ export const QuickPartsModal: React.FC<{
                     </div>
                     <div
                       className="mt-1.5 text-[11px] text-slate-500 line-clamp-3"
-                      dangerouslySetInnerHTML={{ __html: part.html }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(part.html) }}
                     />
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">

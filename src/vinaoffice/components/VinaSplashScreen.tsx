@@ -8,40 +8,64 @@ interface VinaSplashScreenProps {
   onDone?: () => void;
 }
 
+const SPLASH_BOOTED_KEY = 'vinaoffice_booted_v1';
+
+function shouldSkipSplash(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    if (window.sessionStorage.getItem(SPLASH_BOOTED_KEY) === '1') return true;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('share') || params.get('poll') || params.get('remote') || params.get('section')) {
+      return true;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return false;
+}
+
 /**
- * WPS Office-inspired fast branded startup splash screen (~850ms + smooth fade-out).
- * Never blocks interaction for long and respects system/saved dark mode cleanly.
+ * Instant-boot branded splash screen (~180ms + 140ms smooth fade-out on cold visit;
+ * 0ms skipped on repeat visits within the same browser session or deep links).
  */
 export const VinaSplashScreen: React.FC<VinaSplashScreenProps> = ({ lang, onDone }) => {
-  const [progress, setProgress] = useState(14);
-  const [fadingOut, setFadingOut] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  const [skipInitial] = useState<boolean>(() => shouldSkipSplash());
+  const [progress, setProgress] = useState(skipInitial ? 100 : 42);
+  const [fadingOut, setFadingOut] = useState(skipInitial);
+  const [hidden, setHidden] = useState(skipInitial);
 
   useEffect(() => {
-    const t1 = window.setTimeout(() => setProgress(58), 160);
-    const t2 = window.setTimeout(() => setProgress(92), 460);
-    const t3 = window.setTimeout(() => {
+    try {
+      window.sessionStorage.setItem(SPLASH_BOOTED_KEY, '1');
+    } catch {
+      // ignore
+    }
+    if (skipInitial) {
+      onDone?.();
+      return;
+    }
+    const t1 = window.setTimeout(() => setProgress(86), 70);
+    const t2 = window.setTimeout(() => {
       setProgress(100);
       setFadingOut(true);
-    }, 760);
-    const t4 = window.setTimeout(() => {
+    }, 180);
+    const t3 = window.setTimeout(() => {
       setHidden(true);
       onDone?.();
-    }, 1060);
+    }, 340);
 
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       window.clearTimeout(t3);
-      window.clearTimeout(t4);
     };
-  }, [onDone]);
+  }, [onDone, skipInitial]);
 
   if (hidden) return null;
 
   return (
     <div
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 transition-opacity duration-300 select-none ${
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 transition-opacity duration-150 select-none ${
         fadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       aria-label="VinaOffice AI Loading"

@@ -427,6 +427,46 @@ export interface ExcelSheet {
   repeatRow1OnPrint?: boolean;
 }
 
+export interface ExcelDashboardWidget {
+  id: string;
+  kind: 'kpi' | 'bar' | 'line' | 'pie' | 'waterfall';
+  title: string;
+  sheetId: string;
+  labelCol: string;
+  valueCol: string;
+  startRow: number;
+  endRow: number;
+  kpiCell?: string;
+  kpiAgg?: 'sum' | 'avg' | 'max' | 'min' | 'count' | 'cell';
+  accent?: string;
+  span?: 1 | 2;
+}
+
+export interface ExcelAutomationRule {
+  id: string;
+  name: string;
+  sheetId: string;
+  col: string;
+  op: 'lt' | 'lte' | 'gt' | 'gte' | 'eq' | 'contains' | 'overdue_date';
+  threshold: string;
+  highlightBg: string;
+  highlightColor: string;
+  badgeText: string;
+  pushToReminders?: boolean;
+  enabled: boolean;
+}
+
+export interface ExcelGanttConfig {
+  sheetId: string;
+  taskCol: string;
+  startCol: string;
+  endCol: string;
+  progressCol: string;
+  ownerCol?: string;
+  startRow: number;
+  endRow: number;
+}
+
 export interface ExcelPayload {
   sheets: ExcelSheet[];
   activeSheetId: string;
@@ -440,19 +480,61 @@ export interface ExcelPayload {
     endRow: number;
     title: string;
   };
+  dashboardWidgets?: ExcelDashboardWidget[];
+  automationRules?: ExcelAutomationRule[];
+  ganttConfig?: ExcelGanttConfig;
 }
 
-export type SlideElementType = 'text' | 'heading' | 'bullets' | 'shape' | 'kpi' | 'image' | 'table' | 'chart' | 'embed';
+export type SlideElementType =
+  | 'text'
+  | 'heading'
+  | 'bullets'
+  | 'shape'
+  | 'kpi'
+  | 'image'
+  | 'table'
+  | 'chart'
+  | 'embed'
+  | 'progress'
+  | 'media';
 
 export type SlideAnimationEffect =
   | 'none'
   | 'fade'
   | 'fly_up'
+  | 'fly_down'
   | 'fly_left'
   | 'fly_right'
   | 'zoom'
   | 'pop'
-  | 'blur_reveal';
+  | 'blur_reveal'
+  | 'bounce_in'
+  | 'flip_in'
+  | 'rotate_in'
+  | 'wipe_reveal'
+  | 'elastic_scale'
+  | 'rise_tilt'
+  | 'drop_stamp';
+
+export type SlideEmphasisEffect = 'none' | 'pulse' | 'float' | 'glow' | 'shimmer' | 'wiggle';
+
+export type SlideShapeKind =
+  | 'rect'
+  | 'rounded'
+  | 'circle'
+  | 'pill'
+  | 'diamond'
+  | 'triangle'
+  | 'arrow_right'
+  | 'chevron'
+  | 'star'
+  | 'hexagon'
+  | 'callout'
+  | 'divider';
+
+export type SlideImageFilter = 'none' | 'grayscale' | 'warm' | 'vivid' | 'cinematic' | 'circle_frame';
+
+export type SlideBgPattern = 'none' | 'dots' | 'grid' | 'diagonal' | 'spotlight' | 'mesh';
 
 export interface SlideLinkedChartData {
   sourceDocId: string;
@@ -482,19 +564,35 @@ export interface SlideElement {
   bold?: boolean;
   italic?: boolean;
   shadow?: boolean;
+  glass?: boolean;
+  rotation?: number; // degrees -180..180
   align?: 'left' | 'center' | 'right';
   color?: string;
   bg?: string;
+  bgGradient?: string;
+  borderColor?: string;
+  borderWidth?: number;
   borderRadius?: number;
   opacity?: number;
-  shapeKind?: 'rect' | 'rounded' | 'circle';
+  shapeKind?: SlideShapeKind;
   imageUrl?: string;
+  imageFilter?: SlideImageFilter;
+  progressValue?: number; // 0..100 for progress bar element
   tableData?: string[][];
   linkedChart?: SlideLinkedChartData;
   embedUrl?: string;
+  morphId?: string;
+  mediaKind?: 'video' | 'audio';
+  mediaUrl?: string;
+  mediaAutoPlay?: boolean;
+  mediaLoop?: boolean;
+  locked?: boolean;
   animation?: {
     effect: SlideAnimationEffect;
     order: number;
+    durationMs?: number;
+    delayMs?: number;
+    emphasis?: SlideEmphasisEffect;
   };
 }
 
@@ -505,7 +603,12 @@ export type SlideThemeId =
   | 'midnight'
   | 'terracotta'
   | 'royal'
-  | 'obsidian';
+  | 'obsidian'
+  | 'aurora'
+  | 'swiss'
+  | 'botanical'
+  | 'cyber_slate';
+
 export type SlideTransition =
   | 'fade'
   | 'slide'
@@ -514,6 +617,14 @@ export type SlideTransition =
   | 'morph'
   | 'cube'
   | 'blur_in'
+  | 'flip_x'
+  | 'flip_y'
+  | 'curtain'
+  | 'iris'
+  | 'wipe_right'
+  | 'swirl'
+  | 'drop'
+  | 'shutter'
   | 'none';
 
 export interface SlideMasterConfig {
@@ -534,24 +645,44 @@ export interface SlideQaQuestion {
   createdAt: number;
 }
 
+export interface SlideBrandKit {
+  brandName: string;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  bgColor: string;
+  textColor: string;
+  fontFamily: string;
+  logoUrl?: string;
+  locked?: boolean;
+}
+
 export interface SlideItem {
   id: string;
   title: string;
   layout: 'title' | 'bullets' | 'two-column' | 'kpi' | 'quote' | 'blank';
   bgOverride?: string;
   bgGradient?: string;
+  bgPattern?: SlideBgPattern;
+  transitionOverride?: SlideTransition;
   speakerNotes: string;
   elements: SlideElement[];
   skipped?: boolean;
   qaQuestions?: SlideQaQuestion[];
+  narrationAudioUrl?: string;
+  narrationDurationSec?: number;
+  narrationAutoPlay?: boolean;
 }
 
 export interface PptPayload {
   theme: SlideThemeId;
   transition: SlideTransition;
+  transitionDurationMs?: number;
+  autoAdvanceSec?: number;
   slides: SlideItem[];
   activeSlideIndex: number;
   master?: SlideMasterConfig;
+  brandKit?: SlideBrandKit;
   qaQuestions?: SlideQaQuestion[];
 }
 
@@ -656,6 +787,7 @@ export interface UserAccountProfile {
   preferredLang: AppLanguage;
   plan: SubscriptionPlanId;
   driveTier?: CloudStorageTierId;
+  driveBonusGb?: number; // Extra promotional / admin-granted bonus GB
   planExpiresAt?: number; // epoch ms (0 or undefined = lifetime / free)
   expiryReminderDays?: number; // e.g., 7 days before expiry
   referralCode?: string;
@@ -681,6 +813,42 @@ export interface AdminMemberRecord {
   createdAt: number;
 }
 
+export interface VinaDriveTierConfig {
+  id: CloudStorageTierId;
+  nameVi: string;
+  nameEn: string;
+  quotaGb: number;
+  monthlyVnd: number;
+  annualMonthlyVnd: number;
+  popular?: boolean;
+  enabled?: boolean;
+  promoTag?: string;
+}
+
+export type PromoCampaignScope = 'all' | 'vinadrive' | 'vinaoffice';
+
+export interface PromoCampaignItem {
+  id: string;
+  name: string;
+  code: string;
+  scope: PromoCampaignScope;
+  discountPct: number;
+  bonusGb: number;
+  bonusMonths: number;
+  badgeText: string;
+  description: string;
+  startAt: number; // epoch ms (0 = immediate)
+  endAt: number; // epoch ms (0 = no expiry)
+  active: boolean;
+}
+
+export interface PlanDriveQuotaMap {
+  student_free: CloudStorageTierId;
+  basic: CloudStorageTierId;
+  pro: CloudStorageTierId;
+  enterprise: CloudStorageTierId;
+}
+
 export interface CmsConfigData {
   announcementEnabled: boolean;
   announcementText: string;
@@ -695,6 +863,9 @@ export interface CmsConfigData {
   disabledModules?: string[];
   commissionRatePct?: number;
   pointsPerReferral?: number;
+  driveTiers?: VinaDriveTierConfig[];
+  promoCampaigns?: PromoCampaignItem[];
+  planDriveQuotaMap?: PlanDriveQuotaMap;
   updatedBy: string;
   updatedAt: number;
 }
@@ -939,6 +1110,10 @@ export interface VinaChatMessage {
   text: string;
   mediaDataUrl: string;
   sharedUrl: string;
+  replyToSender?: string;
+  replyToText?: string;
+  reactionsJson?: string;
+  pinned?: boolean;
   createdAt: number;
 }
 
@@ -1002,6 +1177,49 @@ export interface CommunityTemplateItem {
   cloneCount: number;
   likesCount: number;
   likedByUids: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type LocketCaptionTheme = 'glass' | 'sunset' | 'neon' | 'minimal';
+export type LocketAudience = 'public' | 'friends' | 'private';
+export type LocketReactionKey = 'heart' | 'fire' | 'haha' | 'wow' | 'clap';
+
+export interface LocketMomentItem {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorPhoto: string;
+  imageDataUrl: string;
+  caption: string;
+  captionTheme: LocketCaptionTheme;
+  moodTag: string;
+  locationTag: string;
+  audience: LocketAudience;
+  reactionCounts: Record<LocketReactionKey, number>;
+  reactedByUids: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type StatusLogTheme = 'indigo' | 'emerald' | 'amber' | 'rose' | 'sky' | 'violet';
+
+export interface StatusLogItem {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorPhoto: string;
+  emoji: string;
+  moodLabel: string;
+  text: string;
+  activityTag: string;
+  locationTag: string;
+  musicTag: string;
+  themeColor: StatusLogTheme;
+  audience: LocketAudience;
+  expiresAt: number;
+  cheersCount: number;
+  cheeredByUids: string[];
   createdAt: number;
   updatedAt: number;
 }

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
+  AlertCircle,
   Bell,
   CheckCircle2,
   Clock,
@@ -11,6 +12,7 @@ import {
   EyeOff,
   Gift,
   KeyRound,
+  Loader2,
   MessageSquareText,
   Plus,
   QrCode,
@@ -71,6 +73,7 @@ import {
   saveCmsConfig,
   SUPER_ADMIN_EMAILS,
 } from '../services/officeStore';
+import { formatFriendlyCloudError } from '../firebase';
 
 const CORE_MODULES: { id: string; vi: string; en: string; descVi: string }[] = [
   { id: 'word', vi: 'VinaDoc (Soạn thảo Word NĐ 30)', en: 'VinaDoc Word', descVi: 'Trình soạn thảo văn bản chuẩn hành chính & AI' },
@@ -1235,6 +1238,8 @@ export const AdminFeedbackManagerTab: React.FC<AdminFeedbackManagerTabProps> = (
   const [onlySubscribers, setOnlySubscribers] = useState(false);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const [errorById, setErrorById] = useState<Record<string, string>>({});
 
   const userEmailByUid = useMemo(() => {
     const map = new Map<string, string>();
@@ -1281,8 +1286,15 @@ export const AdminFeedbackManagerTab: React.FC<AdminFeedbackManagerTabProps> = (
     successMsg: string
   ) => {
     setBusyId(item.id);
+    setErrorById((prev) => {
+      if (!prev[item.id]) return prev;
+      const next = { ...prev };
+      delete next[item.id];
+      return next;
+    });
     try {
       await adminUpdateFeedback(actor, item.id, patch);
+      const nextReply = patch.adminReply !== undefined ? patch.adminReply.trim() : undefined;
       onFeedbackChanged(
         feedbackItems.map((f) =>
           f.id === item.id
@@ -1291,13 +1303,13 @@ export const AdminFeedbackManagerTab: React.FC<AdminFeedbackManagerTabProps> = (
                 ...(patch.status !== undefined ? { status: patch.status } : {}),
                 ...(patch.priority !== undefined ? { priority: patch.priority } : {}),
                 ...(patch.isPublic !== undefined ? { isPublic: patch.isPublic } : {}),
-                ...(patch.adminReply !== undefined
+                ...(nextReply !== undefined
                   ? {
-                      adminReply: patch.adminReply.trim(),
-                      adminRepliedBy: patch.adminReply.trim()
+                      adminReply: nextReply,
+                      adminRepliedBy: nextReply
                         ? actor.displayName || actor.email || 'Admin CMS'
                         : '',
-                      adminRepliedAt: patch.adminReply.trim() ? Date.now() : 0,
+                      adminRepliedAt: nextReply ? Date.now() : 0,
                     }
                   : {}),
                 updatedAt: Date.now(),
@@ -1305,9 +1317,21 @@ export const AdminFeedbackManagerTab: React.FC<AdminFeedbackManagerTabProps> = (
             : f
         )
       );
+      if (nextReply !== undefined) {
+        setReplyDrafts((prev) => ({ ...prev, [item.id]: nextReply }));
+      }
+      setSavedId(item.id);
+      window.setTimeout(() => {
+        setSavedId((curr) => (curr === item.id ? null : curr));
+      }, 4000);
       showToast(successMsg);
-    } catch {
-      showToast(isVi ? 'Không thể cập nhật góp ý. Kiểm tra quyền Admin.' : 'Failed to update feedback.');
+    } catch (err) {
+      const friendly = formatFriendlyCloudError(err, lang);
+      const msg = isVi
+        ? `Không thể cập nhật góp ý: ${friendly}`
+        : `Failed to update feedback: ${friendly}`;
+      setErrorById((prev) => ({ ...prev, [item.id]: msg }));
+      showToast(msg);
     } finally {
       setBusyId(null);
     }
@@ -1601,32 +1625,91 @@ export const AdminFeedbackManagerTab: React.FC<AdminFeedbackManagerTabProps> = (
                   </div>
                 </div>
 
+                {/* Saved Admin Reply Preview */}
+                {item.adminReply.trim().length > 0 && (
+                  <div className="rounded-lg bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/70 px-3 py-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 mb-0.5">
+                      <span className="inline-flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>
+                          {isVi ? 'Phản hồi đã gửi:' : 'Published Reply:'}{' '}
+                          {item.adminRepliedBy || 'Admin CMS'}
+                        </span>
+                      </span>
+                      {item.adminRepliedAt > 0 && (
+                        <span className="font-mono text-[10px] text-emerald-700/80 dark:text-emerald-400/80">
+                          {new Date(item.adminRepliedAt).toLocaleString(isVi ? 'vi-VN' : 'en-US')}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-slate-700 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
+                      {item.adminReply}
+                    </p>
+                  </div>
+                )}
+
                 {/* Admin Reply Composer */}
-                <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row gap-2">
-                  <input
-                    value={draftReply}
-                    onChange={(e) =>
-                      setReplyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
-                    }
-                    maxLength={2000}
-                    placeholder="Nhập phản hồi chính thức hoặc thông báo bản cải thiện cho thành viên..."
-                    className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  />
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() =>
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-1.5">
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (isBusy) return;
                       void handlePatch(
                         item,
                         { adminReply: draftReply },
-                        'Đã lưu phản hồi gửi tới thành viên!'
-                      )
-                    }
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold disabled:opacity-50 whitespace-nowrap"
+                        isVi ? 'Đã cập nhật phản hồi gửi tới thành viên!' : 'Feedback reply saved!'
+                      );
+                    }}
+                    className="flex flex-col sm:flex-row gap-2"
                   >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{item.adminReply ? 'Cập nhật phản hồi' : 'Gửi phản hồi'}</span>
-                  </button>
+                    <input
+                      value={draftReply}
+                      onChange={(e) =>
+                        setReplyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                      }
+                      maxLength={2000}
+                      placeholder="Nhập phản hồi chính thức hoặc thông báo bản cải thiện cho thành viên..."
+                      className="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isBusy}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold disabled:opacity-50 whitespace-nowrap"
+                    >
+                      {isBusy ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Send className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {isBusy
+                          ? isVi
+                            ? 'Đang lưu...'
+                            : 'Saving...'
+                          : item.adminReply
+                          ? 'Cập nhật phản hồi'
+                          : 'Gửi phản hồi'}
+                      </span>
+                    </button>
+                  </form>
+
+                  {savedId === item.id && (
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>
+                        {isVi
+                          ? 'Đã lưu phản hồi thành công lên hệ thống!'
+                          : 'Reply saved to Firestore!'}
+                      </span>
+                    </div>
+                  )}
+
+                  {errorById[item.id] && (
+                    <div className="flex items-start gap-1.5 rounded-lg bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-800 px-2.5 py-1.5 text-[11px] text-red-700 dark:text-red-300">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span>{errorById[item.id]}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             );

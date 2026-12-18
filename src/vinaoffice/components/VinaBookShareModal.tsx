@@ -6,11 +6,13 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Film,
   Globe,
   Link2,
   Lock,
   Mail,
   MessageSquare,
+  Play,
   QrCode,
   Repeat2,
   Send,
@@ -21,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { SocialPostItem } from '../types';
 import { buildToolShareUrl, copyTextReliably } from '../utils/licenseTrialEngine';
+import { extractStoryYoutubeId, STORY_BG_OPTIONS } from './VinaBookStoriesBar';
 
 export interface ShareFriendTarget {
   uid: string;
@@ -34,9 +37,16 @@ export interface ShareChannelTarget {
   labelVi: string;
 }
 
+export interface ShareToStoryOptions {
+  excerpt: string;
+  note: string;
+  bgClass: string;
+}
+
 interface VinaBookShareModalProps {
   post: SocialPostItem;
   postPlainBody: string;
+  postPreviewImage?: string;
   user: User | null;
   friends: ShareFriendTarget[];
   communityChannels: ShareChannelTarget[];
@@ -56,7 +66,7 @@ interface VinaBookShareModalProps {
     originalPost: SocialPostItem,
     excerpt: string
   ) => Promise<boolean>;
-  onShareToStory: (originalPost: SocialPostItem, excerpt: string) => void;
+  onShareToStory: (originalPost: SocialPostItem, options: ShareToStoryOptions) => void;
   onSignIn: () => void;
   onNotify: (msg: string) => void;
   onClose: () => void;
@@ -65,6 +75,7 @@ interface VinaBookShareModalProps {
 export const VinaBookShareModal: React.FC<VinaBookShareModalProps> = ({
   post,
   postPlainBody,
+  postPreviewImage,
   user,
   friends,
   communityChannels,
@@ -79,6 +90,9 @@ export const VinaBookShareModal: React.FC<VinaBookShareModalProps> = ({
   const [caption, setCaption] = useState('');
   const [audience, setAudience] = useState<'public' | 'friends' | 'private'>('public');
   const [reposting, setReposting] = useState(false);
+  const [showStoryStudio, setShowStoryStudio] = useState(false);
+  const [storyNote, setStoryNote] = useState('');
+  const [storyBgClass, setStoryBgClass] = useState(STORY_BG_OPTIONS[0].cls);
   const [sentIds, setSentIds] = useState<Record<string, boolean>>({});
   const [sendingId, setSendingId] = useState<string>('');
   const [copiedLink, setCopiedLink] = useState(false);
@@ -97,6 +111,15 @@ export const VinaBookShareModal: React.FC<VinaBookShareModalProps> = ({
       .trim();
     return clean.length > 160 ? `${clean.slice(0, 157)}...` : clean;
   }, [postPlainBody, post.mediaCaption]);
+
+  const ytId = useMemo(
+    () => (post.mediaType === 'video_link' ? extractStoryYoutubeId(post.mediaUrl) : null),
+    [post.mediaType, post.mediaUrl]
+  );
+  const storyCardImg =
+    (post.mediaType === 'image' ? post.mediaDataUrl || post.mediaUrl : undefined) ||
+    postPreviewImage ||
+    (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : undefined);
 
   const quoteCopyText = useMemo(
     () => `📌 ${post.authorName} chia sẻ trên VinaBook:\n"${excerpt}"\n\nXem bài viết: ${shareUrl}`,
@@ -341,16 +364,166 @@ export const VinaBookShareModal: React.FC<VinaBookShareModalProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  onShareToStory(post, excerpt);
-                  onClose();
+                  if (!user) {
+                    onSignIn();
+                    return;
+                  }
+                  setShowStoryStudio((v) => !v);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold"
-                title="Chia sẻ bài viết lên thanh Tin 24h VinaBook"
+                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
+                  showStoryStudio
+                    ? 'bg-violet-700 text-white ring-2 ring-violet-300 dark:ring-violet-700'
+                    : 'bg-violet-600 hover:bg-violet-700 text-white'
+                }`}
+                title="Chia sẻ bài viết hoặc video lên thanh Tin 24h VinaBook"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Lên Tin 24h</span>
+                <span>{showStoryStudio ? 'Ẩn khung Tin 24h' : 'Chia sẻ lên Tin 24h'}</span>
               </button>
             </div>
+
+            {/* Facebook-Style 24h Story Composer Preview (for both Posts & Videos) */}
+            {showStoryStudio && (
+              <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-violet-700 dark:text-violet-300 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>
+                      {post.mediaType === 'video_link'
+                        ? 'Tùy chỉnh Tin 24h chia sẻ Video (hiển thị 24 giờ)'
+                        : 'Tùy chỉnh Tin 24h chia sẻ Bài viết (hiển thị 24 giờ)'}
+                    </span>
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                  {/* Live 9:16 Story Preview */}
+                  <div
+                    className={`sm:col-span-5 rounded-xl p-2.5 h-56 flex flex-col justify-between overflow-hidden shadow-inner ${storyBgClass}`}
+                  >
+                    <div className="flex items-center gap-1.5 text-white">
+                      <div className="w-5 h-5 rounded-full bg-white/25 flex items-center justify-center text-[9px] font-bold overflow-hidden shrink-0">
+                        {user?.photoURL ? (
+                          <img src={user.photoURL} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          (user?.displayName || 'B').slice(0, 1).toUpperCase()
+                        )}
+                      </div>
+                      <span className="text-[9.5px] font-bold truncate">
+                        {user?.displayName || 'Tin của bạn'}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5 my-auto">
+                      {storyNote.trim() && (
+                        <div className="rounded-lg bg-black/45 px-2 py-1 text-center text-[9.5px] font-bold text-white line-clamp-2">
+                          {storyNote.trim()}
+                        </div>
+                      )}
+                      <div className="rounded-xl bg-white text-slate-900 shadow-lg overflow-hidden">
+                        <div className="px-2 py-1 border-b border-slate-100 flex items-center gap-1">
+                          <span className="text-[8.5px] font-extrabold truncate">{post.authorName}</span>
+                          {post.mediaType === 'video_link' && (
+                            <span className="text-[8px] font-bold text-rose-600 shrink-0">· Video</span>
+                          )}
+                        </div>
+                        {storyCardImg ? (
+                          <div className="relative h-20 bg-slate-900">
+                            <img
+                              src={storyCardImg}
+                              alt=""
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover"
+                            />
+                            {post.mediaType === 'video_link' && (
+                              <span className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                                <span className="w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center">
+                                  <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
+                                </span>
+                              </span>
+                            )}
+                          </div>
+                        ) : post.mediaType === 'video_link' ? (
+                          <div className="h-16 bg-slate-900 text-white flex items-center justify-center gap-1 text-[9px] font-bold">
+                            <Film className="w-3.5 h-3.5 text-rose-400" />
+                            <span>Video đính kèm</span>
+                          </div>
+                        ) : null}
+                        <div className="px-2 py-1.5 text-[8.5px] text-slate-600 line-clamp-2 leading-tight">
+                          {excerpt}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="text-center text-[8px] font-bold text-white/85">
+                      {post.mediaType === 'video_link' ? 'Xem video gốc ↗' : 'Xem bài viết gốc ↗'}
+                    </div>
+                  </div>
+
+                  {/* Story Customization Controls */}
+                  <div className="sm:col-span-7 space-y-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                        Lời nhắn hiện trên Tin 24h (tùy chọn):
+                      </label>
+                      <textarea
+                        value={storyNote}
+                        onChange={(e) => setStoryNote(e.target.value)}
+                        rows={2}
+                        maxLength={140}
+                        placeholder={
+                          post.mediaType === 'video_link'
+                            ? 'VD: Video quá hay, cả nhà xem thử nhé! 🔥'
+                            : 'VD: Bài viết rất hữu ích, lưu lại ngay ✨'
+                        }
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs focus:outline-none focus:ring-1 focus:ring-violet-500 resize-none"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                        Chọn màu nền Tin 24h:
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {STORY_BG_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setStoryBgClass(opt.cls)}
+                            title={opt.label}
+                            className={`w-6 h-6 rounded-full ${opt.cls} transition-transform ${
+                              storyBgClass === opt.cls
+                                ? 'ring-2 ring-violet-600 ring-offset-1 scale-110'
+                                : 'opacity-80 hover:opacity-100'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onShareToStory(post, {
+                          excerpt,
+                          note: storyNote.trim(),
+                          bgClass: storyBgClass,
+                        });
+                        onClose();
+                      }}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-xs"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>
+                        {post.mediaType === 'video_link'
+                          ? 'Đăng Video lên Tin 24h ngay'
+                          : 'Đăng Bài viết lên Tin 24h ngay'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Section 2: Send via VinaChat (Friends + Community Rooms) */}

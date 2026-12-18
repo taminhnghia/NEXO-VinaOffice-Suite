@@ -20,6 +20,11 @@ import type {
   WordPayload,
 } from '../types';
 import { evaluateCell } from '../utils/formulaEngine';
+import {
+  deleteProjectHubItemCloud,
+  subscribeProjectHubItems,
+  upsertProjectHubItemCloud,
+} from '../services/officeStore';
 
 interface ProjectDossier {
   id: string;
@@ -47,6 +52,7 @@ interface LiveSyncBinding {
 interface VinaHubProjectSyncViewProps {
   lang: AppLanguage;
   allDocs: OfficeDocument[];
+  currentUserId?: string;
   onOpenDoc: (docId: string) => void;
   onUpdateDocPayload: (docId: string, nextPayload: WordPayload | ExcelPayload | PptPayload) => void;
 }
@@ -73,11 +79,12 @@ function readLiveExcelCell(doc: OfficeDocument | undefined, cellRef: string): st
 export const VinaHubProjectSyncView: React.FC<VinaHubProjectSyncViewProps> = ({
   lang,
   allDocs,
+  currentUserId,
   onOpenDoc,
   onUpdateDocPayload,
 }) => {
   const isVi = lang === 'vi';
-  const [activeTab, setActiveTab] = useState<'dossiers' | 'livesync'>('livesync');
+  const [activeTab, setActiveTab] = useState<'dossiers' | 'livesync' | 'timeline'>('livesync');
   const [toastMsg, setToastMsg] = useState('');
 
   const notify = (msg: string) => {
@@ -150,6 +157,49 @@ export const VinaHubProjectSyncView: React.FC<VinaHubProjectSyncViewProps> = ({
       // ignore
     }
   }, [bindings]);
+
+  useEffect(() => {
+    if (!currentUserId) return;
+    const unsub = subscribeProjectHubItems(currentUserId, (cloudItems) => {
+      if (cloudItems.length === 0) return;
+      const cloudProjects: ProjectDossier[] = [];
+      const cloudBindings: LiveSyncBinding[] = [];
+      for (const item of cloudItems) {
+        try {
+          const parsed = JSON.parse(item.payloadJson);
+          if (item.kind === 'project' && parsed?.id) cloudProjects.push(parsed as ProjectDossier);
+          if (item.kind === 'binding' && parsed?.id) cloudBindings.push(parsed as LiveSyncBinding);
+        } catch {
+          // ignore
+        }
+      }
+      if (cloudProjects.length > 0) setProjects(cloudProjects);
+      if (cloudBindings.length > 0) setBindings(cloudBindings);
+    });
+    return () => unsub();
+  }, [currentUserId]);
+
+  const syncProjectCloud = (p: ProjectDossier) => {
+    if (!currentUserId) return;
+    void upsertProjectHubItemCloud(currentUserId, {
+      id: p.id,
+      kind: 'project',
+      title: p.name,
+      status: p.status,
+      payloadJson: JSON.stringify(p),
+    }).catch(() => {});
+  };
+
+  const syncBindingCloud = (b: LiveSyncBinding) => {
+    if (!currentUserId) return;
+    void upsertProjectHubItemCloud(currentUserId, {
+      id: b.id,
+      kind: 'binding',
+      title: b.label,
+      status: 'active',
+      payloadJson: JSON.stringify(b),
+    }).catch(() => {});
+  };
 
   // Create Project form state
   const [showNewProject, setShowNewProject] = useState(false);
@@ -256,6 +306,7 @@ export const VinaHubProjectSyncView: React.FC<VinaHubProjectSyncViewProps> = ({
     const res = syncSingleBinding(newBinding);
     newBinding.lastValue = res.updatedValue;
     setBindings((prev) => [newBinding, ...prev]);
+    syncBindingCloud(newBinding);
     notify(
       isVi
         ? `Đã liên kết & đẩy giá trị "${res.updatedValue}" sang "${tgtDoc.title}"!`
@@ -293,6 +344,7 @@ export const VinaHubProjectSyncView: React.FC<VinaHubProjectSyncViewProps> = ({
       notes: '',
     };
     setProjects((prev) => [item, ...prev]);
+    syncProjectCloud(item);
     setShowNewProject(false);
     setPrjName('');
     setPrjClient('');
@@ -340,6 +392,17 @@ export const VinaHubProjectSyncView: React.FC<VinaHubProjectSyncViewProps> = ({
             }`}
           >
             {isVi ? `Hồ sơ Dự án / Vụ việc (${projects.length})` : `Project Dossiers (${projects.length})`}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('timeline')}
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+              activeTab === 'timeline'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+            }`}
+          >
+            {isVi ? 'Biểu đồ Gantt & Hạn chót' : 'Gantt & Deadlines'}
           </button>
         </div>
       </div>
@@ -651,7 +714,10 @@ export const VinaHubProjectSyncView: React.FC<VinaHubProjectSyncViewProps> = ({
                     </div>
                     <button
                       type="button"
-                      onClick={() => setProjects((prev) => prev.filter((x) => x.id !== p.id))}
+                      onClick={() => {
+                        setProjects((prev) => prev.filter((x) => x.id !== p.id));
+                        if (currentUserId) void deleteProjectHubItemCloud(p.id).catch(() => {});
+                      }}
                       className="p-1 text-slate-400 hover:text-rose-600"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -672,9 +738,9 @@ export const VinaHubProjectSyncView: React.FC<VinaHubProjectSyncViewProps> = ({
                       value={p.progress}
                       onChange={(e) => {
                         const val = Number(e.target.value);
-                        setProjects((prev) =>
-                          prev.map((x) => (x.id === p.id ? { ...x, progress: val, status: val === 100 ? 'completed' : 'active' } : x))
-                        );
+                        const nextProj: ProjectDossier = { ...p, progress: val, status: val === 100 ? 'completed' : 'active' };
+                        setProjects((prev) => prev.map((x) => (x.id === p.id ? nextProj : x)));
+                        syncProjectCloud(nextProj);
                       }}
                       className="w-full accent-blue-600 h-1.5 cursor-pointer"
                     />
@@ -710,6 +776,91 @@ export const VinaHubProjectSyncView: React.FC<VinaHubProjectSyncViewProps> = ({
               );
             })}
           </div>
+        </div>
+      )}
+
+      {activeTab === 'timeline' && (
+        <div className="p-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                {isVi ? 'Lộ trình Gantt & Cảnh báo Hạn chót Dự án' : 'Project Gantt Timeline & Deadline Alerts'}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {isVi
+                  ? 'Theo dõi trực quan tiến độ, số ngày còn lại và cảnh báo quá hạn trên tất cả hồ sơ dự án.'
+                  : 'Track progress bars, days remaining, and overdue alerts across all dossiers.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-[11px]">
+              <span className="inline-flex items-center gap-1 text-emerald-600 font-semibold">● {isVi ? 'Hoàn tất' : 'Done'}</span>
+              <span className="inline-flex items-center gap-1 text-amber-600 font-semibold">● {isVi ? 'Sắp đến hạn (≤3 ngày)' : 'Due soon'}</span>
+              <span className="inline-flex items-center gap-1 text-rose-600 font-semibold">● {isVi ? 'Quá hạn' : 'Overdue'}</span>
+            </div>
+          </div>
+
+          {projects.length === 0 ? (
+            <div className="py-10 text-center text-xs text-slate-400">
+              {isVi ? 'Chưa có hồ sơ dự án nào để hiển thị biểu đồ Gantt.' : 'No projects yet.'}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {projects.map((p) => {
+                const daysLeft = Math.ceil((new Date(p.deadline).getTime() - Date.now()) / 86_400_000);
+                const isDone = p.progress >= 100 || p.status === 'completed';
+                const isOverdue = !isDone && Number.isFinite(daysLeft) && daysLeft < 0;
+                const isDueSoon = !isDone && Number.isFinite(daysLeft) && daysLeft >= 0 && daysLeft <= 3;
+                const barColor = isDone
+                  ? 'bg-emerald-500'
+                  : isOverdue
+                  ? 'bg-rose-500'
+                  : isDueSoon
+                  ? 'bg-amber-500'
+                  : 'bg-blue-600';
+                return (
+                  <div key={p.id} className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">{p.name}</div>
+                        <div className="text-[11px] text-slate-500">
+                          {p.clientName} · {isVi ? 'Hạn' : 'Due'}: <span className="font-mono">{p.deadline}</span>
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+                          isDone
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                            : isOverdue
+                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                            : isDueSoon
+                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                        }`}
+                      >
+                        {isDone
+                          ? isVi
+                            ? 'Hoàn thành 100%'
+                            : 'Completed'
+                          : isOverdue
+                          ? isVi
+                            ? `Quá hạn ${Math.abs(daysLeft)} ngày`
+                            : `${Math.abs(daysLeft)}d overdue`
+                          : isVi
+                          ? `Còn ${daysLeft} ngày · ${p.progress}%`
+                          : `${daysLeft}d left · ${p.progress}%`}
+                      </span>
+                    </div>
+                    <div className="w-full h-3 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all ${barColor}`}
+                        style={{ width: `${Math.max(4, Math.min(100, p.progress))}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>

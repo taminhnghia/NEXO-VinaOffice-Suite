@@ -1,13 +1,16 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlarmClock,
   AlertTriangle,
   Banknote,
+  Clock,
+  Sparkles,
   BookMarked,
   BookOpenCheck,
   Building2,
   Calculator,
   CalendarRange,
+  Camera,
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
@@ -34,6 +37,7 @@ import {
   Plane,
   Presentation,
   QrCode,
+  Radio,
   Receipt,
   ReceiptText,
   Scale,
@@ -47,6 +51,20 @@ import {
   X,
   Globe,
   Link2,
+  EyeOff,
+  GitCompare,
+  CreditCard,
+  Video,
+  CalendarClock,
+  Workflow,
+  ScanLine,
+  KanbanSquare,
+  Palette,
+  FileArchive,
+  FolderSearch,
+  BellRing,
+  BarChart3,
+  Image as ImageIcon,
 } from 'lucide-react';
 import type { AppLanguage } from '../types';
 
@@ -102,7 +120,25 @@ export type UnifiedOfficeToolId =
   | 'client_esign_portal'
   | 'contract_crosscheck'
   | 'batch_file_lab'
-  | 'mini_wiki_publish';
+  | 'mini_wiki_publish'
+  | 'vina_redact'
+  | 'bank_reconcile'
+  | 'excel_splitter'
+  | 'brand_card'
+  | 'capture_studio'
+  | 'shift_ot'
+  | 'vina_snap'
+  | 'vina_mood'
+  | 'vina_automate'
+  | 'vina_ocr_table'
+  | 'vina_task_hub'
+  | 'vina_brand_kit'
+  | 'vina_batch_sign_zip'
+  | 'vina_vault_search'
+  | 'vina_meet_notes'
+  | 'vina_expiry_alerts'
+  | 'vina_fin_slide'
+  | 'vina_photo_lab';
 
 export type UtilityCategoryKey =
   | 'featured'
@@ -128,6 +164,214 @@ interface UtilityCardDef {
 }
 
 export const ALL_UTILITIES: UtilityCardDef[] = [
+  {
+    id: 'vina_batch_sign_zip',
+    category: 'legal',
+    featured: true,
+    pricing: '0đ',
+    icon: FileArchive,
+    iconStyle: 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400',
+    titleVi: 'VinaSign Hàng loạt & Đóng gói Hồ sơ ZIP',
+    titleEn: 'VinaSign Batch Stamp & ZIP Packager',
+    descVi: 'Trộn danh sách từ VinaSheet/CSV kèm con dấu đỏ, mã QR xác thực & Brand Kit → xuất trọn bộ ZIP sẵn sàng in PDF.',
+    descEn: 'Mail-merge from VinaSheet/CSV with red company seal, verification QR & Brand Kit into a print-ready ZIP.',
+    keywords: 'vinasign hang loat dong dau moc do qr code zip ho so mail merge quyet dinh xac nhan',
+  },
+  {
+    id: 'vina_vault_search',
+    category: 'team',
+    featured: true,
+    pricing: '0đ',
+    icon: FolderSearch,
+    iconStyle: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400',
+    titleVi: 'VinaVault · Két Lưu trữ & Tra cứu Toàn văn',
+    titleEn: 'VinaVault · Full-Text Archive Search',
+    descVi: 'Tìm xuyên toàn bộ nội dung VinaDoc, ô bảng tính VinaSheet & slide bằng tiếng Việt không dấu, gắn nhãn lưu trữ (Ctrl+Shift+F).',
+    descEn: 'Instant diacritic-insensitive search inside VinaDoc, VinaSheet cells & slides with custom archive tags.',
+    keywords: 'vinavault ket luu tru tim kiem toan van khong dau nhan tag tra cuu tai lieu',
+  },
+  {
+    id: 'vina_meet_notes',
+    category: 'team',
+    featured: true,
+    pricing: '0đ+AI',
+    icon: Mic,
+    iconStyle: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400',
+    titleVi: 'VinaMeet Notes · Ghi âm Họp → Đẩy sang VinaTask',
+    titleEn: 'VinaMeet Notes · Record & Push to VinaTask',
+    descVi: 'Ghi âm trực tiếp hoặc tải tệp audio, tự tách người nói & đầu việc rồi đẩy thẳng sang bảng Kanban VinaTask 1 chạm.',
+    descEn: 'Record or upload meeting audio, extract decisions & action items, and push directly into VinaTask Kanban.',
+    keywords: 'vinameet ghi am hop boc bang bien ban tach nguoi noi action item vinatask kanban',
+  },
+  {
+    id: 'vina_expiry_alerts',
+    category: 'legal',
+    featured: true,
+    pricing: '0đ',
+    icon: BellRing,
+    iconStyle: 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400',
+    titleVi: 'Cảnh báo Hạn Hợp đồng · Bảo hành · Công nợ',
+    titleEn: 'Contract, Warranty & Receivable Alerts',
+    descVi: 'Tự quét mốc hạn từ VinaDoc & VinaSheet, đếm ngược quá hạn / ≤7 ngày / ≤30 ngày, gia hạn +1 năm & soạn thư nhắc 1 chạm.',
+    descEn: 'Auto-scan deadlines from workspace docs, track overdue/upcoming buckets, renew +1y & draft reminder notices.',
+    keywords: 'canh bao han hop dong bao hanh cong no giay phep nhac viec gia han thu nhac no',
+  },
+  {
+    id: 'vina_fin_slide',
+    category: 'finance',
+    featured: true,
+    pricing: '0đ',
+    icon: BarChart3,
+    iconStyle: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400',
+    titleVi: 'Báo cáo Tài chính & Biểu đồ KPI → VinaSlide 1 chạm',
+    titleEn: 'Financial KPI Dashboard → 1-Click VinaSlide',
+    descVi: 'Nạp số liệu P&L từ VinaSheet, xem trước biểu đồ Doanh thu/Chi phí/Lợi nhuận & dựng ngay bộ Slide Ban Giám đốc theo Brand Kit.',
+    descEn: 'Import P&L from VinaSheet, preview live KPI charts & generate a 4-slide branded executive deck in one click.',
+    keywords: 'bao cao tai chinh kpi bieu do doanh thu chi phi loi nhuan vinaslide ban giam doc p&l',
+  },
+  {
+    id: 'vina_photo_lab',
+    category: 'pdf_data',
+    featured: true,
+    pricing: '0đ',
+    icon: ImageIcon,
+    iconStyle: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400',
+    titleVi: 'Xưởng Ảnh Văn phòng 0đ · Tách nền & Nén ZIP',
+    titleEn: 'Zero-Cost Office Photo Lab & Batch Compress',
+    descVi: 'Tách nền chữ ký/con dấu thành PNG trong suốt, căn thẳng & tăng nét ảnh scan tài liệu, nén hàng loạt ảnh tải về ZIP ngay trên trình duyệt.',
+    descEn: 'Remove paper background from signatures/seals, deskew & enhance document photos, and batch compress to ZIP locally.',
+    keywords: 'xuong anh van phong tach nen chu ky con dau png trong suot can thang deskew scan nen anh zip',
+  },
+  {
+    id: 'vina_automate',
+    category: 'team',
+    featured: true,
+    pricing: '0đ',
+    icon: Workflow,
+    iconStyle: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400',
+    titleVi: 'VinaAutomate · Quy trình Tự động không cần code',
+    titleEn: 'VinaAutomate · No-Code Workflow Builder',
+    descVi: 'Nhập thông tin 1 lần → Tự sinh đồng bộ Hợp đồng/Báo giá VinaDoc + Bảng tính VinaSheet có =SUM() theo Brand Kit.',
+    descEn: 'Enter data once to generate synchronized VinaDoc + VinaSheet documents with formulas.',
+    keywords: 'vinaautomate tu dong hoa quy trinh no code workflow hop dong bao gia bien ban',
+  },
+  {
+    id: 'vina_ocr_table',
+    category: 'pdf_data',
+    featured: true,
+    pricing: '0đ+AI',
+    icon: ScanLine,
+    iconStyle: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400',
+    titleVi: 'VinaOCR · Trích xuất Bảng biểu & Tài liệu thông minh',
+    titleEn: 'VinaOCR · Smart Table & Document Extractor',
+    descVi: 'Quét ảnh bảng giá, hóa đơn giấy bằng AI hoặc tách bảng CSV/Text 0đ qua Web Worker → xuất thẳng VinaSheet & VinaDoc.',
+    descEn: 'Extract printed tables from images via AI or parse text tables in Web Worker to VinaSheet & VinaDoc.',
+    keywords: 'vinaocr ocr quet anh bang bieu hoa don trich xuat vinasheet vinadoc web worker',
+  },
+  {
+    id: 'vina_task_hub',
+    category: 'team',
+    featured: true,
+    pricing: '0đ',
+    icon: KanbanSquare,
+    iconStyle: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400',
+    titleVi: 'VinaTask · Quản lý Công việc, Sprint & Lịch biểu',
+    titleEn: 'VinaTask · Sprint Board & Calendar Hub',
+    descVi: 'Kanban · Danh sách · Lịch biểu tháng, tự quét đầu việc từ tài liệu VinaDoc & xuất Báo cáo hiệu suất tuần 1 chạm.',
+    descEn: 'Kanban, List & Month Calendar with automatic VinaDoc task scanning and weekly report export.',
+    keywords: 'vinatask cong viec sprint kanban lich bieu han chot bao cao tuan giao viec',
+  },
+  {
+    id: 'vina_brand_kit',
+    category: 'drafting',
+    featured: true,
+    pricing: '0đ',
+    icon: Palette,
+    iconStyle: 'bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400',
+    titleVi: 'Brand Kit · Thư viện Tài sản Thương hiệu dùng chung',
+    titleEn: 'Brand Kit · Shared Brand Asset Library',
+    descVi: 'Lưu logo, bảng màu, phông chữ, tiêu đề công văn & thông tin pháp lý để áp dụng đồng bộ 1 chạm cho VinaDoc và VinaSlide.',
+    descEn: 'Save company logo, palette, typography & letterhead for 1-click branded VinaDoc and VinaSlide.',
+    keywords: 'brand kit thuong hieu logo bang mau phong chu cong van letterhead vinaslide vinadoc',
+  },
+  {
+    id: 'vina_redact',
+    category: 'pdf_data',
+    featured: true,
+    pricing: '0đ',
+    icon: EyeOff,
+    iconStyle: 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400',
+    titleVi: 'VinaRedact Pro · Che mờ & Ẩn thông tin mật Ảnh/PDF',
+    titleEn: 'VinaRedact Pro · Local Image & PDF Redaction',
+    descVi: 'Che mờ (Blur/Ô vuông/Bôi đen) CCCD, STK, bảng lương trực tiếp tại trình duyệt + đóng chữ chéo chống lạm dụng, xuất PNG/PDF phẳng an toàn.',
+    descEn: 'Blur, pixelate, or blackout sensitive IDs & bank accounts locally in browser with anti-misuse watermark.',
+    keywords: 'che mo an thong tin mat cccd stk bang luong redact blur pixelate pdf anh bao mat',
+  },
+  {
+    id: 'bank_reconcile',
+    category: 'finance',
+    featured: true,
+    pricing: '0đ',
+    icon: GitCompare,
+    iconStyle: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400',
+    titleVi: 'Đối soát Sao kê Ngân hàng & Công nợ Tự động',
+    titleEn: 'Auto Bank Statement & Invoice Reconciler',
+    descVi: 'Tải 2 file Excel/CSV sao kê ngân hàng & bảng hóa đơn, tự khớp theo mã đơn/số tiền, lọc chênh lệch & chưa thanh toán rồi xuất thẳng VinaSheet.',
+    descEn: 'Match bank statement and invoice spreadsheets automatically, flag gaps & export directly to VinaSheet.',
+    keywords: 'doi soat sao ke ngan hang cong no hoa don ke toan vcb tcb mb chuyen khoan reconcile',
+  },
+  {
+    id: 'excel_splitter',
+    category: 'pdf_data',
+    featured: true,
+    pricing: '0đ',
+    icon: FolderArchive,
+    iconStyle: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400',
+    titleVi: 'Tách File Excel Hàng loạt theo Nhóm & Nén ZIP',
+    titleEn: 'Batch Excel Splitter by Column & ZIP',
+    descVi: 'Tách 1 file Excel tổng (bảng lương, doanh số chi nhánh) theo cột Phòng ban/Chi nhánh thành hàng loạt file .xlsx riêng và đóng gói 1 file .ZIP.',
+    descEn: 'Split a master Excel sheet by department or branch into separate .xlsx files packed in one ZIP.',
+    keywords: 'tach file excel hang loat chia nhom phong ban chi nhanh bang luong zip xlsx splitter',
+  },
+  {
+    id: 'brand_card',
+    category: 'team',
+    featured: true,
+    pricing: '0đ',
+    icon: CreditCard,
+    iconStyle: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400',
+    titleVi: 'Studio Chữ ký Email HTML & Danh thiếp QR vCard',
+    titleEn: 'HTML Email Signature & QR vCard Studio',
+    descVi: 'Tạo chữ ký Email chuẩn thương hiệu dán thẳng vào Gmail/Outlook giữ nguyên bố cục + tạo mã QR Danh thiếp (.VCF) quét lưu danh bạ ngay.',
+    descEn: 'Build Gmail/Outlook HTML signatures and scannable vCard QR codes with instant .VCF download.',
+    keywords: 'chu ky email html gmail outlook danh thiep so vcard qr vcf thuong hieu namecard',
+  },
+  {
+    id: 'capture_studio',
+    category: 'team',
+    featured: true,
+    pricing: '0đ',
+    icon: Video,
+    iconStyle: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400',
+    titleVi: 'Quay Màn hình / Ghi âm Cuộc họp + Mốc thời gian',
+    titleEn: 'Screen & Voice Recorder with Timeline Markers',
+    descVi: 'Ghi âm họp hoặc quay màn hình hướng dẫn trực tiếp trên trình duyệt, gắn mốc giờ quan trọng lúc đang ghi và xuất biên bản sang VinaDoc.',
+    descEn: 'Record voice or screen with live clickable timestamp markers and export minutes to VinaDoc.',
+    keywords: 'quay man hinh ghi am cuoc hop moc thoi gian video audio bien ban huong dan capture',
+  },
+  {
+    id: 'shift_ot',
+    category: 'finance',
+    featured: true,
+    pricing: '0đ',
+    icon: CalendarClock,
+    iconStyle: 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400',
+    titleVi: 'Xếp Ca, Tính Tăng ca OT (150/200/300%) & Phép năm',
+    titleEn: 'Vietnam Labor Code Shift, OT & Leave Calculator',
+    descVi: 'Tính công thực tế, tăng ca ngày thường 150%, cuối tuần 200%, Lễ/Tết 300%, phụ cấp ca đêm +30% và quỹ phép năm → xuất VinaSheet có sẵn công thức.',
+    descEn: 'Compute VN Labor Code OT (150/200/300%), night shift +30% & leave balances, export to VinaSheet.',
+    keywords: 'xep ca tinh tang ca ot 150 200 300 ca dem phep nam bang cong luong nhan su hr',
+  },
   {
     id: 'vina_invoice',
     category: 'finance',
@@ -638,6 +882,32 @@ export const ALL_UTILITIES: UtilityCardDef[] = [
     keywords: 'bao cao tuan bao cao thang 1-1 okr check in tong hop',
   },
   {
+    id: 'vina_snap',
+    category: 'team',
+    featured: true,
+    pricing: '0đ',
+    icon: Camera,
+    iconStyle: 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400',
+    titleVi: 'VinaSnap · Khoảnh khắc 1:1 Trực tiếp',
+    titleEn: 'VinaSnap · Live 1:1 Moments',
+    descVi: 'Chụp nhanh ảnh 1:1 bằng Camera hoặc tải ảnh, gắn thẻ chú thích 4 phong cách & phản hồi thẳng vào VinaChat.',
+    descEn: 'Capture 1:1 live camera moments with 4 floating caption styles & 1-click reply to VinaChat.',
+    keywords: 'vinasnap chup anh khoanh khac camera 1:1 vinabook vinachat doi nhom',
+  },
+  {
+    id: 'vina_mood',
+    category: 'team',
+    featured: true,
+    pricing: '0đ',
+    icon: Radio,
+    iconStyle: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400',
+    titleVi: 'VinaMood · Trạng thái & Check-in Trực tiếp',
+    titleEn: 'VinaMood · Live Status & Check-in Hub',
+    descVi: 'Cập nhật tâm trạng, việc đang làm, địa điểm, hẹn giờ tự ẩn & đồng bộ tức thì lên danh bạ VinaChat.',
+    descEn: 'Share live mood, activity, location & timed status synced directly into VinaChat contacts.',
+    keywords: 'vinamood trang thai tam trang check in nhat ky hoat dong vinabook vinachat',
+  },
+  {
     id: 'org_raci',
     category: 'team',
     pricing: '0đ',
@@ -785,12 +1055,37 @@ const CATEGORIES: { key: UtilityCategoryKey; labelVi: string; labelEn: string }[
   { key: 'all', labelVi: 'Tất cả', labelEn: 'All Tools' },
 ];
 
+const RECENT_UTILS_KEY = 'vinaoffice_recent_utils_v1';
+
+function normalizeViSearch(input: string): string {
+  return input
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9\s]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function loadRecentUtilIds(): UnifiedOfficeToolId[] {
+  try {
+    const raw = localStorage.getItem(RECENT_UTILS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed.filter((x) => typeof x === 'string') as UnifiedOfficeToolId[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export const OfficeUtilitiesDirectory: React.FC<{
   lang: AppLanguage;
   disabledToolIds?: string[];
   pinnedToolIds?: string[];
   onTogglePinTool?: (toolId: UnifiedOfficeToolId) => void;
   onShareTool?: (toolId: UnifiedOfficeToolId, title: string) => void;
+  onPrefetchTool?: (toolId: UnifiedOfficeToolId) => void;
   onLaunchTool: (toolId: UnifiedOfficeToolId) => void;
 }> = ({
   lang,
@@ -798,18 +1093,75 @@ export const OfficeUtilitiesDirectory: React.FC<{
   pinnedToolIds = [],
   onTogglePinTool,
   onShareTool,
+  onPrefetchTool,
   onLaunchTool,
 }) => {
   const isVi = lang === 'vi';
   const [activeCat, setActiveCat] = useState<UtilityCategoryKey>('featured');
+  const [pricingFilter, setPricingFilter] = useState<'all' | 'free' | 'ai'>('all');
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState(false);
+  const [recentIds, setRecentIds] = useState<UnifiedOfficeToolId[]>(() => loadRecentUtilIds());
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Instant "/" keyboard shortcut to focus Utilities search
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (searchInputRef.current) {
+        e.preventDefault();
+        searchInputRef.current.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const handleLaunchWithRecent = (toolId: UnifiedOfficeToolId) => {
+    if (toolId !== 'command_palette') {
+      setRecentIds((prev) => {
+        const next = [toolId, ...prev.filter((id) => id !== toolId)].slice(0, 6);
+        try {
+          localStorage.setItem(RECENT_UTILS_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage quota errors
+        }
+        return next;
+      });
+    }
+    onLaunchTool(toolId);
+  };
 
   const availableUtilities = useMemo(() => {
     if (!disabledToolIds || disabledToolIds.length === 0) return ALL_UTILITIES;
     const blocked = new Set(disabledToolIds);
     return ALL_UTILITIES.filter((u) => !blocked.has(u.id));
   }, [disabledToolIds]);
+
+  const indexedUtilities = useMemo(
+    () =>
+      availableUtilities.map((u) => ({
+        tool: u,
+        searchBlob: normalizeViSearch(`${u.titleVi} ${u.titleEn} ${u.descVi} ${u.descEn} ${u.keywords}`),
+      })),
+    [availableUtilities]
+  );
+
+  const recentTools = useMemo(() => {
+    if (recentIds.length === 0) return [];
+    const byId = new Map(availableUtilities.map((u) => [u.id, u]));
+    return recentIds.map((id) => byId.get(id)).filter((u): u is UtilityCardDef => Boolean(u));
+  }, [recentIds, availableUtilities]);
 
   const counts = useMemo(() => {
     const map: Record<UtilityCategoryKey, number> = {
@@ -825,23 +1177,29 @@ export const OfficeUtilitiesDirectory: React.FC<{
   }, [availableUtilities]);
 
   const filteredTools = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (q) {
-      return availableUtilities.filter(
-        (u) =>
-          u.titleVi.toLowerCase().includes(q) ||
-          u.titleEn.toLowerCase().includes(q) ||
-          u.descVi.toLowerCase().includes(q) ||
-          u.keywords.toLowerCase().includes(q)
-      );
+    const normalizedQ = normalizeViSearch(query);
+    const tokens = normalizedQ ? normalizedQ.split(' ').filter(Boolean) : [];
+    let list = availableUtilities;
+    if (tokens.length > 0) {
+      list = indexedUtilities
+        .filter((item) => tokens.every((tok) => item.searchBlob.includes(tok)))
+        .map((item) => item.tool);
+    } else if (activeCat === 'featured') {
+      list = availableUtilities.filter((u) => u.featured);
+    } else if (activeCat !== 'all') {
+      list = availableUtilities.filter((u) => u.category === activeCat);
     }
-    if (activeCat === 'featured') return availableUtilities.filter((u) => u.featured);
-    if (activeCat === 'all') return availableUtilities;
-    return availableUtilities.filter((u) => u.category === activeCat);
-  }, [activeCat, query, availableUtilities]);
+    if (pricingFilter === 'free') {
+      return list.filter((u) => u.pricing === '0đ');
+    }
+    if (pricingFilter === 'ai') {
+      return list.filter((u) => u.pricing === 'AI' || u.pricing === '0đ+AI');
+    }
+    return list;
+  }, [activeCat, pricingFilter, query, availableUtilities, indexedUtilities]);
 
   const hasSearch = query.trim().length > 0;
-  const shouldClamp = !hasSearch && !expanded && filteredTools.length > 9;
+  const shouldClamp = !hasSearch && !expanded && pricingFilter === 'all' && filteredTools.length > 9;
   const visibleTools = shouldClamp ? filteredTools.slice(0, 9) : filteredTools;
   const hiddenCount = filteredTools.length - visibleTools.length;
 
@@ -856,17 +1214,18 @@ export const OfficeUtilitiesDirectory: React.FC<{
               : `Office Utilities Hub (${availableUtilities.length})`}
           </h2>
           <span className="text-xs text-slate-500 dark:text-slate-400">
-            {isVi ? 'Chú thích đầy đủ · Đa số chạy 0đ trực tiếp tại máy' : 'Full descriptions · Mostly 0đ on-device'}
+            {isVi ? 'Tìm không dấu siêu tốc · Di chuột nạp sẵn · Đa số chạy 0đ tại máy' : 'Instant search · Hover prefetch · Mostly 0đ on-device'}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="relative flex-1 sm:w-64">
+          <div className="relative flex-1 sm:w-68">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
+              ref={searchInputRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={isVi ? 'Tìm: VietQR, giáp lai, ký số, wiki...' : 'Search: VietQR, seal, eSign, wiki...'}
+              placeholder={isVi ? 'Tìm nhanh (/): luong, giap lai, vietqr, wiki...' : 'Quick search (/): VietQR, seal, eSign...'}
               className="w-full pl-8 pr-6 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
             />
             {query && (
@@ -881,7 +1240,8 @@ export const OfficeUtilitiesDirectory: React.FC<{
           </div>
           <button
             type="button"
-            onClick={() => onLaunchTool('command_palette')}
+            onMouseEnter={() => onPrefetchTool?.('command_palette')}
+            onClick={() => handleLaunchWithRecent('command_palette')}
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-blue-500 text-xs font-semibold text-slate-700 dark:text-slate-200 shrink-0"
             title={isVi ? 'Mở Thanh lệnh nhanh toàn cục (Ctrl + K)' : 'Open Global Command Palette (Ctrl + K)'}
           >
@@ -891,9 +1251,50 @@ export const OfficeUtilitiesDirectory: React.FC<{
         </div>
       </div>
 
-      {/* Category Filter Tabs + Expand Toggle */}
+      {/* Recently Used Quick-Launch Strip (0ms 1-click re-open) */}
+      {!hasSearch && recentTools.length > 0 && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 pr-1">
+            <Clock className="w-3 h-3 text-blue-500" />
+            <span>{isVi ? 'Dùng gần đây:' : 'Recent:'}</span>
+          </span>
+          {recentTools.map((tool) => {
+            const IconComp = tool.icon;
+            return (
+              <button
+                key={`recent_${tool.id}`}
+                type="button"
+                onMouseEnter={() => onPrefetchTool?.(tool.id)}
+                onFocus={() => onPrefetchTool?.(tool.id)}
+                onClick={() => handleLaunchWithRecent(tool.id)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800/70 hover:border-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 text-[11.5px] font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap transition-colors shrink-0"
+              >
+                <IconComp className="w-3 h-3 text-blue-600 dark:text-blue-400 shrink-0" />
+                <span className="max-w-[175px] truncate">{isVi ? tool.titleVi : tool.titleEn}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => {
+              setRecentIds([]);
+              try {
+                localStorage.removeItem(RECENT_UTILS_KEY);
+              } catch {
+                // ignore
+              }
+            }}
+            className="text-[10.5px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 px-1.5 py-1 shrink-0"
+            title={isVi ? 'Xóa lịch sử dùng gần đây' : 'Clear recent tools'}
+          >
+            {isVi ? 'Xóa' : 'Clear'}
+          </button>
+        </div>
+      )}
+
+      {/* Category Filter Tabs + Pricing Filter + Expand Toggle */}
       {!hasSearch && (
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 -mx-0.5 px-0.5">
             {CATEGORIES.map((cat) => {
               const active = activeCat === cat.key;
@@ -924,25 +1325,52 @@ export const OfficeUtilitiesDirectory: React.FC<{
             })}
           </div>
 
-          {filteredTools.length > 9 && (
-            <button
-              type="button"
-              onClick={() => setExpanded((v) => !v)}
-              className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0"
-            >
-              {expanded ? (
-                <>
-                  <span>{isVi ? 'Thu gọn' : 'Show less'}</span>
-                  <ChevronUp className="w-3.5 h-3.5" />
-                </>
-              ) : (
-                <>
-                  <span>{isVi ? `Xem tất cả (+${hiddenCount})` : `View all (+${hiddenCount})`}</span>
-                  <ChevronDown className="w-3.5 h-3.5" />
-                </>
-              )}
-            </button>
-          )}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Compact 0đ vs AI mode switcher */}
+            <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-0.5 text-[11px] font-semibold">
+              {(
+                [
+                  { id: 'all' as const, label: isVi ? 'Tất cả' : 'All' },
+                  { id: 'free' as const, label: isVi ? '0đ Tại máy' : '0đ Local' },
+                  { id: 'ai' as const, label: isVi ? 'Có AI' : 'AI' },
+                ]
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPricingFilter(opt.id)}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md transition-colors ${
+                    pricingFilter === opt.id
+                      ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-2xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {opt.id === 'ai' && <Sparkles className="w-2.5 h-2.5" />}
+                  <span>{opt.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {filteredTools.length > 9 && pricingFilter === 'all' && (
+              <button
+                type="button"
+                onClick={() => setExpanded((v) => !v)}
+                className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0"
+              >
+                {expanded ? (
+                  <>
+                    <span>{isVi ? 'Thu gọn' : 'Show less'}</span>
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  </>
+                ) : (
+                  <>
+                    <span>{isVi ? `Xem tất cả (+${hiddenCount})` : `View all (+${hiddenCount})`}</span>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -968,11 +1396,13 @@ export const OfficeUtilitiesDirectory: React.FC<{
                   key={tool.id}
                   role="button"
                   tabIndex={0}
-                  onClick={() => onLaunchTool(tool.id)}
+                  onMouseEnter={() => onPrefetchTool?.(tool.id)}
+                  onFocus={() => onPrefetchTool?.(tool.id)}
+                  onClick={() => handleLaunchWithRecent(tool.id)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      onLaunchTool(tool.id);
+                      handleLaunchWithRecent(tool.id);
                     }
                   }}
                   className="group text-left p-3 rounded-xl bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200/90 dark:border-slate-800 hover:border-blue-500 hover:bg-white dark:hover:bg-slate-900 transition-colors flex items-start gap-2.5 min-w-0 cursor-pointer"
@@ -993,7 +1423,7 @@ export const OfficeUtilitiesDirectory: React.FC<{
                               : 'text-indigo-600 dark:text-indigo-400'
                           }`}
                         >
-                          {tool.pricing}
+                          {isVi ? tool.pricing : tool.pricing === '0đ' ? 'Free' : tool.pricing === '0đ+AI' ? 'Free+AI' : tool.pricing}
                         </span>
                         {onTogglePinTool && (
                           <button
@@ -1007,7 +1437,15 @@ export const OfficeUtilitiesDirectory: React.FC<{
                                 ? 'text-amber-500 bg-amber-50 dark:bg-amber-950/40'
                                 : 'text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800'
                             }`}
-                            title={isPinned ? 'Bỏ ghim khỏi Top 5 Hub' : 'Ghim vào Top 5 Hub'}
+                            title={
+                              isVi
+                                ? isPinned
+                                  ? 'Bỏ ghim khỏi Top 5 Hub'
+                                  : 'Ghim vào Top 5 Hub'
+                                : isPinned
+                                ? 'Unpin from Top 5 Hub'
+                                : 'Pin to Top 5 Hub'
+                            }
                           >
                             <Star className={`w-3.5 h-3.5 ${isPinned ? 'fill-current' : ''}`} />
                           </button>
@@ -1020,7 +1458,7 @@ export const OfficeUtilitiesDirectory: React.FC<{
                               onShareTool(tool.id, isVi ? tool.titleVi : tool.titleEn);
                             }}
                             className="p-1 rounded-md text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors"
-                            title="Sao chép đường dẫn chia sẻ tiện ích này"
+                            title={isVi ? 'Sao chép đường dẫn chia sẻ tiện ích này' : 'Copy share link for this tool'}
                           >
                             <Link2 className="w-3.5 h-3.5" />
                           </button>

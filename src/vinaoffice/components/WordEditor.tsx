@@ -212,6 +212,7 @@ import {
 import { LegalContractAuditorModal } from './VinaEnterpriseSuiteModals';
 import { VinaDocProMaxModal } from './VinaDocProMaxModal';
 import { VinaDocApexModal } from './VinaDocApexModal';
+import { VinaDocNd30CheckerModal } from './VinaDocNd30CheckerModal';
 import { DocToVinaSlideModal } from './VinaSlideAndIndustryModals';
 import { ApprovalAndProtectedShareModal } from './ApprovalAndProtectedShareModal';
 import { BilingualContractModal } from './BilingualAndPdfBinderModals';
@@ -831,6 +832,7 @@ export const WordEditor: React.FC<WordEditorProps> = ({
   const [showStrictClauseDrawer, setShowStrictClauseDrawer] = useState(false);
   const [showVinaDocProMaxModal, setShowVinaDocProMaxModal] = useState(false);
   const [showVinaDocApexModal, setShowVinaDocApexModal] = useState(false);
+  const [showNd30CheckerModal, setShowNd30CheckerModal] = useState(false);
   const [strictCollabMode, setStrictCollabMode] = useState(false);
   const [showNavigatorDrawer, setShowNavigatorDrawer] = useState(false);
   const [showGoogleProMenu, setShowGoogleProMenu] = useState(false);
@@ -2790,6 +2792,63 @@ export const WordEditor: React.FC<WordEditorProps> = ({
         run: () => setShowMeetingModal(true),
       },
       {
+        id: 'callout',
+        cmd: '/callout',
+        label: 'Chèn Khung Callout nổi bật (Lưu ý / Điểm nhấn)',
+        desc: 'Hộp nhấn màu xanh dương với viền trái sang trọng',
+        run: () =>
+          insertHtmlAtCursor(
+            `<div style="margin:12px 0;padding:12px 16px;border-left:4px solid #2563eb;background:#eff6ff;border-radius:8px;color:#1e3a8a;"><div style="font-weight:700;margin-bottom:4px;">💡 Điểm nhấn / Lưu ý quan trọng</div><div>Nhập thông tin trọng tâm, kết luận hoặc hướng dẫn thực hiện tại đây...</div></div><p></p>`
+          ),
+      },
+      {
+        id: 'checklist',
+        cmd: '/checklist',
+        label: 'Chèn Danh sách Checklist công việc',
+        desc: 'Danh sách đầu mục kiểm tra với ô tích rõ ràng',
+        run: () =>
+          insertHtmlAtCursor(
+            `<div style="margin:12px 0;padding:12px 16px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;"><div style="font-weight:700;color:#0f172a;margin-bottom:8px;">☑️ Danh mục Công việc Cần hoàn thành</div><p style="margin:4px 0;">☐ Hạng mục 1: Rà soát tài liệu &amp; phê duyệt đề cương</p><p style="margin:4px 0;">☐ Hạng mục 2: Phân công nhân sự &amp; ấn định mốc thời gian</p><p style="margin:4px 0;">☐ Hạng mục 3: Tổng hợp báo cáo &amp; nghiệm thu kết quả</p></div><p></p>`
+          ),
+      },
+      {
+        id: 'ky2ben',
+        cmd: '/ky2ben',
+        label: 'Chèn Khối Chữ ký 2 bên (Bên A – Bên B)',
+        desc: 'Bảng 2 cột ký tên đóng dấu chuẩn hợp đồng / biên bản',
+        run: () =>
+          insertHtmlAtCursor(
+            `<table style="width:100%;border-collapse:collapse;border:none;margin:18px 0;"><tr><td style="width:50%;border:none;text-align:center;vertical-align:top;padding:8px;"><div style="font-weight:700;">ĐẠI DIỆN BÊN A</div><div style="font-style:italic;font-size:11pt;color:#64748b;">(Ký, ghi rõ họ tên và đóng dấu)</div><div style="height:68px;"></div><div style="font-weight:700;">.......................................</div></td><td style="width:50%;border:none;text-align:center;vertical-align:top;padding:8px;"><div style="font-weight:700;">ĐẠI DIỆN BÊN B</div><div style="font-style:italic;font-size:11pt;color:#64748b;">(Ký, ghi rõ họ tên và đóng dấu)</div><div style="height:68px;"></div><div style="font-weight:700;">.......................................</div></td></tr></table><p></p>`
+          ),
+      },
+      {
+        id: 'baogia',
+        cmd: '/baogia',
+        label: 'Chèn Bảng Báo giá & Dự toán chuẩn VAT',
+        desc: 'Bảng hạng mục, ĐVT, SL, Đơn giá & Thành tiền',
+        run: () =>
+          insertHtmlAtCursor(
+            `<table style="width:100%;border-collapse:collapse;margin:12px 0;font-size:11pt;"><thead><tr style="background:#1e3a8a;color:#ffffff;"><th style="border:1px solid #cbd5e1;padding:8px;text-align:center;width:8%;">STT</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:left;">Hạng mục / Dịch vụ</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:center;width:12%;">ĐVT</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;width:10%;">SL</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;width:18%;">Đơn giá (VNĐ)</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;width:18%;">Thành tiền (VNĐ)</th></tr></thead><tbody><tr><td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">1</td><td style="border:1px solid #cbd5e1;padding:7px;">Gói tư vấn &amp; triển khai giải pháp</td><td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">Gói</td><td style="border:1px solid #cbd5e1;padding:7px;text-align:right;">1</td><td style="border:1px solid #cbd5e1;padding:7px;text-align:right;">25.000.000</td><td style="border:1px solid #cbd5e1;padding:7px;text-align:right;font-weight:700;">25.000.000</td></tr><tr><td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">2</td><td style="border:1px solid #cbd5e1;padding:7px;">Đào tạo vận hành &amp; chuyển giao</td><td style="border:1px solid #cbd5e1;padding:7px;text-align:center;">Buổi</td><td style="border:1px solid #cbd5e1;padding:7px;text-align:right;">2</td><td style="border:1px solid #cbd5e1;padding:7px;text-align:right;">3.500.000</td><td style="border:1px solid #cbd5e1;padding:7px;text-align:right;font-weight:700;">7.000.000</td></tr><tr style="background:#f1f5f9;"><td colspan="5" style="border:1px solid #cbd5e1;padding:8px;text-align:right;font-weight:700;">TỔNG CỘNG (Chưa VAT 8%)</td><td style="border:1px solid #cbd5e1;padding:8px;text-align:right;font-weight:800;color:#1d4ed8;">32.000.000 đ</td></tr></tbody></table><p></p>`
+          ),
+      },
+      {
+        id: 'swot',
+        cmd: '/swot',
+        label: 'Chèn Ma trận Phân tích SWOT 4 màu',
+        desc: 'Điểm mạnh · Điểm yếu · Cơ hội · Thách thức trực quan',
+        run: () =>
+          insertHtmlAtCursor(
+            `<table style="width:100%;border-collapse:separate;border-spacing:8px;margin:12px 0;"><tr><td style="width:50%;background:#ecfdf5;border:1.5px solid #10b981;border-radius:10px;padding:12px;vertical-align:top;"><div style="font-weight:800;color:#047857;margin-bottom:6px;">S · ĐIỂM MẠNH (Strengths)</div><div>• Đội ngũ chuyên môn giàu kinh nghiệm.<br/>• Hệ thống vận hành chuẩn hóa, linh hoạt.</div></td><td style="width:50%;background:#fff1f2;border:1.5px solid #f43f5e;border-radius:10px;padding:12px;vertical-align:top;"><div style="font-weight:800;color:#be123c;margin-bottom:6px;">W · ĐIỂM YẾU (Weaknesses)</div><div>• Nguồn lực ngân sách giai đoạn đầu còn giới hạn.<br/>• Cần đồng bộ thêm dữ liệu liên phòng ban.</div></td></tr><tr><td style="width:50%;background:#eff6ff;border:1.5px solid #3b82f6;border-radius:10px;padding:12px;vertical-align:top;"><div style="font-weight:800;color:#1d4ed8;margin-bottom:6px;">O · CƠ HỘI (Opportunities)</div><div>• Xu hướng chuyển đổi số mạnh mẽ toàn ngành.<br/>• Chính sách hỗ trợ và nhu cầu thị trường tăng cao.</div></td><td style="width:50%;background:#fffbeb;border:1.5px solid #f59e0b;border-radius:10px;padding:12px;vertical-align:top;"><div style="font-weight:800;color:#b45309;margin-bottom:6px;">T · THÁCH THỨC (Threats)</div><div>• Cạnh tranh gay gắt về tốc độ đổi mới.<br/>• Yêu cầu ngày càng cao về bảo mật &amp; tuân thủ.</div></td></tr></table><p></p>`
+          ),
+      },
+      {
+        id: 'nd30',
+        cmd: '/nd30',
+        label: 'Mở Kiểm định & Chuẩn hóa NĐ30/2020/NĐ-CP',
+        desc: 'Chấm điểm 0–100 thể thức hành chính & chuẩn hóa 1 chạm',
+        run: () => setShowNd30CheckerModal(true),
+      },
+      {
         id: 'ngay',
         cmd: '/ngay',
         label: 'Chèn Ngày tháng hôm nay (VN)',
@@ -4002,25 +4061,60 @@ export const WordEditor: React.FC<WordEditorProps> = ({
     notify(lang === 'vi' ? 'Đã tạo Textbox có 8 handle kéo giãn!' : 'Inserted resizable Textbox!');
   };
 
+  const compressImageFileToDataUrl = (
+    file: File,
+    maxW = 1280,
+    quality = 0.82
+  ): Promise<{ dataUrl: string; width: number; height: number; savedPct: number }> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Failed to read image'));
+      reader.onload = () => {
+        const origDataUrl = String(reader.result || '');
+        const img = new Image();
+        img.onerror = () => reject(new Error('Invalid image'));
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const scale = Math.min(1, maxW / Math.max(1, img.width));
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve({ dataUrl: origDataUrl, width: canvas.width, height: canvas.height, savedPct: 0 });
+            return;
+          }
+          // Preserve white backdrop when converting large PNG screenshots to compact JPEG
+          const preferPng = file.type === 'image/png' && file.size < 160 * 1024;
+          if (!preferPng) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const mime = preferPng ? 'image/png' : 'image/jpeg';
+          let compressed = canvas.toDataURL(mime, quality);
+          // Second pass if still > 280KB so multi-image docs stay comfortably under Firestore 1MB limit
+          if (compressed.length > 380_000 && !preferPng) {
+            compressed = canvas.toDataURL('image/jpeg', 0.68);
+          }
+          const savedPct =
+            origDataUrl.length > 0
+              ? Math.max(0, Math.round(((origDataUrl.length - compressed.length) / origDataUrl.length) * 100))
+              : 0;
+          resolve({ dataUrl: compressed, width: canvas.width, height: canvas.height, savedPct });
+        };
+        img.src = origDataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>, asFloating: boolean) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const maxW = 800;
-        const scale = Math.min(1, maxW / img.width);
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const isPng = file.type === 'image/png';
-        const compressed = canvas.toDataURL(isPng ? 'image/png' : 'image/jpeg', 0.85);
+    void compressImageFileToDataUrl(file, 1280, 0.82)
+      .then(({ dataUrl: compressed, width, height, savedPct }) => {
         if (asFloating) {
-          const boxW = Math.min(340, canvas.width);
-          const boxH = Math.round((boxW / Math.max(1, canvas.width)) * canvas.height);
+          const boxW = Math.min(340, width);
+          const boxH = Math.round((boxW / Math.max(1, width)) * height);
           addFloatingObject({
             kind: 'image',
             x: 120,
@@ -4031,17 +4125,26 @@ export const WordEditor: React.FC<WordEditorProps> = ({
             rounded: 8,
             shadow: true,
           });
-          notify(lang === 'vi' ? 'Đã chèn ảnh tự do có 8 nút kéo & canh lề!' : 'Inserted floating image with 8 handles!');
-        } else {
-          insertHtmlAtCursor(
-            `<p><img src="${compressed}" alt="${file.name}" style="width:70%;height:auto;border-radius:8px;display:block;margin:12px auto;" /></p>`
+          notify(
+            lang === 'vi'
+              ? `Đã chèn ảnh tự do${savedPct > 15 ? ` (nén nhẹ ${savedPct}%)` : ''}!`
+              : `Inserted floating image${savedPct > 15 ? ` (${savedPct}% smaller)` : ''}!`
           );
-          notify(lang === 'vi' ? 'Bấm trực tiếp vào ảnh để chỉnh kích thước & canh lề.' : 'Click the image to resize & align.');
+        } else {
+          const safeAlt = file.name.replace(/"/g, '');
+          insertHtmlAtCursor(
+            `<p><img src="${compressed}" alt="${safeAlt}" style="width:70%;height:auto;border-radius:8px;display:block;margin:12px auto;" /></p>`
+          );
+          notify(
+            lang === 'vi'
+              ? `Đã chèn ảnh${savedPct > 15 ? ` (tự động nén ${savedPct}% tối ưu lưu đám mây)` : ''}. Bấm vào ảnh để chỉnh kích thước.`
+              : `Image inserted${savedPct > 15 ? ` (${savedPct}% compressed)` : ''}. Click image to resize.`
+          );
         }
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
+      })
+      .catch(() => {
+        notify(lang === 'vi' ? 'Không thể đọc tệp ảnh này.' : 'Unable to read image file.');
+      });
     e.target.value = '';
   };
 
@@ -5747,6 +5850,19 @@ export const WordEditor: React.FC<WordEditorProps> = ({
 
         {/* Clean, Non-Overlapping Right Action Cluster */}
         <div className="flex items-center gap-1 pb-1 pl-1.5 border-l border-white/15 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowNd30CheckerModal(true)}
+            className="flex items-center gap-1 px-2 py-1 rounded text-[11px] font-bold whitespace-nowrap bg-rose-500/90 hover:bg-rose-500 text-white transition-colors shadow-2xs shrink-0"
+            title={
+              lang === 'vi'
+                ? 'Kiểm định điểm thể thức Nghị định 30/2020/NĐ-CP & Chuẩn hóa 1 chạm'
+                : 'Decree 30/2020/ND-CP Compliance Grader & 1-Click Formatter'
+            }
+          >
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+            <span>NĐ30</span>
+          </button>
           <button
             type="button"
             onClick={() => setShowVinaDocApexModal(true)}
@@ -10423,8 +10539,27 @@ export const WordEditor: React.FC<WordEditorProps> = ({
                     setIsEditorEmpty(false);
                     const cd = e.clipboardData;
                     if (!cd) return;
-                    // Let image file pastes pass through naturally
-                    if (cd.files && cd.files.length > 0) return;
+                    // Auto-compress pasted clipboard image files to prevent oversized base64 payloads
+                    if (cd.files && cd.files.length > 0) {
+                      const imgFile = Array.from(cd.files).find((f) => f.type.startsWith('image/'));
+                      if (imgFile) {
+                        e.preventDefault();
+                        void compressImageFileToDataUrl(imgFile, 1280, 0.82)
+                          .then(({ dataUrl: compressed, savedPct }) => {
+                            insertHtmlAtCursor(
+                              `<p><img src="${compressed}" alt="Pasted image" style="width:72%;height:auto;border-radius:8px;display:block;margin:12px auto;" /></p>`
+                            );
+                            notify(
+                              lang === 'vi'
+                                ? `Đã dán & tự động nén ảnh${savedPct > 10 ? ` (giảm ${savedPct}% dung lượng)` : ''}!`
+                                : `Pasted & auto-compressed image${savedPct > 10 ? ` (${savedPct}% smaller)` : ''}!`
+                            );
+                          })
+                          .catch(() => {});
+                        return;
+                      }
+                      return;
+                    }
                     const plain = cd.getData('text/plain') || '';
                     const htmlData = cd.getData('text/html') || '';
                     if (!plain && !htmlData) return;
@@ -11016,7 +11151,7 @@ export const WordEditor: React.FC<WordEditorProps> = ({
                       {lang === 'vi' ? 'Xóa' : 'Clear'}
                     </button>
                   </div>
-                  <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 max-h-64 overflow-y-auto text-xs word-editor-canvas" dangerouslySetInnerHTML={{ __html: aiPreviewHtml }} />
+                  <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 max-h-64 overflow-y-auto text-xs word-editor-canvas" dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(aiPreviewHtml) }} />
                   <div className="grid grid-cols-2 gap-2">
                     <button type="button" onClick={() => applyAiResult('insert')} className="py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium">
                       {t(lang, 'wordInsertBelow')}
@@ -13353,6 +13488,27 @@ export const WordEditor: React.FC<WordEditorProps> = ({
           onCreatePptDoc={onCreatePptDoc}
           onCreateExcelDoc={onCreateExcelDoc}
           onCreateWordDoc={onCreateWordDoc}
+        />
+      )}
+      {showNd30CheckerModal && (
+        <VinaDocNd30CheckerModal
+          open={showNd30CheckerModal}
+          lang={lang}
+          title={title}
+          payload={{ ...payload, html: editorRef.current?.innerHTML ?? payload.html }}
+          onApplyPayload={(nextPayload, toast) => {
+            const clean = sanitizeDocumentHtml(nextPayload.html);
+            if (editorRef.current) {
+              editorRef.current.innerHTML = clean;
+            }
+            onChange({ ...nextPayload, html: clean });
+            notify(toast);
+          }}
+          onInsertBlock={(blockHtml, toast) => {
+            insertHtmlAtCursor(blockHtml);
+            notify(toast);
+          }}
+          onClose={() => setShowNd30CheckerModal(false)}
         />
       )}
       {floatingSelBar && !isDocLocked && (

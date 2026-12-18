@@ -262,16 +262,16 @@ export const VcbCurrencyConverterPanel: React.FC<LivePanelProps> = ({ lang, onSt
   const quickPresets = fromCode === 'VND' ? [1000000, 5000000, 10000000, 50000000] : [100, 500, 1000, 5000];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-5">
       {/* Top Converter Section */}
-      <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Coins className="w-4 h-4 text-emerald-600" />
-              <span>{isVi ? 'Quy đổi Tiền tệ theo Tỷ giá Vietcombank (VCB) Realtime' : 'Vietcombank Realtime Currency Converter'}</span>
+      <div className="p-3 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 sm:space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 sm:gap-3 pb-2 sm:pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5 sm:gap-2">
+              <Coins className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span className="truncate">{isVi ? 'Quy đổi Tiền tệ VCB Realtime' : 'Vietcombank Realtime Currency Converter'}</span>
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
               {meta
                 ? `${meta.source} · Cập nhật: ${meta.updatedAt}`
                 : isVi
@@ -279,12 +279,12 @@ export const VcbCurrencyConverterPanel: React.FC<LivePanelProps> = ({ lang, onSt
                 : 'Connecting to live Vietcombank exchange rate feed...'}
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => void loadRates(true)}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>{isVi ? 'Làm mới VCB' : 'Refresh'}</span>
@@ -293,7 +293,7 @@ export const VcbCurrencyConverterPanel: React.FC<LivePanelProps> = ({ lang, onSt
               type="button"
               onClick={handleExportCsv}
               disabled={rates.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-semibold whitespace-nowrap"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-[11px] sm:text-xs font-semibold whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{isVi ? 'Xuất CSV' : 'Export CSV'}</span>
@@ -898,28 +898,28 @@ export const WeatherAndWorldClockPanel: React.FC<LivePanelProps> = ({ lang, onSt
   ).padStart(2, '0')}`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-6">
       {/* SECTION 1: LIVE WORLD CLOCK & INTERNATIONAL MEETING PLANNER */}
-      <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Globe className="w-4 h-4 text-blue-600" />
-              <span>{isVi ? 'Đồng hồ Thế giới Realtime & Quy đổi Giờ họp Quốc tế' : 'Live World Clock & Meeting Planner'}</span>
+      <div className="p-3 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5 sm:space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3 pb-2 sm:pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5 sm:gap-2">
+              <Globe className="w-4 h-4 text-blue-600 shrink-0" />
+              <span className="truncate">{isVi ? 'Đồng hồ Thế giới & Quy đổi Giờ họp' : 'Live World Clock & Meeting Planner'}</span>
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {isVi
                 ? 'Theo dõi chính xác giờ từng múi giờ, nhận diện giờ hành chính đối tác và chọn khung giờ họp xuyên biên giới.'
                 : 'Track live global timezones, business hours, and plan cross-border meetings effortlessly.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <div className="inline-flex items-center gap-0.5 sm:gap-1 p-0.5 sm:p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
               <button
                 type="button"
                 onClick={() => setPlannerMode(false)}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap ${
+                className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap ${
                   !plannerMode
                     ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400'
@@ -930,7 +930,7 @@ export const WeatherAndWorldClockPanel: React.FC<LivePanelProps> = ({ lang, onSt
               <button
                 type="button"
                 onClick={() => setPlannerMode(true)}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap ${
+                className={`px-2 sm:px-3 py-1 sm:py-1.5 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap ${
                   plannerMode
                     ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400'
@@ -941,11 +941,11 @@ export const WeatherAndWorldClockPanel: React.FC<LivePanelProps> = ({ lang, onSt
             </div>
 
             {availableToAdd.length > 0 && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1 sm:gap-1.5 flex-1 sm:flex-none min-w-0">
                 <select
                   value={addClockId}
                   onChange={(e) => setAddClockId(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                  className="flex-1 sm:flex-none min-w-0 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] sm:text-xs"
                 >
                   <option value="">{isVi ? '+ Thêm thành phố...' : '+ Add city...'}</option>
                   {availableToAdd.map((c) => (
@@ -962,10 +962,10 @@ export const WeatherAndWorldClockPanel: React.FC<LivePanelProps> = ({ lang, onSt
                     setPinnedClockIds((prev) => [...prev, addClockId]);
                     setAddClockId('');
                   }}
-                  className="p-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white"
+                  className="p-1 sm:p-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white shrink-0"
                   title="Thêm múi giờ"
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
               </div>
             )}
@@ -974,7 +974,7 @@ export const WeatherAndWorldClockPanel: React.FC<LivePanelProps> = ({ lang, onSt
 
         {/* Interactive Meeting Planner Slider */}
         {plannerMode && (
-          <div className="p-3.5 rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="p-2.5 sm:p-3.5 rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
             <div className="flex items-center gap-2 shrink-0">
               <Clock className="w-4 h-4 text-blue-600" />
               <span className="text-xs font-bold text-slate-900 dark:text-white">
@@ -994,34 +994,34 @@ export const WeatherAndWorldClockPanel: React.FC<LivePanelProps> = ({ lang, onSt
           </div>
         )}
 
-        {/* World Clocks Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* World Clocks Grid — 2 Columns on Mobile so 4+ Cities Fit Inside 1 Screen */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
           {pinnedCities.map((city) => {
             const info = getTimeInZone(effectiveReferenceDate, city.timezone);
             const diffText =
               info.diffHours === 0
                 ? 'Cùng giờ VN'
                 : info.diffHours > 0
-                ? `+${info.diffHours} giờ so với VN`
-                : `${info.diffHours} giờ so với VN`;
+                ? `+${info.diffHours}g so với VN`
+                : `${info.diffHours}g so với VN`;
             return (
               <div
                 key={city.id}
                 onClick={() => setSelectedCity(city)}
-                className={`group p-3.5 rounded-xl border transition-colors cursor-pointer ${
+                className={`group p-2.5 sm:p-3.5 rounded-xl border transition-colors cursor-pointer min-w-0 ${
                   selectedCity.id === city.id
                     ? 'border-blue-500 bg-blue-50/40 dark:bg-blue-950/25'
                     : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start justify-between gap-1.5">
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{city.name}</div>
-                    <div className="text-[11px] text-slate-500 truncate">
+                    <div className="text-[11.5px] sm:text-xs font-bold text-slate-900 dark:text-white truncate">{city.name}</div>
+                    <div className="text-[10px] sm:text-[11px] text-slate-500 truncate">
                       {city.country} · {info.utcLabel}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-0.5 shrink-0">
                     {info.isDaytime ? (
                       <Sun className="w-3.5 h-3.5 text-amber-500" />
                     ) : (
@@ -1043,17 +1043,17 @@ export const WeatherAndWorldClockPanel: React.FC<LivePanelProps> = ({ lang, onSt
                   </div>
                 </div>
 
-                <div className="mt-2.5 text-2xl font-extrabold font-mono tabular-nums tracking-tight text-slate-900 dark:text-white">
+                <div className="mt-1.5 sm:mt-2.5 text-lg sm:text-2xl font-extrabold font-mono tabular-nums tracking-tight text-slate-900 dark:text-white">
                   {plannerMode ? info.timeStr.slice(0, 5) : info.timeStr}
                 </div>
 
-                <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                  <span>{info.dateStr}</span>
-                  <span className={info.isBusinessHours ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-slate-400'}>
-                    {info.isBusinessHours ? 'Giờ hành chính' : 'Ngoài giờ'}
+                <div className="mt-1 sm:mt-1.5 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+                  <span className="truncate">{info.dateStr}</span>
+                  <span className={`shrink-0 ${info.isBusinessHours ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-slate-400'}`}>
+                    {info.isBusinessHours ? 'Hành chính' : 'Ngoài giờ'}
                   </span>
                 </div>
-                <div className="mt-0.5 text-[10px] text-slate-400">{diffText}</div>
+                <div className="mt-0.5 text-[9.5px] sm:text-[10px] text-slate-400 truncate">{diffText}</div>
               </div>
             );
           })}
@@ -1061,8 +1061,8 @@ export const WeatherAndWorldClockPanel: React.FC<LivePanelProps> = ({ lang, onSt
       </div>
 
       {/* SECTION 2: REALTIME WEATHER & 7-DAY FORECAST */}
-      <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div className="p-3 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3 sm:space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 sm:gap-3 pb-2 sm:pb-3 border-b border-slate-100 dark:border-slate-800">
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <CloudSun className="w-4 h-4 text-sky-600" />

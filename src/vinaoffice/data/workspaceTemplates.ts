@@ -26,6 +26,7 @@ import {
   buildThesisDeck8,
   RICH_SLIDE_IMAGES,
 } from './richSlideTemplates';
+import { RICH_VIETNAMESE_TEMPLATES } from './richVietnameseTemplates';
 
 export interface WorkspaceTemplateItem {
   id: string;
@@ -130,6 +131,8 @@ function buildPptDeck(theme: PptPayload['theme'], slides: PptPayload['slides']):
 }
 
 export const WORKSPACE_TEMPLATES: WorkspaceTemplateItem[] = [
+  // ---- MẪU MỚI NỔI BẬT: GIÁO ÁN CV5512 · KẾ HOẠCH · ĐỀ ÁN · THAM LUẬN · SLIDE TƯƠNG TÁC ----
+  ...RICH_VIETNAMESE_TEMPLATES,
   // ---- FLAGSHIP VISUAL WORD TEMPLATES (Ảnh bìa + Biểu đồ SVG + Sơ đồ + Bảng KPI) ----
   {
     id: 'ws_word_exec_quarterly',

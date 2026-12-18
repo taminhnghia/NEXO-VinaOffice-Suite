@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -609,7 +610,7 @@ export const OrgChartAndRaciModal: React.FC<{
                 ))}
               </div>
 
-              <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white overflow-x-auto" dangerouslySetInnerHTML={{ __html: orgSvgString }} />
+              <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white overflow-x-auto" dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(orgSvgString) }} />
             </>
           ) : (
             <>

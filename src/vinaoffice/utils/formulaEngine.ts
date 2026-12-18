@@ -1584,6 +1584,54 @@ export function evaluateCell(
           if (!d1 || !d2) return '#VALUE!';
           return Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24));
         }
+        case 'TEXTBEFORE': {
+          const src = String(args[0] ?? '');
+          const delim = String(args[1] ?? '');
+          const inst = Math.trunc(toNumber(args[2] ?? 1) || 1);
+          if (!delim) return src;
+          const parts = src.split(delim);
+          if (parts.length <= 1) return args[3] !== undefined ? args[3] : '#N/A';
+          const idx = inst > 0 ? inst : parts.length + inst;
+          if (idx <= 0 || idx >= parts.length) return args[3] !== undefined ? args[3] : '#N/A';
+          return parts.slice(0, idx).join(delim);
+        }
+        case 'TEXTAFTER': {
+          const src = String(args[0] ?? '');
+          const delim = String(args[1] ?? '');
+          const inst = Math.trunc(toNumber(args[2] ?? 1) || 1);
+          if (!delim) return src;
+          const parts = src.split(delim);
+          if (parts.length <= 1) return args[3] !== undefined ? args[3] : '#N/A';
+          const idx = inst > 0 ? inst : parts.length + inst;
+          if (idx <= 0 || idx >= parts.length) return args[3] !== undefined ? args[3] : '#N/A';
+          return parts.slice(idx).join(delim);
+        }
+        case 'XMATCH': {
+          const needle = String(args[0] ?? '').trim().toLowerCase();
+          const list = args.slice(1).map((v) => String(v ?? '').trim().toLowerCase());
+          const found = list.findIndex((item) => item === needle);
+          return found >= 0 ? found + 1 : '#N/A';
+        }
+        case 'NPV': {
+          const rate = nums[0] ?? 0;
+          if (rate <= -1) return '#DIV/0!';
+          return nums.slice(1).reduce((acc, cf, idx) => acc + cf / Math.pow(1 + rate, idx + 1), 0);
+        }
+        case 'SUBTOTAL': {
+          const fnCode = Math.trunc(nums[0] ?? 9) % 100;
+          const vals = nums.slice(1);
+          if (vals.length === 0) return 0;
+          if (fnCode === 1) return vals.reduce((a, b) => a + b, 0) / vals.length;
+          if (fnCode === 2 || fnCode === 3) return vals.length;
+          if (fnCode === 4) return Math.max(...vals);
+          if (fnCode === 5) return Math.min(...vals);
+          if (fnCode === 6) return vals.reduce((a, b) => a * b, 1);
+          return vals.reduce((a, b) => a + b, 0);
+        }
+        case 'DOCNGAY': {
+          const d = parseFlexibleDate(args[0] ?? '') || new Date();
+          return `ngày ${String(d.getDate()).padStart(2, '0')} tháng ${String(d.getMonth() + 1).padStart(2, '0')} năm ${d.getFullYear()}`;
+        }
         default:
           return '#NAME?';
       }

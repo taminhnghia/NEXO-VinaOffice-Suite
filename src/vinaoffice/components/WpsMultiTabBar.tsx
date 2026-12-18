@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AppLanguage, DocType, OfficeDocument } from '../types';
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 
 export interface WpsMultiTabBarProps {
   lang: AppLanguage;
@@ -283,7 +284,7 @@ export const WpsSplitDocumentPane: React.FC<{
           <div
             className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-2xs prose prose-sm dark:prose-invert max-w-none text-[13px] leading-relaxed"
             dangerouslySetInnerHTML={{
-              __html: (doc.payload as { html?: string })?.html || '<p></p>',
+              __html: sanitizeDocumentHtml((doc.payload as { html?: string })?.html || '<p></p>'),
             }}
           />
         )}

@@ -92,6 +92,10 @@ const THEME_PALETTES: Record<SlideThemeId, { label: string; bg: string; accent: 
   terracotta: { label: 'Warm Studio', bg: '#fffbeb', accent: '#c2410c', text: '#1c1917', muted: '#57534e', cardBg: '#fef3c7' },
   royal: { label: 'Royal Violet', bg: '#1e1b4b', accent: '#a78bfa', text: '#f8fafc', muted: '#c7d2fe', cardBg: '#312e81' },
   obsidian: { label: 'Obsidian Gold', bg: '#09090b', accent: '#f59e0b', text: '#fafafa', muted: '#a1a1aa', cardBg: '#18181b' },
+  aurora: { label: 'Aurora Modern', bg: '#0f172a', accent: '#14b8a6', text: '#f8fafc', muted: '#99f6e4', cardBg: '#134e4a' },
+  swiss: { label: 'Swiss Editorial', bg: '#ffffff', accent: '#dc2626', text: '#111827', muted: '#4b5563', cardBg: '#111827' },
+  botanical: { label: 'Botanical Sage', bg: '#f7fee7', accent: '#15803d', text: '#14532d', muted: '#3f6212', cardBg: '#166534' },
+  cyber_slate: { label: 'Executive Cyan', bg: '#020617', accent: '#06b6d4', text: '#f8fafc', muted: '#94a3b8', cardBg: '#0f172a' },
 };
 
 function convertDraftsToPptPayload(drafts: GeneratedSlideDraft[], theme: SlideThemeId): PptPayload {

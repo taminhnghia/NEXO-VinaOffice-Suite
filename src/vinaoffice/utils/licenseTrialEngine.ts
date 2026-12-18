@@ -131,6 +131,29 @@ export function getEffectiveLicenseStatus(
   };
 }
 
+export function getSubscriptionExpiryStatus(profile: UserAccountProfile | null): {
+  hasExpiry: boolean;
+  daysLeft: number;
+  isExpired: boolean;
+  isExpiringSoon: boolean;
+  reminderDays: number;
+} {
+  const reminderDays = profile?.expiryReminderDays || 7;
+  const exp = profile?.planExpiresAt || 0;
+  if (!exp || exp <= 0) {
+    return { hasExpiry: false, daysLeft: 9999, isExpired: false, isExpiringSoon: false, reminderDays };
+  }
+  const diffMs = exp - Date.now();
+  const daysLeft = Math.ceil(diffMs / 86_400_000);
+  return {
+    hasExpiry: true,
+    daysLeft,
+    isExpired: diffMs <= 0,
+    isExpiringSoon: diffMs > 0 && daysLeft <= reminderDays,
+    reminderDays,
+  };
+}
+
 // ============================================================================
 // Shareable Deep-Link URL Helpers for EVERY Module, Tab & Utility
 // ============================================================================

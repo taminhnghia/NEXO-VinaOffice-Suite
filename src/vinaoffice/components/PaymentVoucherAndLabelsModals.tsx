@@ -1,3 +1,4 @@
+import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useMemo, useState } from 'react';
 import {
   Banknote,
@@ -684,7 +685,7 @@ export const OfficeLabelsAndAssetQrModal: React.FC<{
               <div className="text-[11px] font-semibold text-slate-500">{isVi ? 'Xem trước khổ giấy in A4 (2 cột):' : 'A4 2-Column Print Preview:'}</div>
               <div
                 className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white text-slate-900 p-4 max-h-[340px] overflow-y-auto"
-                dangerouslySetInnerHTML={{ __html: buildPrintableGridHtml() }}
+                dangerouslySetInnerHTML={{ __html: sanitizeDocumentHtml(buildPrintableGridHtml()) }}
               />
             </div>
           </div>

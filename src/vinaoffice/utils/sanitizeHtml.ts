@@ -43,7 +43,15 @@ const ALLOWED_CLASSES = new Set([
 ]);
 
 export function sanitizeDocumentHtml(rawHtml: string): string {
-  if (typeof window === 'undefined' || !rawHtml) return rawHtml || '';
+  if (!rawHtml) return '';
+  if (typeof window === 'undefined' || typeof DOMParser === 'undefined') {
+    return rawHtml
+      .replace(/<(script|style|iframe|object|embed|form|foreignobject)[^>]*>[\s\S]*?<\/\1>/gi, '')
+      .replace(/<(script|iframe|object|embed)[^>]*\/?>/gi, '')
+      .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/(href|src)\s*=\s*(["'])\s*(?:javascript|vbscript|data:text\/html)[^"']*\2/gi, '$1=""')
+      .replace(/url\s*\(\s*['"]?\s*(?:javascript|data:text\/html)[^)]*\)/gi, '');
+  }
   const parser = new DOMParser();
   const doc = parser.parseFromString(rawHtml, 'text/html');
 
@@ -81,11 +89,15 @@ export function sanitizeDocumentHtml(rawHtml: string): string {
             }
             continue;
           }
-          if (name === 'style' && /(expression\s*\(|javascript:|behavior\s*:|@import)/i.test(val)) {
+          if (name === 'style' && /(expression\s*\(|javascript:|vbscript:|behavior\s*:|@import|url\s*\(\s*['"]?\s*(?:javascript|data:text\/html))/i.test(val)) {
             el.removeAttribute('style');
             continue;
           }
-          if ((name === 'href' || name === 'src') && /^javascript:/i.test(val)) {
+          if (name === 'href' && /^(?:javascript|vbscript|data):/i.test(val)) {
+            el.removeAttribute(attr.name);
+            continue;
+          }
+          if (name === 'src' && /^(?:javascript|vbscript|data:text\/html|data:image\/svg\+xml)/i.test(val)) {
             el.removeAttribute(attr.name);
             continue;
           }
