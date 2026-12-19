@@ -327,7 +327,7 @@ export const KovaWikiGuidePage: React.FC<KovaWikiGuidePageProps> = ({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm hướng dẫn (ví dụ: hóa đơn ND123, GPS, chấm công QR...)"
+              placeholder="Tìm hướng dẫn (Alt+D, VinaOffice, Studio Lương, Hợp đồng, ND123...)"
               className="w-full h-10 pl-10 pr-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-950 transition-colors"
             />
             {searchQuery ? (

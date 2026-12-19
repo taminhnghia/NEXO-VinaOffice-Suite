@@ -763,7 +763,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <PWAInstallButton lang={lang} />
+              <PWAInstallButton
+                lang={lang}
+                isAuthenticated={true}
+                isManager={canManageAdminTabs}
+                userName={profile.displayName || ''}
+                userEmail={security.email || ''}
+              />
               <button
                 onClick={handleEnablePush}
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
@@ -776,7 +782,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           </section>
 
-          <AppInstallersCenter lang={lang} variant="embedded" />
+          <AppInstallersCenter
+            lang={lang}
+            variant="embedded"
+            isAuthenticated={true}
+            isManager={canManageAdminTabs}
+            userName={profile.displayName || ''}
+            userEmail={security.email || ''}
+          />
         </div>
       )}
 

@@ -87,7 +87,19 @@ export const WIKI_CATEGORIES: WikiCategory[] = [
     id: 'utilities-ops',
     index: '08',
     title: 'Tiện ích Thực chiến & Bảo mật',
-    description: 'Tạo đơn giọng nói, TV War-Room, chốt ngày, sao lưu và xử lý sự cố thường gặp.',
+    description: 'Tạo đơn giọng nói, TV War-Room, chốt ngày, sao lưu, hiệu năng và nâng cấp phiên bản.',
+  },
+  {
+    id: 'erp-master-ops',
+    index: '09',
+    title: 'NEXO ERP 37+ Phân hệ & Tác vụ 1 chạm',
+    description: 'Trung tâm điều hành Alt+D, tra cứu 14 miền Alt+L, nhập Excel, Setup 5 phút và Production Zero.',
+  },
+  {
+    id: 'vinaoffice-suite',
+    index: '10',
+    title: 'VinaOffice v1.9.0 & Đồng bộ 2 chiều',
+    description: '73 công cụ 0đ, 4 Studio SME, Today Cockpit, Hợp đồng thông minh, Báo cáo 3-trong-1 và SSoT.',
   },
 ];
 
@@ -902,4 +914,359 @@ export const WIKI_ARTICLES: WikiArticle[] = [
       'Đã cấu hình đúng thông tin tài khoản ngân hàng để mã VietQR hoạt động trên mọi đơn hàng và cổng công khai.',
     ],
   },
+
+  {
+    slug: 'hieu-nang-pwa-va-cap-nhat-phien-ban',
+    categoryId: 'utilities-ops',
+    title: 'Phiên bản v2.9.4, Hiệu năng Siêu mượt, PWA & Tự động Nâng cấp GitHub',
+    summary:
+      'Hướng dẫn kiểm tra phiên bản ở chân trang, cập nhật bản mới 1 chạm, cài đặt bộ cài đa nền tảng và các cơ chế tăng tốc hệ thống.',
+    readMinutes: 3,
+    roles: ['manager', 'sales', 'warehouse', 'finance'],
+    roleLabel: 'Tất cả nhân sự · Quản trị viên',
+    modulePath: 'Chân trang (Footer) → Trung tâm Phiên bản',
+    keywords: ['phiên bản', 'version', 'cập nhật', 'update', 'github', 'pwa', 'hiệu năng', 'tốc độ', 'etag', 'cache', 'bộ cài'],
+    sections: [
+      {
+        id: 'kiem-tra-va-nang-cap-phien-ban',
+        heading: '1. Trung tâm Phiên bản dưới Footer & Tự phát hiện bản mới',
+        body: [
+          'Mọi màn hình NEXO ERP đều hiển thị mã phiên bản hiện tại (ví dụ: v2.9.4 · Build #294) ở chân trang (Footer). Bấm vào nhãn phiên bản để mở Trung tâm Phiên bản xem lịch sử thay đổi chi tiết và kiểm tra bản cập nhật mới nhất.',
+          'Khi đẩy mã nguồn mới lên GitHub, quy trình tự động hóa GitHub Actions sẽ kiểm tra TypeScript, biên dịch sản xuất, tăng phiên bản, gắn thẻ release và xuất sẵn bộ cài cho Windows (.exe), macOS (.dmg/.zip), Android (.apk/.aab) và iOS (.mobileconfig/.ipa).',
+        ],
+      },
+      {
+        id: 'co-che-sieu-muot',
+        heading: '2. Các cơ chế tối ưu tốc độ tích hợp sẵn',
+        body: [
+          'Từ phiên bản v2.9.1 trở đi, NEXO ERP áp dụng đồng bộ các tối ưu ở cả giao diện lẫn máy chủ để chạy mượt trên máy văn phòng lẫn điện thoại 4G.',
+        ],
+        table: {
+          headers: ['Cơ chế tối ưu', 'Lợi ích thực tế cho người dùng'],
+          rows: [
+            ['Tải lười (Lazy-load) modal & phân hệ nặng', 'Mở ứng dụng lần đầu nhanh hơn, chỉ nạp công cụ khi bạn bấm dùng'],
+            ['Nén bất đồng bộ & ETag / 304 Not Modified', 'Giảm mạnh dung lượng truyền tải khi làm mới trạng thái ERP'],
+            ['Bộ nhớ đệm tệp LRU (180 mục) & JSON gọn', 'API phản hồi tức thì, giảm áp lực RAM/ổ đĩa trên máy chủ'],
+            ['Prefetch thông minh & tạm dừng polling ẩn tab', 'Tiết kiệm pin và 4G khi thu nhỏ hoặc chuyển tab trình duyệt'],
+            ['Phân trang đám mây VinaBook (20 → 120 bài)', 'Giảm tới 3 lần lượng dữ liệu tải ban đầu khi mở bảng tin nội bộ'],
+          ],
+        },
+      },
+    ],
+    checklist: [
+      'Đã biết cách mở Trung tâm Phiên bản từ chân trang để xem lịch sử nâng cấp và cập nhật bản mới.',
+      'Đã cài đặt ứng dụng PWA ra màn hình chính điện thoại hoặc máy tính để mở nhanh toàn màn hình.',
+    ],
+  },
+
+  // 09. NEXO ERP 37+ MODULES & 1-CLICK OPS
+  {
+    slug: 'trung-tam-dieu-hanh-va-tra-cuu-14-mien',
+    categoryId: 'erp-master-ops',
+    title: 'Trung tâm Điều hành 1 chạm (Alt+D), 6 Luồng Tác vụ & Tra cứu 14 miền (Alt+L)',
+    summary:
+      'Làm chủ toàn bộ 37+ phân hệ NEXO ERP chỉ với vài phím tắt: gom duyệt phiếu, xác nhận nộp quỹ, cảnh báo FEFO và tìm kiếm tiếng Việt không dấu.',
+    readMinutes: 5,
+    roles: ['manager', 'sales', 'warehouse', 'finance'],
+    roleLabel: 'Toàn bộ nhân sự · Ban điều hành',
+    modulePath: 'NEXO ERP Suite → Thanh công cụ trên cùng & Menu Tiện ích',
+    keywords: ['alt+d', 'alt+l', 'alt+b', 'ctrl+k', 'phím tắt', 'tra cứu', '14 miền', 'điều hành', 'duyệt hàng loạt', 'luồng tác vụ', 'chế độ đơn giản'],
+    sections: [
+      {
+        id: 'trung-tam-dieu-hanh-1-cham',
+        heading: '1. Trung tâm Điều hành & Phê duyệt 1 chạm (Alt+D)',
+        body: [
+          'Thay vì đi qua từng phân hệ rời rạc mỗi sáng, bấm Alt+D để mở bảng điều hành gom toàn bộ việc chờ xử lý về một nơi duy nhất: phiếu chờ duyệt, nộp quỹ cửa hàng chờ xác nhận, tài liệu chờ ký số, lệnh xuất/nhập kho, công nợ quá hạn 131/331, lô cận hạn FEFO và SKU sắp hết hàng.',
+          'Quản lý có thể chọn nhiều dòng để Duyệt / Xác nhận nộp quỹ hàng loạt hoặc bấm Nhân bản 1 chạm đối với Đơn bán (SO), Đơn mua (PO/RFQ), Phiếu duyệt và Bút toán.',
+        ],
+      },
+      {
+        id: 'tra-cuu-va-phim-tat',
+        heading: '2. Tra cứu ERP không dấu 14 miền (Alt+L) & Bảng phím tắt chuẩn',
+        body: [
+          'Bấm Alt+L để tìm tiếng Việt không dấu xuyên suốt 14 miền dữ liệu (SO, PO, SKU, Lô FEFO, Nhân sự, Sổ quỹ, Công nợ, Hợp đồng, Ký số, Nhật ký...). Hỗ trợ sao chép mã 1 chạm và xuất CSV chuẩn UTF-8.',
+          'Nhân sự mới có thể bật Chế độ Đơn giản để tập trung vào 8 phân hệ cốt lõi, sau đó chuyển sang Chế độ Chuyên sâu khi cần đủ 37+ phân hệ.',
+        ],
+        table: {
+          headers: ['Phím tắt', 'Chức năng mở nhanh', 'Phạm vi'],
+          rows: [
+            ['Ctrl+K', 'Bảng lệnh toàn hệ thống (tìm nhanh mọi phân hệ & thao tác)', 'Toàn hệ thống'],
+            ['Alt+D', 'Trung tâm Điều hành & Phê duyệt 1 chạm', 'NEXO ERP'],
+            ['Alt+L', 'Ngăn Tra cứu ERP không dấu 14 miền dữ liệu', 'NEXO ERP'],
+            ['Alt+B', 'Thu gọn / Mở rộng thanh điều hướng trái (ghim mục ★)', 'NEXO ERP'],
+            ['Ctrl+O', 'Mở tệp Word / Excel / PowerPoint / CSV từ máy tính', 'VinaOffice'],
+          ],
+        },
+      },
+      {
+        id: 'sau-luong-tac-vu',
+        heading: '3. 6 Luồng Tác vụ Hướng dẫn từng bước cho nhân sự mới',
+        body: [
+          'Ngay trong NEXO ERP có sẵn 6 quy trình tương tác từng bước: (1) Bán hàng → Xuất kho → Thu tiền, (2) Mua hàng → Nhập kho → Công nợ, (3) Kiểm kê FEFO, (4) Chốt ca Quỹ, (5) Duyệt & Ký số, và (6) Chấm công QR/GPS.',
+        ],
+        callout: {
+          type: 'tip',
+          title: 'Chống đè nút trên mọi kích thước màn hình',
+          content: 'Thanh công cụ ERP tự động xuống dòng và gom các tiện ích phụ vào menu "Tiện ích" trên laptop nhỏ hoặc màn hình chia đôi.',
+        },
+      },
+    ],
+    checklist: [
+      'Đã thử mở Trung tâm Điều hành (Alt+D) và Tra cứu 14 miền (Alt+L).',
+      'Đã ghim (★) các phân hệ hay dùng nhất trên thanh điều hướng trái.',
+    ],
+  },
+
+  {
+    slug: 'setup-5-phut-nhap-excel-va-production-zero',
+    categoryId: 'erp-master-ops',
+    title: 'Setup 5 phút, Nhập Excel/CSV Hàng loạt, VietQR & Chuẩn Production Zero',
+    summary:
+      'Triển khai doanh nghiệp mới từ con số 0 sạch dữ liệu, nhập danh mục hàng loạt từ Excel/Google Sheets, nhắc nợ VietQR tự động và quản lý Snapshot an toàn.',
+    readMinutes: 4,
+    roles: ['manager', 'warehouse', 'finance'],
+    roleLabel: 'Chủ doanh nghiệp · Kế toán · Thủ kho',
+    modulePath: 'NEXO ERP → Setup Wizard · Nhập Excel/CSV · An toàn Dữ liệu',
+    keywords: ['setup 5 phút', 'production zero', 'bản 0', 'demo', 'nhập excel', 'csv', 'import', 'vietqr', 'snapshot', 'khóa kỳ', 'rfq'],
+    sections: [
+      {
+        id: 'production-zero-vs-demo',
+        heading: '1. Phân biệt Bản Production Zero & Bản Demo độc lập',
+        body: [
+          'Bản Production khởi tạo chuẩn 0 tuyệt đối: mọi biểu đồ dự báo (+90N), dòng tiền 13 tuần, mô phỏng What-If, chỉ tiêu KPI và bảng dữ liệu đều hiển thị đúng 0 khi chưa phát sinh chứng từ thật — không lẫn bất kỳ số liệu sàn hay dòng mẫu giả lập nào.',
+          'Bản Demo chạy hoàn toàn độc lập để trình bày tính năng hoặc đào tạo nhân sự mới mà không ảnh hưởng dữ liệu vận hành thật.',
+        ],
+        callout: {
+          type: 'warning',
+          title: 'Kiểm tra kỹ môi trường trước khi nhập dữ liệu',
+          content: 'Khi mở hệ thống, luôn kiểm tra thanh thông báo chế độ Demo nếu bạn đang thử nghiệm; mọi chứng từ thật của công ty chỉ nhập ở bản Production.',
+        },
+      },
+      {
+        id: 'nhap-excel-va-tu-dong-hoa',
+        heading: '2. Nhập Excel/CSV hàng loạt & Trung tâm Tự động hóa',
+        body: [
+          'Trong Khởi tạo 5 phút (Setup Wizard), bạn có thể tải tệp .xlsx/.csv hoặc dán trực tiếp từ Excel/Google Sheets để nạp hàng loạt: Sản phẩm SKU, Tồn đầu kỳ FEFO, Kho/Chi nhánh và Hồ sơ Nhân sự HRM.',
+          'Trung tâm Tự động hóa & An toàn Dữ liệu hỗ trợ sinh mã VietQR động kèm mẫu tin nhắn nhắc nợ Zalo/Email, đề xuất đặt hàng thông minh tự tạo RFQ, Checklist chốt tháng khóa kỳ kế toán và Bảng Snapshot khôi phục 1 chạm.',
+        ],
+        steps: [
+          {
+            title: 'Bước 1: Chuẩn bị bảng danh mục',
+            detail: 'Tải file mẫu từ công cụ Nhập Excel hoặc sao chép trực tiếp vùng ô từ Google Sheets.',
+          },
+          {
+            title: 'Bước 2: Kiểm tra trước & Nạp dữ liệu',
+            detail: 'Hệ thống hiển thị bản xem trước từng cột/dòng và cảnh báo các ô thiếu trước khi ghi vào hệ thống.',
+          },
+          {
+            title: 'Bước 3: Tạo Snapshot an toàn',
+            detail: 'Chụp bản Snapshot trước các đợt chốt sổ cuối tháng hoặc cập nhật giá hàng loạt để có thể hoàn tác 1 chạm.',
+          },
+        ],
+      },
+    ],
+    checklist: [
+      'Đã xác nhận bản Production sạch 0 trước khi nhập danh mục gốc.',
+      'Đã hoàn tất nạp SKU, kho/chi nhánh và tạo Snapshot sao lưu đầu kỳ.',
+    ],
+  },
+
+  // 10. VINAOFFICE V1.9.0 & 2-WAY ERP SYNC
+  {
+    slug: 'vinaoffice-v190-73-cong-cu',
+    categoryId: 'vinaoffice-suite',
+    title: 'Tổng quan VinaOffice v1.9.0: 73 Công cụ 0đ, Today Cockpit & 4 Studio SME',
+    summary:
+      'Khai thác trọn bộ văn phòng số tích hợp ngay trong NEXO ERP: VinaDoc NĐ 30, VinaSheet cổ điển, VinaSlide Pro, 4 Studio SME mới và bảng tin VinaBook.',
+    readMinutes: 6,
+    roles: ['manager', 'sales', 'warehouse', 'finance'],
+    roleLabel: 'Toàn bộ nhân sự · Học sinh – SV',
+    modulePath: 'Menu trái → VinaOffice (v1.9.0)',
+    keywords: ['vinaoffice', 'v1.9.0', 'today cockpit', 'pomodoro', 'vinaboard', 'vinacrm mini', 'tính lương', 'net gross', 'vinacashflow', 'vinadoc', 'vinasheet', 'vinaslide', 'vinapdf', 'vinasign', 'vinavault', 'vinabook', '73 công cụ'],
+    sections: [
+      {
+        id: 'today-cockpit-va-goc-tap-trung',
+        heading: '1. Bảng điều khiển "Hôm nay" (Today Cockpit) & Góc Tập trung toàn trang',
+        body: [
+          'Ngay tại trang chủ VinaOffice, dải Tổng hợp "Hôm nay" tự động gom việc đến hạn (VinaTask), cảnh báo hợp đồng/công nợ sắp tới, lịch Âm–Dương và tỷ giá Vietcombank trực tiếp (/api/vn/vcb-rates).',
+          'Thanh công cụ phía trên hỗ trợ 5 chế độ theo nghề nghiệp (Học sinh–SV, Văn phòng–HR, Kế toán–Tài chính, Kinh doanh–Sales, Quản lý–Điều hành) cùng Góc Tập trung gồm đồng hồ Pomodoro âm thanh nền 0đ, Két dán nhanh (MST/STK/mẫu câu) và Sổ tay nổi đẩy 1 chạm thành VinaDoc.',
+        ],
+      },
+      {
+        id: 'bo-4-studio-sme-va-office-chinh',
+        heading: '2. 4 Studio SME mới & Bộ 4 ứng dụng Văn phòng cốt lõi (73 công cụ 0đ)',
+        body: [
+          'Toàn bộ 73 tiện ích đều xử lý mượt ngay trên trình duyệt mà không tốn thêm phí bản quyền bên ngoài.',
+        ],
+        table: {
+          headers: ['Phân hệ / Studio', 'Tính năng nổi bật nhất'],
+          rows: [
+            ['VinaBoard', 'Bảng trắng tư duy & Mindmap kéo-thả, xuất PNG HD, đẩy sang VinaSlide hoặc VinaTask'],
+            ['VinaCRM Mini', 'Sổ khách hàng 360°, Pipeline Kanban, tự tra MST Việt Nam sinh Báo giá & Hợp đồng'],
+            ['Studio Tính Lương Net↔Gross', 'Tính BHXH/BHYT/BHTN 4 vùng, thuế TNCN 7 bậc, nạp nhân sự từ HRM & xuất Phiếu lương ZIP'],
+            ['VinaCashflow SME', 'Sổ quỹ Thu–Chi kèm biểu đồ dòng tiền, đồng bộ từ Sổ quỹ ERP & xuất VinaSheet có công thức'],
+            ['VinaDoc & Nghị định 30', 'Soạn thảo lệnh /, chấm điểm thể thức chuẩn NĐ 30/2020/NĐ-CP & xuất Word/PDF'],
+            ['VinaSheet (Thanh cổ điển)', 'Thanh công cụ Excel cổ điển đầy đủ, ẩn sheet, ngắt trang in, ảo hóa 5.000 dòng, Kanban & Gantt'],
+            ['VinaSlide Pro Max', '16 hiệu ứng chuyển cảnh, sơ đồ SVG, màn hình diễn giả 2 màn hình & ghi hình .webm'],
+            ['VinaPDF & VinaSign ZIP', 'Đóng dấu giáp lai chia mép, ký số & đóng dấu hàng loạt xuất tệp ZIP'],
+            ['VinaVault · VinaMeet · Ảnh 0đ', 'Tra cứu toàn văn tức thì, biên bản họp tách người nói đẩy đầu việc, Xưởng Ảnh văn phòng 0đ'],
+            ['VinaBook & VinaSnap/Mood', 'Bảng tin nội bộ phân trang đám mây (20 → 120 bài), nén ảnh tự động (448 KB), check-in streak'],
+          ],
+        },
+      },
+    ],
+    checklist: [
+      'Đã chọn đúng chế độ vai trò (1 trong 5 preset) trên Trang chủ VinaOffice.',
+      'Đã ghim các công cụ dùng hàng ngày từ Trung tâm Tiện ích (73 công cụ) để mở 1 chạm.',
+    ],
+  },
+
+  {
+    slug: 'dong-bo-nexo-erp-vinaoffice',
+    categoryId: 'vinaoffice-suite',
+    title: 'Đồng bộ 2 chiều NEXO ERP ↔ VinaOffice, Hợp đồng Thông minh & Chốt kỳ 3-trong-1',
+    summary:
+      'Hướng dẫn sử dụng trọn bộ 6 tab của Trung tâm Đồng bộ NEXO ERP × VinaOffice: liên thông HRM/Sổ quỹ/CRM/Công nợ, sinh hợp đồng trình ký SHA-256, báo cáo chốt kỳ 3 tệp và Hồ sơ Pháp nhân SSoT.',
+    readMinutes: 5,
+    roles: ['manager', 'sales', 'finance'],
+    roleLabel: 'Ban Giám đốc · Kế toán · Kinh doanh · HR',
+    modulePath: 'VinaOffice → Nút "Đồng bộ NEXO ERP"',
+    keywords: ['đồng bộ', 'nexo erp', 'ssot', 'hồ sơ pháp nhân', 'vietqr', 'hợp đồng thông minh', 'chốt kỳ', '3 trong 1', 'ký số sha-256', 'nhật ký đồng bộ', 'phiếu lương zip'],
+    sections: [
+      {
+        id: 'sau-tab-trung-tam-dong-bo',
+        heading: '1. Tổng quan 6 tab trong Trung tâm Đồng bộ NEXO ERP × VinaOffice',
+        body: [
+          'Mở VinaOffice từ menu trái NEXO ERP rồi bấm nút "Đồng bộ NEXO ERP" trên thanh công cụ để làm việc xuyên suốt giữa dữ liệu vận hành ERP và bộ tài liệu văn phòng.',
+        ],
+        table: {
+          headers: ['Tab chức năng', 'Tác vụ chính & Dữ liệu thật liên thông'],
+          rows: [
+            ['Kéo ERP → Tài liệu', 'Trích xuất Đơn hàng, CRM Leads, Tồn kho WMS, Sổ cái GL, Nhân sự HRM sang VinaSheet (=SUM), VinaSlide & VinaDoc (chuẩn Production Zero, không chèn dòng mẫu giả)'],
+            ['Liên thông Studio v1.9', 'Đẩy dữ liệu thật sang Studio Lương Net↔Gross (nút "Nạp từ HRM NEXO"), VinaCashflow SME, VinaCRM Mini và Công nợ 131/331 → Today Cockpit (tự chống trùng theo mã gốc)'],
+            ['Hợp đồng & Báo cáo Kỳ', 'Sinh Hợp đồng/Báo giá gắn Đơn bán (SO) tự gửi Ký số SHA-256 + nhắc hạn; và 1 chạm tạo Bộ Báo cáo Chốt kỳ 3-trong-1'],
+            ['Hồ sơ Pháp nhân (SSoT)', 'Lưu 1 bộ thông tin duy nhất (Tên, MST, Địa chỉ, Người đại diện, BIN VietQR, STK, điều khoản mặc định) kèm xem trước QR dùng chung toàn hệ thống'],
+            ['Đẩy → ERP', 'Gửi tài liệu VinaOffice đang mở sang Kho Tài liệu, Kho Bảng tính, Phiếu Trình duyệt, Ký số SHA-256 hoặc Kho Tri thức nội bộ ERP'],
+            ['Nhật ký đồng bộ', 'Lưu vết ai đã kéo/đẩy dữ liệu gì, vào thời điểm nào để kiểm toán nội bộ'],
+          ],
+        },
+      },
+      {
+        id: 'quy-trinh-hop-dong-va-chot-ky',
+        heading: '2. Quy trình chuẩn: Hợp đồng Thông minh & Bộ Chốt kỳ 3-trong-1',
+        body: [
+          'Trước khi tạo chứng từ lần đầu, hãy vào tab "Hồ sơ Pháp nhân" để lưu thông tin công ty và tài khoản VietQR. Từ lúc đó, mọi biểu mẫu sinh ra sẽ tự điền đúng pháp nhân.',
+        ],
+        steps: [
+          {
+            title: 'Tạo Hợp đồng / Báo giá nối tiếp từ Đơn SO',
+            detail: 'Vào tab "Hợp đồng & Báo cáo Kỳ" → chọn Đơn bán (SO) → chọn HĐMB hoặc Báo giá → giữ tùy chọn "Tự động gửi Ký số SHA-256 ERP" và "Đẩy hạn thanh toán về Today Cockpit" → bấm "Tạo Hợp đồng Liên kết".',
+          },
+          {
+            title: 'Chốt báo cáo cuối tháng/quý trong 1 chạm',
+            detail: 'Nhập nhãn kỳ (ví dụ: 12/2026) → bấm "Tạo Bộ 3 Tệp". Hệ thống tự tạo thư mục "Chốt kỳ 12/2026" chứa đầy đủ: VinaSheet (=SUM), VinaSlide (KPI) và VinaDoc (biên bản chuẩn NĐ 30).',
+          },
+          {
+            title: 'Chốt lương hàng tháng không cần gõ lại',
+            detail: 'Ở tab "Liên thông Studio v1.9" bấm "Đẩy HRM sang Studio Lương", sau đó mở Studio Lương Net↔Gross → chuyển tab Bảng lương → bấm "Nạp từ HRM NEXO" và xuất Phiếu lương ZIP.',
+          },
+        ],
+      },
+    ],
+    checklist: [
+      'Đã khai báo đầy đủ Hồ sơ Pháp nhân (SSoT) kèm ngân hàng và số tài khoản VietQR.',
+      'Đã thử đẩy nhân sự HRM sang Studio Lương và kiểm tra tệp ZIP phiếu lương.',
+      'Đã tạo thử Bộ Báo cáo Chốt kỳ 3-trong-1 cho tháng hiện tại.',
+    ],
+  },
+
+  {
+    slug: 'duyet-cap-phep-tai-app-va-nang-cap-v295',
+    categoryId: 'erp-master-ops',
+    title: 'Duyệt & Cấp phép Tải App, Hoàn tác Kiểm toán, Ủy nhiệm chi & Tín hiệu Live v2.9.5',
+    summary:
+      'Quy trình xin phép và cấp mã giấy phép tải ứng dụng Windows/macOS/iOS/Desktop/Mobile, cùng 5 nâng cấp vận hành: Đối soát ngân hàng, Tự động hóa Sự kiện → Hành động, Today Cockpit thời gian thực, Lương từ Chấm công QR/GPS kèm Ủy nhiệm chi CSV và Hoàn tác kiểm toán từng dòng.',
+    readMinutes: 5,
+    roles: ['manager', 'finance', 'warehouse', 'sales'],
+    roleLabel: 'Ban Giám đốc · Quản trị viên · Kế toán · Nhân sự',
+    modulePath: 'Tải Ứng dụng (/tai-ung-dung) · NEXO ERP → Kiểm toán / Tự động hóa · VinaOffice',
+    keywords: [
+      'tải app',
+      'duyệt tải app',
+      'cấp phép',
+      'license',
+      'nexo-lic',
+      'ủy nhiệm chi',
+      'chấm công tính lương',
+      'hoàn tác',
+      'rollback',
+      'audit diff',
+      'today cockpit',
+      'đối soát ngân hàng',
+      'workflow',
+      'no-code',
+      'v2.9.5',
+    ],
+    sections: [
+      {
+        id: 'duyet-va-cap-phep-tai-app',
+        heading: '1. Cơ chế Duyệt & Cấp phép Tải Ứng dụng (5 nền tảng)',
+        body: [
+          'Tất cả 5 gói cài đặt (Windows, macOS, Hồ sơ iOS, Bộ nguồn Desktop Electron và Bộ nguồn Di động) đều được khóa bảo vệ ở máy chủ. Người dùng chưa được cấp phép không thể tải trực tiếp qua đường dẫn cũ.',
+          'Mã giấy phép chỉ được hiển thị duy nhất một lần khi Quản lý duyệt hoặc cấp trực tiếp. Máy chủ chỉ lưu bản băm bảo mật một chiều và tự sinh mã tải tạm thời có hiệu lực 10 phút cho từng lượt tải.',
+        ],
+        steps: [
+          {
+            title: 'Bước 1: Nhân sự gửi yêu cầu tải app',
+            detail: 'Mở trang Tải Ứng dụng (/tai-ung-dung) → tab "Xin phép / Nhập mã" → nhập họ tên, email, chọn nền tảng cần cài và lý do sử dụng rồi bấm gửi yêu cầu.',
+          },
+          {
+            title: 'Bước 2: Quản lý / Admin duyệt & cấp mã',
+            detail: 'Vào tab "Duyệt & Cấp phép" → duyệt yêu cầu (tùy chỉnh số ngày hiệu lực, số lượt tải tối đa, nền tảng được phép) hoặc cấp thẳng giấy phép mới → sao chép mã NEXO-LIC-... gửi cho người dùng.',
+          },
+          {
+            title: 'Bước 3: Kích hoạt & Tải an toàn',
+            detail: 'Người dùng dán mã NEXO-LIC-... để xác thực. Mỗi lượt bấm tải sẽ tự cấp phiên tải 10 phút và trừ 1 lượt vào hạn mức đã duyệt.',
+          },
+        ],
+        callout: {
+          type: 'warning',
+          title: 'Thu hồi quyền tải tức thì',
+          content: 'Khi nhân sự nghỉ việc hoặc đổi thiết bị, Quản lý bấm "Thu hồi" trong tab Duyệt & Cấp phép để vô hiệu hóa mã giấy phép ngay lập tức.',
+        },
+      },
+      {
+        id: 'nam-nang-cap-dot-pha-v295',
+        heading: '2. 5 Nâng cấp Vận hành Vượt trội NEXO ERP × VinaOffice (v2.9.5)',
+        body: [
+          'Bản v2.9.5 kết nối sâu dữ liệu vận hành thật từ NEXO ERP sang VinaOffice mà vẫn giữ nguyên chuẩn Production Zero sạch 0 khi chưa có chứng từ.',
+        ],
+        table: {
+          headers: ['Nâng cấp', 'Cách dùng nhanh & Giá trị vận hành'],
+          rows: [
+            ['Đối soát Ngân hàng tự động', 'Nhập/dán sao kê CSV tại Tài chính & Vận hành Doanh nghiệp để tự khớp giao dịch VietQR với đơn hàng và công nợ 131'],
+            ['Quy tắc Tự động "Sự kiện → Hành động"', 'Thiết lập điều kiện tự động không cần code (hỗ trợ chạy thử khô trước khi kích hoạt thật) tại tab Tự động hóa Quy trình'],
+            ['Today Cockpit Tín hiệu Thời gian thực', 'Thanh điều hành buổi sáng trong VinaOffice tự hiển thị nợ 131 quá hạn, phiếu chờ duyệt, văn bản chờ ký số, lô cận hạn FEFO và yêu cầu tải app chờ duyệt; bấm trực tiếp để nhảy đúng phân hệ'],
+            ['Chấm công QR/GPS → Lương & Ủy nhiệm chi CSV', 'Khi đồng bộ HRM sang Studio Lương Net↔Gross, hệ thống tự cộng hợp ngày công thực tế, giờ OT, số phút đi trễ và tài khoản ngân hàng; nút "Ủy nhiệm chi NH (CSV)" xuất file chuẩn UTF-8 BOM dùng chuyển lương hàng loạt'],
+            ['Hoàn tác Kiểm toán Từng dòng (Time-Travel Rollback)', 'Quản lý có thể bấm nút "Hoàn tác" ngay trên bảng Nhật ký Thay đổi Kiểm toán để khôi phục an toàn hạn mức ngân sách, phạm vi chi nhánh, quyền vai trò hoặc trạng thái quy tắc tự động'],
+          ],
+        },
+      },
+      {
+        id: 'nang-cap-van-hanh-v296',
+        heading: '3. Nâng cấp v2.9.6: Chống dò mã, Nhật ký tải CSV, Bản tin điều hành & Hạch toán lương 1 chạm',
+        body: [
+          'Cổng cấp phép tải app nay tự giới hạn tần suất thử sai và gửi yêu cầu, ghi nhật ký chi tiết mọi lượt tải (người tải, nền tảng, thiết bị, IP ẩn) kèm nút Xuất CSV kiểm toán và cảnh báo giấy phép sắp hết hạn trước 7 ngày.',
+          'Mỗi khi có yêu cầu xin tải app mới, máy chủ tự đẩy thông báo qua các kênh Telegram / Zalo / Webhook / nội bộ đã bật. Quản lý cũng có thể bấm nút "Gửi bản tin" ngay trên Today Cockpit để gửi tức thì tóm tắt công nợ, phiếu duyệt, ký số, lô FEFO và yêu cầu tải app.',
+          'Trong Studio Tính Lương Net↔Gross, Kế toán có thể dán dòng sao kê ngân hàng để tự đánh dấu "Đã chi lương", đồng thời bấm "Hạch toán Sổ cái ERP" để tự sinh bút toán cân đối (Nợ 642 / Có 334, 338, 3335 và tùy chọn chi ngân hàng Nợ 334 / Có 112) kèm khóa kỳ chống ghi trùng.',
+        ],
+      },
+    ],
+    checklist: [
+      'Đã kiểm tra tab "Duyệt & Cấp phép" và bảng "Nhật ký Lượt tải Bộ cài đặt" trong trang Tải Ứng dụng (/tai-ung-dung).',
+      'Đã thử mở Today Cockpit trong VinaOffice để xem tín hiệu trực tiếp và nút "Gửi bản tin" cho Quản lý.',
+      'Đã kiểm tra nút "Ủy nhiệm chi NH (CSV)", "Khớp sao kê chi lương" và "Hạch toán Sổ cái ERP" trong Studio Tính Lương.',
+    ],
+  },
 ];
+

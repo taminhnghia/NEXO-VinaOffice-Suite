@@ -7,11 +7,29 @@ export interface AppReleaseEntry {
   highlightsEn: string[];
 }
 
-export const APP_VERSION = '1.8.0';
+export const APP_VERSION = '1.9.0';
 export const APP_VERSION_TAG = `v${APP_VERSION}`;
 export const APP_BUILD_DATE = '2026-12-18';
 
 export const APP_RELEASE_HISTORY: AppReleaseEntry[] = [
+  {
+    version: '1.9.0',
+    date: '18/12/2026',
+    titleVi: 'Gói Vượt trội Toàn trang: Bảng điều khiển Hôm nay, Tập trung 0đ, VinaBoard, VinaCRM, Lương Net/Gross & Sổ Thu Chi',
+    titleEn: 'All-in-One Workspace Leap: Today Cockpit, Focus Dock, VinaBoard, VinaCRM, Payroll ZIP & SME Cashflow',
+    highlightsVi: [
+      'Dải Tổng hợp "Hôm nay" ngay Trang chủ: Tự tổng hợp việc đến hạn (VinaTask), hạn HĐ/công nợ sắp tới, Lịch Âm–Dương, tỷ giá Vietcombank trực tiếp & nâng cấp 5 Chế độ theo Nghề nghiệp.',
+      'Góc Tập trung & Dán nhanh toàn trang: Đồng hồ Pomodoro kèm âm thanh nền ngoại tuyến 0đ, Két Dán nhanh (MST, STK, mẫu trả lời) & Sổ Tay Nổi chuyển thành VinaDoc / VinaTask 1 chạm.',
+      'VinaBoard (Bảng trắng Tư duy & Mindmap kéo-thả) xuất PNG HD / VinaSlide / VinaTask & VinaCRM Mini (Sổ Khách hàng 360°, Pipeline Kanban, tự tra MST sinh Báo giá/Hợp đồng).',
+      'Studio Tính Lương Net ↔ Gross · Thuế TNCN · BHXH 4 vùng xuất Phiếu lương ZIP & Sổ Quỹ Thu – Chi Dòng tiền SME xuất VinaSheet chuẩn công thức.',
+    ],
+    highlightsEn: [
+      'Today Command Cockpit on Hub with live task/deadline counts, Lunar/Solar date, VCB FX rate & 5 profession presets.',
+      'Global Focus Pomodoro + offline Web Audio ambient sounds, Quick Snippets drawer & Floating Scratchpad.',
+      'VinaBoard drag-and-drop whiteboard/mindmap and VinaCRM Mini with Kanban pipeline & VN Tax ID lookup.',
+      'VN Payroll Net/Gross studio with batch ZIP payslips and SME Cashflow tracker with formula-ready VinaSheet export.',
+    ],
+  },
   {
     version: '1.8.0',
     date: '18/12/2026',

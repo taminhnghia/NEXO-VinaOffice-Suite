@@ -13,15 +13,19 @@ import {
   CopyPlus,
   Eraser,
   ExternalLink,
+  EyeOff,
+  Filter,
   Link2,
   Lock,
   Paintbrush,
+  Pin,
   Plus,
   Printer,
   Rows3,
   Scissors,
   Search,
   StickyNote,
+  Tag,
   Trash2,
   Unlock,
   X,
@@ -143,6 +147,11 @@ interface SheetContextMenuProps {
   onAutoFitCol: () => void;
   onOpenCellSize: () => void;
   onToggleUnlock: () => void;
+  onQuickFormat?: (patch: Partial<CellStyle>) => void;
+  onFilterByValue?: () => void;
+  onFreezeAtCell?: () => void;
+  onApplyStatusChips?: () => void;
+  targetCellValue?: string;
 }
 
 export const SheetContextMenu: React.FC<SheetContextMenuProps> = ({
@@ -169,6 +178,11 @@ export const SheetContextMenu: React.FC<SheetContextMenuProps> = ({
   onAutoFitCol,
   onOpenCellSize,
   onToggleUnlock,
+  onQuickFormat,
+  onFilterByValue,
+  onFreezeAtCell,
+  onApplyStatusChips,
+  targetCellValue,
 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
 
@@ -187,8 +201,8 @@ export const SheetContextMenu: React.FC<SheetContextMenuProps> = ({
     };
   }, [onClose]);
 
-  const left = Math.min(x, window.innerWidth - 252);
-  const top = Math.min(y, window.innerHeight - 470);
+  const left = Math.min(x, window.innerWidth - 260);
+  const top = Math.min(y, window.innerHeight - 520);
 
   const run = (fn: () => void) => {
     fn();
@@ -199,58 +213,52 @@ export const SheetContextMenu: React.FC<SheetContextMenuProps> = ({
     <div
       ref={ref}
       style={{ left: Math.max(8, left), top: Math.max(8, top) }}
-      className="fixed z-50 w-60 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl py-1.5 text-xs text-slate-700 dark:text-slate-200 select-none"
+      className="fixed z-[130] w-[252px] max-h-[85vh] overflow-y-auto rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl py-1 text-xs text-slate-700 dark:text-slate-200 select-none"
     >
-      <div className="px-3 py-1 text-[11px] font-mono text-slate-400 border-b border-slate-100 dark:border-slate-800 mb-1 flex items-center justify-between">
-        <span>{selectionLabel}</span>
-        <span>{lang === 'vi' ? 'Menu nhanh' : 'Quick Menu'}</span>
+      {/* Classic Compact Top Header & Icon Bar */}
+      <div className="px-2.5 py-1 text-[10.5px] font-mono text-slate-400 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <span className="font-semibold text-slate-600 dark:text-slate-300">{selectionLabel}</span>
+        <span>{lang === 'vi' ? 'Thao tác nhanh' : 'Quick Actions'}</span>
+      </div>
+      <div className="grid grid-cols-6 gap-0.5 px-1.5 py-1 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+        <button type="button" onClick={() => run(onCut)} title="Cắt (Ctrl+X)" className="p-1.5 rounded hover:bg-emerald-100/80 dark:hover:bg-slate-700 flex items-center justify-center"><Scissors className="w-3.5 h-3.5" /></button>
+        <button type="button" onClick={() => run(onCopy)} title="Sao chép (Ctrl+C)" className="p-1.5 rounded hover:bg-emerald-100/80 dark:hover:bg-slate-700 flex items-center justify-center"><Copy className="w-3.5 h-3.5" /></button>
+        <button type="button" disabled={!hasInternalClipboard} onClick={() => run(() => onPaste('all'))} title="Dán (Ctrl+V)" className="p-1.5 rounded hover:bg-emerald-100/80 dark:hover:bg-slate-700 flex items-center justify-center disabled:opacity-35"><Clipboard className="w-3.5 h-3.5 text-emerald-600" /></button>
+        <button type="button" disabled={!hasInternalClipboard} onClick={() => run(() => onPaste('values'))} title="Chỉ dán giá trị" className="p-1.5 rounded hover:bg-emerald-100/80 dark:hover:bg-slate-700 flex items-center justify-center disabled:opacity-35"><ClipboardPaste className="w-3.5 h-3.5 text-blue-600" /></button>
+        <button type="button" onClick={() => run(() => onClear('formats'))} title="Xóa định dạng" className="p-1.5 rounded hover:bg-emerald-100/80 dark:hover:bg-slate-700 flex items-center justify-center"><Eraser className="w-3.5 h-3.5 text-amber-600" /></button>
+        <button type="button" onClick={() => run(onToggleMerge)} title="Gộp / Bỏ gộp ô" className="p-1.5 rounded hover:bg-emerald-100/80 dark:hover:bg-slate-700 flex items-center justify-center"><Combine className="w-3.5 h-3.5 text-emerald-700" /></button>
       </div>
 
-      <button type="button" onClick={() => run(onCut)} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between">
-        <span className="flex items-center gap-2"><Scissors className="w-3.5 h-3.5 text-slate-500" /> {lang === 'vi' ? 'Cắt (Cut)' : 'Cut'}</span>
-        <span className="text-[10px] font-mono text-slate-400">Ctrl+X</span>
-      </button>
-      <button type="button" onClick={() => run(onCopy)} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between">
-        <span className="flex items-center gap-2"><Copy className="w-3.5 h-3.5 text-slate-500" /> {lang === 'vi' ? 'Sao chép (Copy)' : 'Copy'}</span>
-        <span className="text-[10px] font-mono text-slate-400">Ctrl+C</span>
-      </button>
-      <button
-        type="button"
-        disabled={!hasInternalClipboard}
-        onClick={() => run(() => onPaste('all'))}
-        className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between disabled:opacity-40"
-      >
-        <span className="flex items-center gap-2"><Clipboard className="w-3.5 h-3.5 text-emerald-600" /> {lang === 'vi' ? 'Dán tất cả' : 'Paste All'}</span>
-        <span className="text-[10px] font-mono text-slate-400">Ctrl+V</span>
-      </button>
-      <button
-        type="button"
-        disabled={!hasInternalClipboard}
-        onClick={() => run(() => onPaste('values'))}
-        className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between disabled:opacity-40"
-      >
-        <span className="flex items-center gap-2"><ClipboardPaste className="w-3.5 h-3.5 text-blue-600" /> {lang === 'vi' ? 'Dán chỉ giá trị (123)' : 'Paste Values Only'}</span>
-        <span className="text-[10px] font-mono text-slate-400">Ctrl+⇧+V</span>
-      </button>
-      <button
-        type="button"
-        disabled={!hasInternalClipboard}
-        onClick={() => run(() => onPaste('formats'))}
-        className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 disabled:opacity-40"
-      >
-        <Paintbrush className="w-3.5 h-3.5 text-amber-600" /> {lang === 'vi' ? 'Dán chỉ định dạng' : 'Paste Formatting Only'}
-      </button>
-      <button
-        type="button"
-        disabled={!hasInternalClipboard}
-        onClick={() => run(() => onPaste('transpose'))}
-        className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 disabled:opacity-40"
-      >
-        <Columns className="w-3.5 h-3.5 text-violet-600" /> {lang === 'vi' ? 'Dán chuyển vị (Hàng ↔ Cột)' : 'Paste Transpose'}
-      </button>
+      {/* Quick Inline Format Row */}
+      {onQuickFormat && (
+        <div className="flex items-center justify-between gap-1 px-2 py-1 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-0.5">
+            <button type="button" onClick={() => run(() => onQuickFormat({ bold: true }))} title="In đậm" className="px-1.5 py-0.5 rounded font-bold hover:bg-slate-100 dark:hover:bg-slate-800">B</button>
+            <button type="button" onClick={() => run(() => onQuickFormat({ format: 'vnd', align: 'right' }))} title="Tiền tệ VNĐ" className="px-1.5 py-0.5 rounded font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">₫</button>
+            <button type="button" onClick={() => run(() => onQuickFormat({ format: 'percent', align: 'right' }))} title="Phần trăm" className="px-1.5 py-0.5 rounded font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">%</button>
+            <button type="button" onClick={() => run(() => onQuickFormat({ format: 'number', align: 'right' }))} title="Số 1.000,00" className="px-1.5 py-0.5 rounded font-mono text-[10.5px] font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">0.0</button>
+          </div>
+          <div className="flex items-center gap-1">
+            {[
+              { bg: undefined, label: 'Không màu', border: '#cbd5e1', css: '#ffffff' },
+              { bg: '#dcfce7', label: 'Xanh lá', border: '#86efac', css: '#dcfce7' },
+              { bg: '#fef3c7', label: 'Vàng nhạt', border: '#fcd34d', css: '#fef3c7' },
+              { bg: '#fee2e2', label: 'Đỏ nhạt', border: '#fca5a5', css: '#fee2e2' },
+            ].map((sw) => (
+              <button
+                key={sw.label}
+                type="button"
+                title={sw.label}
+                onClick={() => run(() => onQuickFormat({ bg: sw.bg }))}
+                className="w-4 h-4 rounded-xs border hover:scale-110 transition-transform"
+                style={{ backgroundColor: sw.css, borderColor: sw.border }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
 
-      <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-
+      {/* Priority Classic Structure & Smart Actions */}
       <button type="button" onClick={() => run(onInsertRow)} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2">
         <Rows3 className="w-3.5 h-3.5 text-emerald-600" /> {lang === 'vi' ? 'Chèn 1 hàng ở trên' : 'Insert Row Above'}
       </button>
@@ -266,26 +274,28 @@ export const SheetContextMenu: React.FC<SheetContextMenuProps> = ({
 
       <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
 
-      <button type="button" onClick={() => run(() => onClear('contents'))} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between">
-        <span className="flex items-center gap-2"><Eraser className="w-3.5 h-3.5 text-slate-500" /> {lang === 'vi' ? 'Xóa nội dung' : 'Clear Contents'}</span>
-        <span className="text-[10px] font-mono text-slate-400">Del</span>
-      </button>
-      <button type="button" onClick={() => run(() => onClear('formats'))} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2">
-        <Eraser className="w-3.5 h-3.5 text-amber-500" /> {lang === 'vi' ? 'Xóa định dạng ô' : 'Clear Formatting'}
-      </button>
-      <button type="button" onClick={() => run(onToggleMerge)} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2">
-        <Combine className="w-3.5 h-3.5 text-emerald-600" /> {lang === 'vi' ? 'Gộp / Bỏ gộp ô' : 'Merge / Unmerge'}
-      </button>
-      <button type="button" onClick={() => run(onOpenHyperlink)} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2">
-        <Link2 className="w-3.5 h-3.5 text-blue-600" /> {lang === 'vi' ? 'Chèn / Sửa Liên kết (Link)' : 'Insert Hyperlink'}
-      </button>
-      <button type="button" onClick={() => run(onOpenNote)} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2">
-        <StickyNote className="w-3.5 h-3.5 text-amber-500" /> {lang === 'vi' ? `Ghi chú ô ${targetCell}` : `Cell Note (${targetCell})`}
-      </button>
+      {onFilterByValue && (
+        <button type="button" onClick={() => run(onFilterByValue)} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2">
+          <Filter className="w-3.5 h-3.5 text-amber-600" />
+          <span className="truncate">
+            {lang === 'vi'
+              ? `Lọc theo giá trị${targetCellValue ? `: "${targetCellValue.slice(0, 14)}"` : ' ô này'}`
+              : `Filter by value${targetCellValue ? `: "${targetCellValue.slice(0, 14)}"` : ''}`}
+          </span>
+        </button>
+      )}
+      {onFreezeAtCell && (
+        <button type="button" onClick={() => run(onFreezeAtCell)} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2">
+          <Pin className="w-3.5 h-3.5 text-[#0f764a]" /> {lang === 'vi' ? `Cố định khung tại ô ${targetCell}` : `Freeze Panes at ${targetCell}`}
+        </button>
+      )}
+      {onApplyStatusChips && (
+        <button type="button" onClick={() => run(onApplyStatusChips)} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2">
+          <Tag className="w-3.5 h-3.5 text-blue-600" /> {lang === 'vi' ? 'Gắn nhãn trạng thái màu' : 'Apply Status Chips'}
+        </button>
+      )}
 
-      <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-
-      <div className="flex items-center px-2 gap-1 py-0.5">
+      <div className="flex items-center px-2 gap-1 py-1 border-b border-slate-100 dark:border-slate-800">
         <button type="button" onClick={() => run(() => onSort('asc'))} className="flex-1 py-1 px-2 rounded hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-center gap-1 font-medium">
           <ArrowDownAZ className="w-3.5 h-3.5 text-emerald-600" /> A→Z
         </button>
@@ -297,13 +307,40 @@ export const SheetContextMenu: React.FC<SheetContextMenuProps> = ({
         </button>
       </div>
 
+      {/* Paste Special, Clear & Extra */}
+      <button
+        type="button"
+        disabled={!hasInternalClipboard}
+        onClick={() => run(() => onPaste('formats'))}
+        className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 disabled:opacity-40"
+      >
+        <Paintbrush className="w-3.5 h-3.5 text-amber-600" /> {lang === 'vi' ? 'Dán chỉ định dạng' : 'Paste Formats'}
+      </button>
+      <button
+        type="button"
+        disabled={!hasInternalClipboard}
+        onClick={() => run(() => onPaste('transpose'))}
+        className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2 disabled:opacity-40"
+      >
+        <Columns className="w-3.5 h-3.5 text-violet-600" /> {lang === 'vi' ? 'Dán chuyển vị (Hàng ↔ Cột)' : 'Paste Transpose'}
+      </button>
+      <button type="button" onClick={() => run(() => onClear('contents'))} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center justify-between">
+        <span className="flex items-center gap-2"><Eraser className="w-3.5 h-3.5 text-slate-500" /> {lang === 'vi' ? 'Xóa nội dung ô' : 'Clear Contents'}</span>
+        <span className="text-[10px] font-mono text-slate-400">Del</span>
+      </button>
+      <button type="button" onClick={() => run(onOpenHyperlink)} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2">
+        <Link2 className="w-3.5 h-3.5 text-blue-600" /> {lang === 'vi' ? 'Chèn / Sửa Liên kết' : 'Hyperlink'}
+      </button>
+      <button type="button" onClick={() => run(onOpenNote)} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2">
+        <StickyNote className="w-3.5 h-3.5 text-amber-500" /> {lang === 'vi' ? `Ghi chú ô ${targetCell}` : `Note (${targetCell})`}
+      </button>
       <button type="button" onClick={() => run(onOpenCellSize)} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2">
-        <Columns className="w-3.5 h-3.5 text-slate-500" /> {lang === 'vi' ? 'Kích thước cột / hàng...' : 'Row Height / Col Width...'}
+        <Columns className="w-3.5 h-3.5 text-slate-500" /> {lang === 'vi' ? 'Kích thước cột / hàng...' : 'Row/Col Size...'}
       </button>
       <button type="button" onClick={() => run(onToggleUnlock)} className="w-full px-3 py-1.5 hover:bg-emerald-50 dark:hover:bg-slate-800 flex items-center gap-2">
         {isUnlocked ? <Lock className="w-3.5 h-3.5 text-amber-600" /> : <Unlock className="w-3.5 h-3.5 text-emerald-600" />}
         {isUnlocked
-          ? lang === 'vi' ? 'Khóa lại ô khi bảo vệ Sheet' : 'Lock cell on Protect'
+          ? lang === 'vi' ? 'Khóa lại ô khi bảo vệ Sheet' : 'Lock on Protect'
           : lang === 'vi' ? 'Cho phép sửa khi khóa Sheet' : 'Allow edit when protected'}
       </button>
     </div>
@@ -322,12 +359,14 @@ interface SheetTabContextMenuProps {
   canMoveLeft: boolean;
   canMoveRight: boolean;
   canDelete: boolean;
+  canHide?: boolean;
   onClose: () => void;
   onRename: () => void;
   onDuplicate: () => void;
   onMove: (dir: -1 | 1) => void;
   onSetTabColor: (color: string) => void;
   onToggleProtect: () => void;
+  onHide?: () => void;
   onDelete: () => void;
 }
 
@@ -339,12 +378,14 @@ export const SheetTabContextMenu: React.FC<SheetTabContextMenuProps> = ({
   canMoveLeft,
   canMoveRight,
   canDelete,
+  canHide,
   onClose,
   onRename,
   onDuplicate,
   onMove,
   onSetTabColor,
   onToggleProtect,
+  onHide,
   onDelete,
 }) => {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -422,6 +463,11 @@ export const SheetTabContextMenu: React.FC<SheetTabContextMenuProps> = ({
         {sheet.protected ? <Unlock className="w-3.5 h-3.5 text-amber-600" /> : <Lock className="w-3.5 h-3.5 text-slate-500" />}
         {sheet.protected ? (lang === 'vi' ? 'Mở khóa trang tính' : 'Unprotect Sheet') : lang === 'vi' ? 'Khóa bảo vệ công thức' : 'Protect Formulas'}
       </button>
+      {canHide && onHide && (
+        <button type="button" onClick={() => run(onHide)} className="w-full px-3 py-1.5 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center gap-2">
+          <EyeOff className="w-3.5 h-3.5" /> {lang === 'vi' ? 'Ẩn trang tính này' : 'Hide Sheet'}
+        </button>
+      )}
       {canDelete && (
         <button type="button" onClick={() => run(onDelete)} className="w-full px-3 py-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 flex items-center gap-2">
           <Trash2 className="w-3.5 h-3.5" /> {lang === 'vi' ? 'Xóa trang tính' : 'Delete Sheet'}

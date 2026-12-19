@@ -1219,6 +1219,12 @@ export function registerErpEnterpriseRoutes(app: express.Express, deps: ErpRoute
         oldValue: `${oldLimit.toLocaleString('vi-VN')} đ`,
         newValue: `${existing.budgetLimitVnd.toLocaleString('vi-VN')} đ`,
         severity: 'warning',
+        reversibleMeta: {
+          entityType: 'budget',
+          entityId: existing.id,
+          fieldKey: 'budgetLimitVnd',
+          previousRaw: oldLimit,
+        },
       });
       saveFullState(state);
       res.json({ ok: true, budget: existing, state });
@@ -1594,6 +1600,12 @@ export function registerErpEnterpriseRoutes(app: express.Express, deps: ErpRoute
       oldValue: prev ? 'Bật' : 'Tắt',
       newValue: rule.active ? 'Bật' : 'Tắt',
       severity: 'info',
+      reversibleMeta: {
+        entityType: 'automation',
+        entityId: rule.id,
+        fieldKey: 'active',
+        previousRaw: prev,
+      },
     });
     saveFullState(state);
     res.json({ ok: true, rule, state });
@@ -2098,5 +2110,143 @@ export function registerErpEnterpriseRoutes(app: express.Express, deps: ErpRoute
 
     saveFullState(state);
     res.json({ ok: true, role, state });
+  });
+
+  // =========================================================================
+  // PILLAR 8: TIME-TRAVEL AUDIT DIFF SINGLE-RECORD ROLLBACK (MANAGER ONLY)
+  // =========================================================================
+  app.post('/api/erp/enterprise/audit-diff/:id/rollback', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const state = readFullState();
+    const entry = (state.auditDiffLogs || []).find((a) => a.id === req.params.id);
+    if (!entry) {
+      res.status(404).json({ error: 'Không tìm thấy bản ghi nhật ký kiểm toán.' });
+      return;
+    }
+    if (entry.rolledBackAt) {
+      res.status(409).json({ error: 'Bản ghi này đã được hoàn tác trước đó.' });
+      return;
+    }
+
+    const actor = session.payload.fullName || 'Quản trị viên';
+    let revertedDesc = '';
+
+    // Deterministic rollback when reversibleMeta is attached
+    if (entry.reversibleMeta) {
+      const { entityType, entityId, fieldKey, previousRaw } = entry.reversibleMeta;
+      if (entityType === 'budget') {
+        const b = (state.budgetControlPlans || []).find((x) => x.id === entityId);
+        if (b && fieldKey === 'budgetLimitVnd') {
+          const curVal = b.budgetLimitVnd;
+          b.budgetLimitVnd = Number(previousRaw) || 0;
+          b.updatedAt = new Date().toISOString();
+          revertedDesc = `${curVal.toLocaleString('vi-VN')} đ → ${b.budgetLimitVnd.toLocaleString('vi-VN')} đ`;
+        }
+      } else if (entityType === 'automation') {
+        const r = (state.automationRules || []).find((x) => x.id === entityId);
+        if (r && fieldKey === 'active') {
+          const curVal = r.active;
+          r.active = Boolean(previousRaw);
+          revertedDesc = `${curVal ? 'Bật' : 'Tắt'} → ${r.active ? 'Bật' : 'Tắt'}`;
+        }
+      } else if (entityType === 'guardrail') {
+        const g = (state.guardrailRules || []).find((x) => x.id === entityId);
+        if (g && fieldKey === 'thresholdValue') {
+          const curVal = g.thresholdValue;
+          g.thresholdValue = Number(previousRaw) || 0;
+          g.updatedAt = new Date().toISOString();
+          revertedDesc = `${curVal} → ${g.thresholdValue}`;
+        } else if (g && fieldKey === 'active') {
+          const curVal = g.active;
+          g.active = Boolean(previousRaw);
+          g.updatedAt = new Date().toISOString();
+          revertedDesc = `${curVal ? 'Bật' : 'Tắt'} → ${g.active ? 'Bật' : 'Tắt'}`;
+        }
+      } else if (entityType === 'rbac') {
+        const role = (state.rolePermissions || []).find((x) => x.roleId === entityId);
+        if (role && fieldKey === 'allowedBranchScope') {
+          const curVal = role.allowedBranchScope;
+          role.allowedBranchScope = String(previousRaw || 'ALL');
+          role.updatedAt = new Date().toISOString();
+          revertedDesc = `${curVal} → ${role.allowedBranchScope}`;
+        }
+      }
+    } else {
+      // Safe fallback parser for legacy budgetLimitVnd / allowedBranchScope / rbac boolean diffs
+      if (entry.field === 'budgetLimitVnd') {
+        const b = (state.budgetControlPlans || []).find((x) => x.code === entry.recordCode);
+        const parsedOld = Number(String(entry.oldValue).replace(/[^\d]/g, ''));
+        if (b && Number.isFinite(parsedOld) && parsedOld > 0) {
+          const curVal = b.budgetLimitVnd;
+          b.budgetLimitVnd = parsedOld;
+          b.updatedAt = new Date().toISOString();
+          revertedDesc = `${curVal.toLocaleString('vi-VN')} đ → ${parsedOld.toLocaleString('vi-VN')} đ`;
+        }
+      } else if (entry.field === 'allowedBranchScope') {
+        const role = (state.rolePermissions || []).find(
+          (x) => x.roleId.toUpperCase() === entry.recordCode.toUpperCase()
+        );
+        if (role && entry.oldValue && entry.oldValue !== '—') {
+          const curVal = role.allowedBranchScope;
+          role.allowedBranchScope = entry.oldValue;
+          role.updatedAt = new Date().toISOString();
+          revertedDesc = `${curVal} → ${entry.oldValue}`;
+        }
+      } else if (
+        entry.recordCode.startsWith('ROLE_') &&
+        (entry.oldValue === 'Cho phép' || entry.oldValue === 'Chặn')
+      ) {
+        const role = (state.rolePermissions || []).find(
+          (x) => x.roleId.toUpperCase() === entry.recordCode.toUpperCase()
+        );
+        const allowedKeys = new Set([
+          'canViewCostAndMargin',
+          'canApproveOrders',
+          'canClosePeriod',
+          'canExportExcel',
+          'canManagePricing',
+          'canRecallLots',
+          'canOverrideGuardrail',
+          'canIssueVatInvoice',
+        ]);
+        if (role && allowedKeys.has(entry.field)) {
+          const prevBool = entry.oldValue === 'Cho phép';
+          (role as unknown as Record<string, unknown>)[entry.field] = prevBool;
+          role.updatedAt = new Date().toISOString();
+          revertedDesc = `${entry.newValue} → ${entry.oldValue}`;
+        }
+      }
+    }
+
+    if (!revertedDesc) {
+      res.status(400).json({
+        error: 'Dòng nhật ký này mang tính ghi nhận sự kiện (không có giá trị trường đơn lẻ để hoàn tác an toàn).',
+      });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    entry.rolledBackAt = nowIso;
+    entry.rolledBackBy = actor;
+    appendAuditDiff(state, {
+      actorName: actor,
+      module: 'enterprise_suite',
+      recordCode: entry.recordCode,
+      action: `Hoàn tác (Rollback) "${entry.action}"`,
+      field: entry.field,
+      oldValue: entry.newValue,
+      newValue: entry.oldValue,
+      severity: 'warning',
+    });
+    appendLog(
+      state,
+      'enterprise_suite',
+      entry.recordCode,
+      actor,
+      `Time-Travel Rollback ${entry.recordCode}.${entry.field}: ${revertedDesc}`
+    );
+    saveFullState(state);
+    res.json({ ok: true, revertedDesc, state });
   });
 }

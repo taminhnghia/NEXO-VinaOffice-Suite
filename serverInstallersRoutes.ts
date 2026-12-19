@@ -5,8 +5,250 @@ import type express from 'express';
 import JSZip from 'jszip';
 
 const APP_DISPLAY_NAME = 'NEXO ERP';
-const APP_VERSION = '2.6.0';
 const APP_BUNDLE_ID = 'asia.nexoerp.app';
+
+export type InstallerPlatformId = 'windows' | 'macos' | 'ios' | 'electron_kit' | 'mobile_kit';
+const ALL_PLATFORMS: InstallerPlatformId[] = ['windows', 'macos', 'ios', 'electron_kit', 'mobile_kit'];
+
+const TOKEN_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const EPHEMERAL_SECRET = crypto.randomBytes(32);
+
+function getSigningSecret(): Buffer {
+  const fromEnv = (process.env.INSTALLER_TOKEN_SECRET || '').trim();
+  if (fromEnv.length >= 16) {
+    return crypto.createHash('sha256').update(fromEnv).digest();
+  }
+  return EPHEMERAL_SECRET;
+}
+
+function readCurrentAppVersion(): string {
+  try {
+    const p = path.resolve(process.cwd(), 'version.json');
+    if (fs.existsSync(p)) {
+      const parsed = JSON.parse(fs.readFileSync(p, 'utf8')) as { version?: string };
+      if (parsed.version && /^\d+\.\d+\.\d+/.test(parsed.version)) {
+        return parsed.version;
+      }
+    }
+  } catch {
+    // fallback
+  }
+  return '2.9.5';
+}
+
+export interface InstallerAccessRecord {
+  id: string;
+  requestCode: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  company: string;
+  reason: string;
+  requestedPlatforms: InstallerPlatformId[];
+  status: 'pending' | 'approved' | 'rejected' | 'revoked';
+  createdAt: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  adminNote?: string;
+  // License fields (raw key is NEVER persisted on disk!)
+  licenseKeyHash?: string;
+  licenseKeyMasked?: string;
+  allowedPlatforms?: InstallerPlatformId[];
+  expiresAt?: string;
+  maxDownloads?: number;
+  downloadsUsed?: number;
+  lastDownloadedAt?: string;
+  lastDownloadedPlatform?: InstallerPlatformId;
+}
+
+export interface InstallerDownloadLog {
+  id: string;
+  at: string;
+  platform: InstallerPlatformId;
+  mode: 'manager_session' | 'license_token';
+  actorName: string;
+  email: string;
+  licenseKeyMasked?: string;
+  requestCode?: string;
+  ipMasked: string;
+  userAgentSummary: string;
+}
+
+interface InstallerLicenseStore {
+  records: InstallerAccessRecord[];
+  downloadLogs: InstallerDownloadLog[];
+  updatedAt: string;
+}
+
+export interface InstallerRouteDeps {
+  licenseFile: string;
+  readJsonFile: <T>(filePath: string, fallback: T) => T;
+  writeJsonFile: (filePath: string, data: unknown) => void;
+  requireManagerSession: (
+    req: express.Request,
+    res: express.Response
+  ) => { payload: { sub: string; fullName?: string; email?: string; role?: string; isSuperAdmin?: boolean } } | null;
+  getOptionalManagerSession: (
+    req: express.Request
+  ) => { payload: { sub: string; fullName?: string; email?: string; role?: string; isSuperAdmin?: boolean } } | null;
+  onAccessRequestCreated?: (rec: InstallerAccessRecord) => void | Promise<void>;
+}
+
+const RATE_BUCKETS = new Map<string, number[]>();
+
+function getClientIp(req: express.Request): string {
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return fwd || req.ip || req.socket?.remoteAddress || 'unknown';
+}
+
+function maskIpAddress(ip: string): string {
+  if (!ip || ip === 'unknown') return 'unknown';
+  if (ip.includes('.')) {
+    const parts = ip.split('.');
+    if (parts.length === 4) return `${parts[0]}.${parts[1]}.${parts[2]}.***`;
+  }
+  if (ip.includes(':')) {
+    const parts = ip.split(':');
+    return `${parts.slice(0, 3).join(':')}:****`;
+  }
+  return ip.slice(0, 12);
+}
+
+function summarizeUserAgent(ua: string): string {
+  const s = String(ua || '');
+  if (!s) return 'Unknown';
+  const os = /Windows/i.test(s)
+    ? 'Windows'
+    : /iPhone|iPad|iOS/i.test(s)
+      ? 'iOS'
+      : /Android/i.test(s)
+        ? 'Android'
+        : /Macintosh|Mac OS/i.test(s)
+          ? 'macOS'
+          : /Linux/i.test(s)
+            ? 'Linux'
+            : 'Device';
+  const browser = /Edg\//i.test(s)
+    ? 'Edge'
+    : /Chrome\//i.test(s)
+      ? 'Chrome'
+      : /Safari\//i.test(s)
+        ? 'Safari'
+        : /Firefox\//i.test(s)
+          ? 'Firefox'
+          : /curl/i.test(s)
+            ? 'CLI'
+            : 'Browser';
+  return `${os} · ${browser}`;
+}
+
+function checkRateLimit(bucketKey: string, maxHits: number, windowMs: number): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  const cutoff = now - windowMs;
+  const arr = (RATE_BUCKETS.get(bucketKey) || []).filter((ts) => ts > cutoff);
+  if (arr.length >= maxHits) {
+    RATE_BUCKETS.set(bucketKey, arr);
+    const oldest = arr[0] || now;
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((oldest + windowMs - now) / 1000)),
+    };
+  }
+  arr.push(now);
+  RATE_BUCKETS.set(bucketKey, arr);
+  if (RATE_BUCKETS.size > 2000) {
+    for (const [k, v] of RATE_BUCKETS.entries()) {
+      const fresh = v.filter((ts) => ts > cutoff);
+      if (fresh.length === 0) RATE_BUCKETS.delete(k);
+      else RATE_BUCKETS.set(k, fresh);
+    }
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function resetRateLimit(bucketKey: string) {
+  RATE_BUCKETS.delete(bucketKey);
+}
+
+function escapeCsvCell(val: unknown): string {
+  let s = String(val ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+function clampStr(val: unknown, maxLen: number): string {
+  return String(val ?? '').trim().slice(0, maxLen);
+}
+
+function normalizePlatforms(input: unknown): InstallerPlatformId[] {
+  if (!Array.isArray(input)) return [...ALL_PLATFORMS];
+  const valid = input
+    .map((x) => String(x || '').trim() as InstallerPlatformId)
+    .filter((x) => ALL_PLATFORMS.includes(x));
+  return valid.length > 0 ? Array.from(new Set(valid)) : [...ALL_PLATFORMS];
+}
+
+function hashLicenseKey(rawKey: string): string {
+  const norm = rawKey.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  return crypto.createHash('sha256').update(`nexo-lic-v1:${norm}`).digest('hex');
+}
+
+function timingSafeHexEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
+  } catch {
+    return false;
+  }
+}
+
+function generateLicenseKey(): { rawKey: string; hash: string; masked: string } {
+  const seg = () => crypto.randomBytes(2).toString('hex').toUpperCase();
+  const s1 = seg();
+  const s2 = seg();
+  const s3 = seg();
+  const rawKey = `NEXO-LIC-${s1}-${s2}-${s3}`;
+  return {
+    rawKey,
+    hash: hashLicenseKey(rawKey),
+    masked: `NEXO-LIC-****-****-${s3}`,
+  };
+}
+
+interface DownloadTokenPayload {
+  lid: string; // record id, or 'mgr' for direct manager download
+  plt: InstallerPlatformId;
+  env: 'production' | 'demo';
+  exp: number;
+  nonce: string;
+}
+
+function signDownloadToken(payload: DownloadTokenPayload): string {
+  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', getSigningSecret()).update(body).digest('base64url');
+  return `${body}.${sig}`;
+}
+
+function verifyDownloadToken(tokenStr: string): DownloadTokenPayload | null {
+  if (!tokenStr || typeof tokenStr !== 'string') return null;
+  const parts = tokenStr.split('.');
+  if (parts.length !== 2) return null;
+  const [body, sig] = parts;
+  if (!body || !sig) return null;
+  const expected = crypto.createHmac('sha256', getSigningSecret()).update(body).digest('base64url');
+  const sigBuf = Buffer.from(sig, 'utf8');
+  const expBuf = Buffer.from(expected, 'utf8');
+  if (sigBuf.length !== expBuf.length) return null;
+  if (!crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as DownloadTokenPayload;
+    if (!parsed || typeof parsed.exp !== 'number' || parsed.exp < Date.now()) return null;
+    if (!ALL_PLATFORMS.includes(parsed.plt)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
 function resolvePublicOrigin(req: express.Request): string {
   const queryUrl = typeof req.query.origin === 'string' ? req.query.origin.trim() : '';
@@ -35,9 +277,14 @@ function resolvePublicOrigin(req: express.Request): string {
   return 'https://nexoerp.asia';
 }
 
-function resolveTargetLaunchUrl(req: express.Request): { origin: string; launchUrl: string; isDemo: boolean } {
+function resolveTargetLaunchUrl(
+  req: express.Request,
+  envOverride?: 'production' | 'demo'
+): { origin: string; launchUrl: string; isDemo: boolean } {
   const origin = resolvePublicOrigin(req);
-  const isDemo = req.query.env === 'demo' || req.query.mode === 'demo';
+  const isDemo = envOverride
+    ? envOverride === 'demo'
+    : req.query.env === 'demo' || req.query.mode === 'demo';
   const launchUrl = isDemo ? `${origin}/demo` : `${origin}/?app=1`;
   return { origin, launchUrl, isDemo };
 }
@@ -125,7 +372,12 @@ function buildWindowsBatchInstaller(origin: string, launchUrl: string, appLabel:
   return lines.join('\r\n') + '\r\n';
 }
 
-function buildMacOsCommandInstaller(origin: string, launchUrl: string, appLabel: string): string {
+function buildMacOsCommandInstaller(
+  origin: string,
+  launchUrl: string,
+  appLabel: string,
+  appVersion: string
+): string {
   const iconUrl = `${origin}/pwa-512x512.png`;
   const bundleName = `${appLabel}.app`;
   return `#!/bin/bash
@@ -165,9 +417,9 @@ cat > "\${APP_BUNDLE}/Contents/Info.plist" << 'PLIST_EOF'
   <key>CFBundleIdentifier</key>
   <string>${APP_BUNDLE_ID}.macos</string>
   <key>CFBundleVersion</key>
-  <string>${APP_VERSION}</string>
+  <string>${escapeXml(appVersion)}</string>
   <key>CFBundleShortVersionString</key>
-  <string>${APP_VERSION}</string>
+  <string>${escapeXml(appVersion)}</string>
   <key>CFBundleExecutable</key>
   <string>NEXO</string>
   <key>CFBundleIconFile</key>
@@ -292,14 +544,19 @@ ${iconBlock}      <key>IgnoreManifestScope</key>
 `;
 }
 
-async function buildElectronDesktopKitZip(origin: string, launchUrl: string, appLabel: string): Promise<Buffer> {
+async function buildElectronDesktopKitZip(
+  origin: string,
+  launchUrl: string,
+  appLabel: string,
+  appVersion: string
+): Promise<Buffer> {
   const zip = new JSZip();
   const root = zip.folder('NEXO-Desktop-EXE-DMG-Kit')!;
 
   const pkg = {
     name: 'nexo-erp-desktop',
     productName: appLabel,
-    version: APP_VERSION,
+    version: appVersion,
     description: 'NEXO ERP Desktop App for Windows (.exe) and macOS (.dmg)',
     main: 'main.js',
     scripts: {
@@ -386,7 +643,7 @@ app.on('window-all-closed', () => {
   const preloadJs = `const { contextBridge } = require('electron');
 contextBridge.exposeInMainWorld('nexoDesktop', {
   platform: process.platform,
-  version: '${APP_VERSION}',
+  version: '${appVersion}',
 });
 `;
 
@@ -394,6 +651,7 @@ contextBridge.exposeInMainWorld('nexoDesktop', {
 
 Bộ mã nguồn sẵn sàng biên dịch thành tệp cài đặt chuẩn **Windows NSIS (.exe)** và **macOS Universal (.dmg)** kết nối trực tiếp về hệ thống:
 - URL vận hành: \`${launchUrl}\`
+- Phiên bản: \`v${appVersion}\`
 
 ## Yêu cầu
 - Node.js 20+ (https://nodejs.org)
@@ -401,14 +659,8 @@ Bộ mã nguồn sẵn sàng biên dịch thành tệp cài đặt chuẩn **Win
 ## Các lệnh đóng gói
 \`\`\`bash
 npm install
-
-# Chạy thử ngay trên máy
 npm start
-
-# Đóng gói file cài đặt Windows (.exe) trong thư mục release/
 npm run build:win
-
-# Đóng gói file cài đặt macOS (.dmg Universal cho Apple Silicon & Intel) trong thư mục release/
 npm run build:mac
 \`\`\`
 `;
@@ -426,14 +678,19 @@ npm run build:mac
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
 
-async function buildMobileNativeKitZip(origin: string, launchUrl: string, appLabel: string): Promise<Buffer> {
+async function buildMobileNativeKitZip(
+  origin: string,
+  launchUrl: string,
+  appLabel: string,
+  appVersion: string
+): Promise<Buffer> {
   const zip = new JSZip();
   const root = zip.folder('NEXO-Mobile-Android-iOS-Kit')!;
   const hostname = origin.replace(/^https?:\/\//, '');
 
   const pkg = {
     name: 'nexo-erp-mobile',
-    version: APP_VERSION,
+    version: appVersion,
     description: 'NEXO ERP Mobile Wrapper for Android (.apk / .aab) and iOS (.ipa) using Capacitor & TWA',
     scripts: {
       'android:init': 'npx cap add android && npx cap sync android',
@@ -477,6 +734,9 @@ const config: CapacitorConfig = {
 export default config;
 `;
 
+  const versionCodeParts = appVersion.split('.').map((n) => Number.parseInt(n, 10) || 0);
+  const appVersionCode = (versionCodeParts[0] || 2) * 10000 + (versionCodeParts[1] || 0) * 100 + (versionCodeParts[2] || 0);
+
   const twaManifest = {
     packageId: APP_BUNDLE_ID,
     host: hostname,
@@ -490,8 +750,8 @@ export default config;
     startUrl: '/?app=1',
     iconUrl: `${origin}/pwa-512x512.png`,
     maskableIconUrl: `${origin}/pwa-maskable-512x512.png`,
-    appVersionName: APP_VERSION,
-    appVersionCode: 20600,
+    appVersionName: appVersion,
+    appVersionCode,
     fallbackType: 'customtabs',
   };
 
@@ -513,26 +773,20 @@ export default config;
 
 Gói cấu hình chuẩn **Capacitor 6** và **Android Trusted Web Activity (Bubblewrap TWA)** kết nối trực tiếp về:
 - URL vận hành: \`${launchUrl}\`
+- Phiên bản: \`v${appVersion}\`
 
-## 1. Xuất file Android (.APK cài trực tiếp hoặc .AAB lên Google Play)
+## 1. Xuất file Android (.APK / .AAB)
 \`\`\`bash
 npm install
 npm run android:init
 npm run android:open
-# Trong Android Studio: Build -> Build Bundle(s) / APK(s) -> Build APK(s)
 \`\`\`
 
-Hoặc dùng Google Bubblewrap (nhẹ ~2MB, không cần viết code Java/Kotlin):
-\`\`\`bash
-npm run twa:build
-\`\`\`
-
-## 2. Xuất file iOS (.IPA lên TestFlight / App Store — cần máy Mac + Xcode)
+## 2. Xuất file iOS (.IPA — cần máy Mac + Xcode)
 \`\`\`bash
 npm install
 npm run ios:init
 npm run ios:open
-# Trong Xcode: Product -> Archive -> Distribute App
 \`\`\`
 `;
 
@@ -551,56 +805,602 @@ npm run ios:open
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
 
-export function registerInstallersRoutes(app: express.Express) {
+function sanitizeRecordForAdmin(rec: InstallerAccessRecord) {
+  return {
+    id: rec.id,
+    requestCode: rec.requestCode,
+    fullName: rec.fullName,
+    email: rec.email,
+    phone: rec.phone,
+    company: rec.company,
+    reason: rec.reason,
+    requestedPlatforms: rec.requestedPlatforms,
+    status: rec.status,
+    createdAt: rec.createdAt,
+    reviewedAt: rec.reviewedAt,
+    reviewedBy: rec.reviewedBy,
+    adminNote: rec.adminNote,
+    licenseKeyMasked: rec.licenseKeyMasked,
+    allowedPlatforms: rec.allowedPlatforms,
+    expiresAt: rec.expiresAt,
+    maxDownloads: rec.maxDownloads,
+    downloadsUsed: rec.downloadsUsed || 0,
+    lastDownloadedAt: rec.lastDownloadedAt,
+    lastDownloadedPlatform: rec.lastDownloadedPlatform,
+  };
+}
+
+function isLicenseUsable(rec: InstallerAccessRecord, platform: InstallerPlatformId): { ok: boolean; reason?: string } {
+  if (rec.status !== 'approved') {
+    return { ok: false, reason: 'Mã giấy phép chưa được duyệt hoặc đã bị thu hồi.' };
+  }
+  if (rec.expiresAt && new Date(rec.expiresAt).getTime() < Date.now()) {
+    return { ok: false, reason: 'Mã giấy phép tải ứng dụng đã hết hạn hiệu lực.' };
+  }
+  const allowed = rec.allowedPlatforms || [];
+  if (!allowed.includes(platform)) {
+    return { ok: false, reason: 'Mã giấy phép không bao gồm quyền tải cho nền tảng này.' };
+  }
+  const maxDl = rec.maxDownloads ?? 5;
+  const used = rec.downloadsUsed ?? 0;
+  if (used >= maxDl) {
+    return { ok: false, reason: 'Mã giấy phép đã sử dụng hết số lượt tải được cấp.' };
+  }
+  return { ok: true };
+}
+
+export function registerInstallersRoutes(app: express.Express, deps: InstallerRouteDeps) {
+  const readStore = (): InstallerLicenseStore => {
+    const raw = deps.readJsonFile<Partial<InstallerLicenseStore>>(deps.licenseFile, {
+      records: [],
+      downloadLogs: [],
+      updatedAt: new Date().toISOString(),
+    });
+    return {
+      records: Array.isArray(raw.records) ? raw.records : [],
+      downloadLogs: Array.isArray(raw.downloadLogs) ? raw.downloadLogs : [],
+      updatedAt: raw.updatedAt || new Date().toISOString(),
+    };
+  };
+
+  const writeStore = (store: InstallerLicenseStore) => {
+    deps.writeJsonFile(deps.licenseFile, {
+      records: store.records.slice(0, 500),
+      downloadLogs: (store.downloadLogs || []).slice(0, 500),
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const appendDownloadLog = (
+    store: InstallerLicenseStore,
+    req: express.Request,
+    entry: Omit<InstallerDownloadLog, 'id' | 'at' | 'ipMasked' | 'userAgentSummary'>
+  ) => {
+    const log: InstallerDownloadLog = {
+      id: `dl_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`,
+      at: new Date().toISOString(),
+      ipMasked: maskIpAddress(getClientIp(req)),
+      userAgentSummary: summarizeUserAgent(String(req.headers['user-agent'] || '')),
+      ...entry,
+    };
+    store.downloadLogs = [log, ...(store.downloadLogs || [])].slice(0, 500);
+  };
+
+  const findByLicenseKey = (rawKey: string): InstallerAccessRecord | undefined => {
+    if (!rawKey || rawKey.trim().length < 8) return undefined;
+    const targetHash = hashLicenseKey(rawKey);
+    const store = readStore();
+    return store.records.find(
+      (r) => r.licenseKeyHash && timingSafeHexEqual(r.licenseKeyHash, targetHash)
+    );
+  };
+
+  // Authorize download via short-lived HMAC-signed token OR authenticated Manager/Admin session
+  const authorizeDownload = (
+    req: express.Request,
+    res: express.Response,
+    platform: InstallerPlatformId
+  ): { ok: boolean; envOverride?: 'production' | 'demo' } => {
+    const mgrSession = deps.getOptionalManagerSession(req);
+    if (mgrSession) {
+      const store = readStore();
+      appendDownloadLog(store, req, {
+        platform,
+        mode: 'manager_session',
+        actorName: mgrSession.payload.fullName || mgrSession.payload.email || 'Quản trị viên',
+        email: mgrSession.payload.email || '',
+      });
+      writeStore(store);
+      return { ok: true };
+    }
+
+    const tokenParam = typeof req.query.token === 'string' ? req.query.token.trim() : '';
+    const parsed = verifyDownloadToken(tokenParam);
+    if (!parsed) {
+      res.status(403).json({
+        error: 'Bộ cài đặt được bảo vệ. Vui lòng xin duyệt cấp phép hoặc mở khóa bằng mã giấy phép hợp lệ.',
+        requiresApproval: true,
+      });
+      return { ok: false };
+    }
+    if (parsed.plt !== platform) {
+      res.status(403).json({
+        error: 'Mã tải xuống không khớp với nền tảng được cấp phép.',
+        requiresApproval: true,
+      });
+      return { ok: false };
+    }
+
+    if (parsed.lid === 'mgr') {
+      const store = readStore();
+      appendDownloadLog(store, req, {
+        platform,
+        mode: 'manager_session',
+        actorName: 'Quản trị viên (phiên tạm)',
+        email: '',
+      });
+      writeStore(store);
+      return { ok: true, envOverride: parsed.env };
+    }
+
+    const store = readStore();
+    const rec = store.records.find((r) => r.id === parsed.lid);
+    if (!rec) {
+      res.status(403).json({ error: 'Giấy phép tải ứng dụng không còn tồn tại.', requiresApproval: true });
+      return { ok: false };
+    }
+    const usable = isLicenseUsable(rec, platform);
+    if (!usable.ok) {
+      res.status(403).json({ error: usable.reason, requiresApproval: true });
+      return { ok: false };
+    }
+
+    rec.downloadsUsed = (rec.downloadsUsed || 0) + 1;
+    rec.lastDownloadedAt = new Date().toISOString();
+    rec.lastDownloadedPlatform = platform;
+    appendDownloadLog(store, req, {
+      platform,
+      mode: 'license_token',
+      actorName: rec.fullName,
+      email: rec.email,
+      licenseKeyMasked: rec.licenseKeyMasked,
+      requestCode: rec.requestCode,
+    });
+    writeStore(store);
+    return { ok: true, envOverride: parsed.env };
+  };
+
+  // --- Public Manifest (metadata only — requiresApproval: true) ---
   app.get('/api/installers/manifest', (req, res) => {
     const { origin, launchUrl, isDemo } = resolveTargetLaunchUrl(req);
-    const suffix = isDemo ? '?env=demo' : '';
+    const appVersion = readCurrentAppVersion();
     res.json({
       appName: isDemo ? `${APP_DISPLAY_NAME} Demo` : APP_DISPLAY_NAME,
-      version: APP_VERSION,
+      version: appVersion,
       bundleId: APP_BUNDLE_ID,
       origin,
       launchUrl,
+      requiresApproval: true,
+      tokenEndpoint: '/api/installers/access/issue-token',
+      requestEndpoint: '/api/installers/access/request',
       downloadPageUrl: `${origin}/tai-ung-dung`,
       platforms: {
         windows: {
+          id: 'windows',
           fileName: isDemo ? 'NEXO-Demo-Setup-Windows.bat' : 'NEXO-Setup-Windows.bat',
-          downloadUrl: `/api/installers/windows${suffix}`,
           requirements: 'Windows 10 / 11 (64-bit)',
           method: 'One-click Desktop & Start Menu App + Edge/Chrome PWA',
+          tokenRequired: true,
         },
         macos: {
+          id: 'macos',
           fileName: isDemo ? 'NEXO-Demo-Install-macOS.command' : 'NEXO-Install-macOS.command',
-          downloadUrl: `/api/installers/macos${suffix}`,
           requirements: 'macOS 12+ (Apple Silicon M1–M4 & Intel)',
           method: 'Native /Applications/NEXO ERP.app + Safari Add to Dock',
+          tokenRequired: true,
         },
         ios: {
+          id: 'ios',
           fileName: isDemo ? 'NEXO-Demo-iOS.mobileconfig' : 'NEXO-iOS-Profile.mobileconfig',
-          downloadUrl: `/api/installers/ios-profile${suffix}`,
           requirements: 'iOS 15+ / iPadOS 15+ (Safari)',
           method: 'Apple Configuration Profile (.mobileconfig) & Add to Home Screen',
+          tokenRequired: true,
         },
         android: {
+          id: 'mobile_kit',
           fileName: 'NEXO-Mobile-Android-iOS-Kit.zip',
-          downloadUrl: `/api/installers/mobile-kit${suffix}`,
           requirements: 'Android 9+ (Chrome / Samsung Internet / Edge)',
           method: '1-Tap Native PWA Install + Capacitor/TWA APK Build Kit',
+          tokenRequired: true,
         },
         desktopKit: {
+          id: 'electron_kit',
           fileName: 'NEXO-Desktop-EXE-DMG-Kit.zip',
-          downloadUrl: `/api/installers/electron-kit${suffix}`,
+          tokenRequired: true,
         },
         mobileKit: {
+          id: 'mobile_kit',
           fileName: 'NEXO-Mobile-Android-iOS-Kit.zip',
-          downloadUrl: `/api/installers/mobile-kit${suffix}`,
+          tokenRequired: true,
         },
       },
     });
   });
 
+  // --- Public: Submit download access request (rate-limited) ---
+  app.post('/api/installers/access/request', (req, res) => {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`req:${ip}`, 5, 10 * 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({
+        error: `Bạn gửi yêu cầu quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.`,
+      });
+      return;
+    }
+
+    const body = req.body ?? {};
+    const fullName = clampStr(body.fullName, 120);
+    const email = clampStr(body.email, 160).toLowerCase();
+    const phone = clampStr(body.phone, 32);
+    const company = clampStr(body.company, 160);
+    const reason = clampStr(body.reason, 400);
+    const requestedPlatforms = normalizePlatforms(body.platforms);
+
+    if (fullName.length < 2) {
+      res.status(400).json({ error: 'Vui lòng nhập họ và tên người đề nghị.' });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ error: 'Vui lòng nhập địa chỉ email hợp lệ để nhận mã cấp phép.' });
+      return;
+    }
+    if (reason.length < 4) {
+      res.status(400).json({ error: 'Vui lòng ghi ngắn gọn mục đích / thiết bị cài đặt.' });
+      return;
+    }
+
+    const store = readStore();
+    const requestCode = `REQ-${new Date().getFullYear()}-${String(store.records.length + 1).padStart(3, '0')}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+    const rec: InstallerAccessRecord = {
+      id: `lic_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`,
+      requestCode,
+      fullName,
+      email,
+      phone,
+      company: company || 'Nội bộ / Đối tác',
+      reason,
+      requestedPlatforms,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    store.records.unshift(rec);
+    writeStore(store);
+
+    if (deps.onAccessRequestCreated) {
+      void Promise.resolve(deps.onAccessRequestCreated(rec)).catch(() => {});
+    }
+
+    res.status(201).json({
+      ok: true,
+      requestCode,
+      status: 'pending',
+      message: 'Đã gửi yêu cầu cấp phép tải ứng dụng. Quản trị viên sẽ xem xét và cấp mã giấy phép.',
+    });
+  });
+
+  // --- Public: Verify a license key via POST body (never URL query, rate-limited!) ---
+  app.post('/api/installers/access/verify', (req, res) => {
+    const ip = getClientIp(req);
+    const rlKey = `verify:${ip}`;
+    const rl = checkRateLimit(rlKey, 10, 5 * 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({
+        valid: false,
+        error: `Đã thử sai quá nhiều lần. Vui lòng chờ ${rl.retryAfterSec} giây trước khi thử lại.`,
+      });
+      return;
+    }
+
+    const rawKey = clampStr(req.body?.licenseKey, 64);
+    if (!rawKey) {
+      res.status(400).json({ error: 'Vui lòng nhập mã giấy phép tải ứng dụng.' });
+      return;
+    }
+    const rec = findByLicenseKey(rawKey);
+    if (!rec) {
+      res.status(404).json({ valid: false, error: 'Mã giấy phép không tồn tại hoặc không chính xác.' });
+      return;
+    }
+    resetRateLimit(rlKey);
+
+    const nowMs = Date.now();
+    const expMs = rec.expiresAt ? new Date(rec.expiresAt).getTime() : NaN;
+    const expired = Boolean(Number.isFinite(expMs) && expMs < nowMs);
+    const expiringSoon = Boolean(!expired && Number.isFinite(expMs) && expMs - nowMs <= 7 * 86400_000);
+    const maxDl = rec.maxDownloads ?? 5;
+    const used = rec.downloadsUsed ?? 0;
+    const remaining = Math.max(0, maxDl - used);
+    const active = rec.status === 'approved' && !expired && remaining > 0;
+
+    res.json({
+      valid: active,
+      status: rec.status,
+      expired,
+      expiringSoon,
+      licenseeName: rec.fullName,
+      company: rec.company,
+      licenseKeyMasked: rec.licenseKeyMasked,
+      allowedPlatforms: rec.allowedPlatforms || [],
+      expiresAt: rec.expiresAt,
+      maxDownloads: maxDl,
+      downloadsUsed: used,
+      remainingDownloads: remaining,
+      error: !active
+        ? rec.status === 'revoked'
+          ? 'Mã giấy phép đã bị thu hồi.'
+          : expired
+            ? 'Mã giấy phép đã hết hạn.'
+            : remaining <= 0
+              ? 'Mã giấy phép đã hết lượt tải.'
+              : 'Mã giấy phép chưa được phê duyệt.'
+        : undefined,
+    });
+  });
+
+  // --- Public/Manager: Mint short-lived signed download token (rate-limited) ---
+  app.post('/api/installers/access/issue-token', (req, res) => {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`token:${ip}`, 20, 5 * 60_000);
+    if (!rl.allowed) {
+      res.setHeader('Retry-After', String(rl.retryAfterSec));
+      res.status(429).json({
+        error: `Tạo phiên tải quá nhanh. Vui lòng thử lại sau ${rl.retryAfterSec} giây.`,
+      });
+      return;
+    }
+
+    const platformRaw = clampStr(req.body?.platform, 32) as InstallerPlatformId;
+    const env: 'production' | 'demo' = req.body?.env === 'demo' ? 'demo' : 'production';
+    if (!ALL_PLATFORMS.includes(platformRaw)) {
+      res.status(400).json({ error: 'Nền tảng bộ cài không hợp lệ.' });
+      return;
+    }
+
+    const mgrSession = deps.getOptionalManagerSession(req);
+    if (mgrSession && !req.body?.licenseKey) {
+      const exp = Date.now() + TOKEN_TTL_MS;
+      const token = signDownloadToken({
+        lid: 'mgr',
+        plt: platformRaw,
+        env,
+        exp,
+        nonce: crypto.randomBytes(6).toString('hex'),
+      });
+      res.json({
+        ok: true,
+        token,
+        expiresAt: new Date(exp).toISOString(),
+        platform: platformRaw,
+        grantedBy: 'manager_session',
+      });
+      return;
+    }
+
+    const rawKey = clampStr(req.body?.licenseKey, 64);
+    const rec = findByLicenseKey(rawKey);
+    if (!rec) {
+      res.status(403).json({ error: 'Mã giấy phép không hợp lệ hoặc chưa được duyệt.' });
+      return;
+    }
+    const usable = isLicenseUsable(rec, platformRaw);
+    if (!usable.ok) {
+      res.status(403).json({ error: usable.reason });
+      return;
+    }
+
+    const exp = Date.now() + TOKEN_TTL_MS;
+    const token = signDownloadToken({
+      lid: rec.id,
+      plt: platformRaw,
+      env,
+      exp,
+      nonce: crypto.randomBytes(6).toString('hex'),
+    });
+    res.json({
+      ok: true,
+      token,
+      expiresAt: new Date(exp).toISOString(),
+      platform: platformRaw,
+      remainingDownloads: Math.max(0, (rec.maxDownloads ?? 5) - (rec.downloadsUsed ?? 0)),
+    });
+  });
+
+  // --- Manager/Admin ONLY: List requests & licenses ---
+  app.get('/api/installers/access/requests', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const store = readStore();
+    const nowMs = Date.now();
+    const records = store.records.map(sanitizeRecordForAdmin);
+    const expiringSoon = records.filter((r) => {
+      if (r.status !== 'approved' || !r.expiresAt) return false;
+      const diff = new Date(r.expiresAt).getTime() - nowMs;
+      return diff > 0 && diff <= 7 * 86400_000;
+    }).length;
+    res.json({
+      ok: true,
+      stats: {
+        total: records.length,
+        pending: records.filter((r) => r.status === 'pending').length,
+        approved: records.filter((r) => r.status === 'approved').length,
+        revoked: records.filter((r) => r.status === 'revoked').length,
+        rejected: records.filter((r) => r.status === 'rejected').length,
+        expiringSoon,
+        totalDownloads: (store.downloadLogs || []).length,
+      },
+      records,
+    });
+  });
+
+  // --- Manager/Admin ONLY: Download Audit Logs (JSON or UTF-8 BOM CSV) ---
+  app.get('/api/installers/access/audit-logs', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const store = readStore();
+    const logs = store.downloadLogs || [];
+    if (String(req.query.format || '').toLowerCase() === 'csv') {
+      const header = ['Thoi gian', 'Nen tang', 'Che do', 'Nguoi tai', 'Email', 'Ma YC', 'Ma GP an', 'IP an', 'Thiet bi'];
+      const rows = logs.map((l) =>
+        [
+          l.at,
+          l.platform,
+          l.mode === 'manager_session' ? 'Quan ly' : 'Ma giay phep',
+          l.actorName,
+          l.email,
+          l.requestCode || '',
+          l.licenseKeyMasked || '',
+          l.ipMasked,
+          l.userAgentSummary,
+        ]
+          .map(escapeCsvCell)
+          .join(',')
+      );
+      const csv = '\uFEFF' + [header.map(escapeCsvCell).join(','), ...rows].join('\r\n');
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="NEXO-App-Download-Audit.csv"');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(csv);
+      return;
+    }
+    res.json({ ok: true, total: logs.length, logs: logs.slice(0, 200) });
+  });
+
+  // --- Manager/Admin ONLY: Approve request & generate one-time-display license key ---
+  app.post('/api/installers/access/requests/:id/approve', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const store = readStore();
+    const rec = store.records.find((r) => r.id === req.params.id);
+    if (!rec) {
+      res.status(404).json({ error: 'Không tìm thấy yêu cầu cấp phép.' });
+      return;
+    }
+
+    const expiryDays = Math.max(1, Math.min(365, Math.round(Number(req.body?.expiryDays) || 30)));
+    const maxDownloads = Math.max(1, Math.min(500, Math.round(Number(req.body?.maxDownloads) || 5)));
+    const allowedPlatforms = req.body?.allowedPlatforms
+      ? normalizePlatforms(req.body.allowedPlatforms)
+      : rec.requestedPlatforms;
+    const generated = generateLicenseKey();
+
+    rec.status = 'approved';
+    rec.reviewedAt = new Date().toISOString();
+    rec.reviewedBy = session.payload.fullName || session.payload.email || 'Quản trị viên';
+    rec.adminNote = clampStr(req.body?.adminNote, 260) || undefined;
+    rec.licenseKeyHash = generated.hash;
+    rec.licenseKeyMasked = generated.masked;
+    rec.allowedPlatforms = allowedPlatforms;
+    rec.expiresAt = new Date(Date.now() + expiryDays * 86400_000).toISOString();
+    rec.maxDownloads = maxDownloads;
+    rec.downloadsUsed = 0;
+
+    writeStore(store);
+    res.json({
+      ok: true,
+      issuedLicenseKey: generated.rawKey,
+      record: sanitizeRecordForAdmin(rec),
+    });
+  });
+
+  // --- Manager/Admin ONLY: Reject request ---
+  app.post('/api/installers/access/requests/:id/reject', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const store = readStore();
+    const rec = store.records.find((r) => r.id === req.params.id);
+    if (!rec) {
+      res.status(404).json({ error: 'Không tìm thấy yêu cầu cấp phép.' });
+      return;
+    }
+    rec.status = 'rejected';
+    rec.reviewedAt = new Date().toISOString();
+    rec.reviewedBy = session.payload.fullName || session.payload.email || 'Quản trị viên';
+    rec.adminNote = clampStr(req.body?.adminNote, 260) || 'Yêu cầu chưa đủ điều kiện cấp phép.';
+    writeStore(store);
+    res.json({ ok: true, record: sanitizeRecordForAdmin(rec) });
+  });
+
+  // --- Manager/Admin ONLY: Revoke an approved license ---
+  app.post('/api/installers/access/requests/:id/revoke', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const store = readStore();
+    const rec = store.records.find((r) => r.id === req.params.id);
+    if (!rec) {
+      res.status(404).json({ error: 'Không tìm thấy giấy phép cần thu hồi.' });
+      return;
+    }
+    rec.status = 'revoked';
+    rec.reviewedAt = new Date().toISOString();
+    rec.reviewedBy = session.payload.fullName || session.payload.email || 'Quản trị viên';
+    rec.adminNote = clampStr(req.body?.adminNote, 260) || 'Đã thu hồi quyền tải ứng dụng.';
+    writeStore(store);
+    res.json({ ok: true, record: sanitizeRecordForAdmin(rec) });
+  });
+
+  // --- Manager/Admin ONLY: Direct license issuance ---
+  app.post('/api/installers/access/licenses', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const body = req.body ?? {};
+    const fullName = clampStr(body.fullName, 120) || 'Thiết bị / Nhân sự nội bộ';
+    const email = clampStr(body.email, 160).toLowerCase() || session.payload.email || '';
+    const company = clampStr(body.company, 160) || 'NEXO Enterprise';
+    const expiryDays = Math.max(1, Math.min(365, Math.round(Number(body.expiryDays) || 30)));
+    const maxDownloads = Math.max(1, Math.min(500, Math.round(Number(body.maxDownloads) || 10)));
+    const allowedPlatforms = normalizePlatforms(body.allowedPlatforms);
+    const generated = generateLicenseKey();
+
+    const store = readStore();
+    const requestCode = `LIC-${new Date().getFullYear()}-${String(store.records.length + 1).padStart(3, '0')}`;
+    const rec: InstallerAccessRecord = {
+      id: `lic_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`,
+      requestCode,
+      fullName,
+      email,
+      phone: clampStr(body.phone, 32),
+      company,
+      reason: clampStr(body.reason, 300) || 'Cấp phép trực tiếp bởi Quản trị viên',
+      requestedPlatforms: allowedPlatforms,
+      status: 'approved',
+      createdAt: new Date().toISOString(),
+      reviewedAt: new Date().toISOString(),
+      reviewedBy: session.payload.fullName || session.payload.email || 'Quản trị viên',
+      adminNote: clampStr(body.adminNote, 260) || undefined,
+      licenseKeyHash: generated.hash,
+      licenseKeyMasked: generated.masked,
+      allowedPlatforms,
+      expiresAt: new Date(Date.now() + expiryDays * 86400_000).toISOString(),
+      maxDownloads,
+      downloadsUsed: 0,
+    };
+    store.records.unshift(rec);
+    writeStore(store);
+
+    res.status(201).json({
+      ok: true,
+      issuedLicenseKey: generated.rawKey,
+      record: sanitizeRecordForAdmin(rec),
+    });
+  });
+
+  // --- GATED INSTALLER DOWNLOAD ENDPOINTS (HTTP 403 without valid token or Manager session) ---
   app.get('/api/installers/windows', (req, res) => {
-    const { origin, launchUrl, isDemo } = resolveTargetLaunchUrl(req);
+    const auth = authorizeDownload(req, res, 'windows');
+    if (!auth.ok) return;
+    const { origin, launchUrl, isDemo } = resolveTargetLaunchUrl(req, auth.envOverride);
     const appLabel = isDemo ? 'NEXO ERP Demo' : APP_DISPLAY_NAME;
     const fileName = isDemo ? 'NEXO-Demo-Setup-Windows.bat' : 'NEXO-Setup-Windows.bat';
     const content = buildWindowsBatchInstaller(origin, launchUrl, appLabel);
@@ -611,10 +1411,13 @@ export function registerInstallersRoutes(app: express.Express) {
   });
 
   app.get('/api/installers/macos', (req, res) => {
-    const { origin, launchUrl, isDemo } = resolveTargetLaunchUrl(req);
+    const auth = authorizeDownload(req, res, 'macos');
+    if (!auth.ok) return;
+    const { origin, launchUrl, isDemo } = resolveTargetLaunchUrl(req, auth.envOverride);
+    const appVersion = readCurrentAppVersion();
     const appLabel = isDemo ? 'NEXO ERP Demo' : APP_DISPLAY_NAME;
     const fileName = isDemo ? 'NEXO-Demo-Install-macOS.command' : 'NEXO-Install-macOS.command';
-    const content = buildMacOsCommandInstaller(origin, launchUrl, appLabel);
+    const content = buildMacOsCommandInstaller(origin, launchUrl, appLabel, appVersion);
     res.setHeader('Content-Type', 'application/octet-stream');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.setHeader('Cache-Control', 'no-store');
@@ -622,7 +1425,9 @@ export function registerInstallersRoutes(app: express.Express) {
   });
 
   app.get('/api/installers/ios-profile', (req, res) => {
-    const { launchUrl, isDemo } = resolveTargetLaunchUrl(req);
+    const auth = authorizeDownload(req, res, 'ios');
+    if (!auth.ok) return;
+    const { launchUrl, isDemo } = resolveTargetLaunchUrl(req, auth.envOverride);
     const appLabel = isDemo ? 'NEXO Demo' : APP_DISPLAY_NAME;
     const fileName = isDemo ? 'NEXO-Demo-iOS.mobileconfig' : 'NEXO-iOS-Profile.mobileconfig';
     const xml = buildIosMobileConfig(launchUrl, appLabel);
@@ -633,10 +1438,13 @@ export function registerInstallersRoutes(app: express.Express) {
   });
 
   app.get('/api/installers/electron-kit', async (req, res) => {
+    const auth = authorizeDownload(req, res, 'electron_kit');
+    if (!auth.ok) return;
     try {
-      const { origin, launchUrl, isDemo } = resolveTargetLaunchUrl(req);
+      const { origin, launchUrl, isDemo } = resolveTargetLaunchUrl(req, auth.envOverride);
+      const appVersion = readCurrentAppVersion();
       const appLabel = isDemo ? 'NEXO ERP Demo' : APP_DISPLAY_NAME;
-      const buf = await buildElectronDesktopKitZip(origin, launchUrl, appLabel);
+      const buf = await buildElectronDesktopKitZip(origin, launchUrl, appLabel, appVersion);
       res.setHeader('Content-Type', 'application/zip');
       res.setHeader('Content-Disposition', 'attachment; filename="NEXO-Desktop-EXE-DMG-Kit.zip"');
       res.setHeader('Cache-Control', 'no-store');
@@ -647,10 +1455,13 @@ export function registerInstallersRoutes(app: express.Express) {
   });
 
   app.get('/api/installers/mobile-kit', async (req, res) => {
+    const auth = authorizeDownload(req, res, 'mobile_kit');
+    if (!auth.ok) return;
     try {
-      const { origin, launchUrl, isDemo } = resolveTargetLaunchUrl(req);
+      const { origin, launchUrl, isDemo } = resolveTargetLaunchUrl(req, auth.envOverride);
+      const appVersion = readCurrentAppVersion();
       const appLabel = isDemo ? 'NEXO ERP Demo' : APP_DISPLAY_NAME;
-      const buf = await buildMobileNativeKitZip(origin, launchUrl, appLabel);
+      const buf = await buildMobileNativeKitZip(origin, launchUrl, appLabel, appVersion);
       res.setHeader('Content-Type', 'application/zip');
       res.setHeader('Content-Disposition', 'attachment; filename="NEXO-Mobile-Android-iOS-Kit.zip"');
       res.setHeader('Cache-Control', 'no-store');

@@ -1,7 +1,7 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.9.1",
-  "buildNumber": 291,
+  "version": "2.9.6",
+  "buildNumber": 296,
   "releaseDate": "2026-12-19",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
@@ -9,6 +9,62 @@
   "commitSha": "",
   "releaseUrl": "",
   "history": [
+    {
+      "version": "2.9.6",
+      "date": "2026-12-19",
+      "title": "Nhật ký Tải App CSV, Chống dò mã, Cảnh báo Telegram/Zalo & Hạch toán Lương 1 chạm về Sổ cái",
+      "highlights": [
+        "Siết bảo mật cấp phép tải app: giới hạn lượt thử sai và gửi yêu cầu theo IP, ghi Nhật ký lượt tải chi tiết kèm nút Xuất CSV kiểm toán, cảnh báo giấy phép sắp hết hạn trước 7 ngày và đồng bộ quyền Quản lý trên nút Cài nhanh (PWAInstallButton).",
+        "Tự động đẩy cảnh báo qua kênh Telegram / Zalo / Webhook / nội bộ ngay khi phát sinh yêu cầu tải app mới; bổ sung nút Gửi bản tin điều hành tức thì trên Today Cockpit cho Quản lý kèm chuyển tab mượt không tải lại trang.",
+        "Khép kín chu trình lương – kế toán: thêm nút Hạch toán Sổ cái ERP 1 chạm (Nợ 642 / Có 334, 338, 3335 và tùy chọn chi ngân hàng Nợ 334 / Có 112), khóa kỳ chống ghi trùng và công cụ dán sao kê tự khớp trạng thái Đã chi lương.",
+        "Tối ưu hiển thị chống cắt chữ trên dải thẻ KPI dự báo (+90N) ở màn hình hẹp và bổ sung bộ kiểm tra phát hành tự động (verify-release)."
+      ]
+    },
+    {
+      "version": "2.9.5",
+      "date": "2026-12-19",
+      "title": "Duyệt & Cấp phép Tải App, Hoàn tác Kiểm toán, Lương từ Chấm công & Tín hiệu Live ERP",
+      "highlights": [
+        "Khóa bảo vệ toàn bộ 5 đường dẫn tải ứng dụng (Windows, macOS, iOS, Desktop Electron, Mobile) bằng quy trình Duyệt & Cấp phép: gửi yêu cầu xin phép, quản lý duyệt/từ chối/thu hồi/cấp thẳng mã NEXO-LIC-..., xác thực mã băm và cấp phiên tải tạm thời 10 phút.",
+        "Bổ sung tín hiệu trực tiếp NEXO ERP trên Today Command Cockpit của VinaOffice (công nợ 131 quá hạn, phiếu chờ duyệt, văn bản chờ ký số, lô cận hạn FEFO và yêu cầu tải app chờ duyệt), bấm vào để mở thẳng phân hệ tương ứng.",
+        "Liên thông ngược trạng thái ký số SHA-256 từ ERP về sổ liên kết Hợp đồng Thông minh trong VinaOffice.",
+        "Tổng hợp công thực tế, giờ tăng ca (OT), đi trễ và thông tin ngân hàng từ chấm công QR/GPS sang Studio Tính Lương Net↔Gross, kèm xuất file Ủy nhiệm chi ngân hàng CSV chuẩn UTF-8 BOM.",
+        "Thêm tính năng Hoàn tác (Time-Travel Rollback) ngay trên Nhật ký Thay đổi Kiểm toán cho Quản lý và cập nhật Wiki Hướng dẫn tổng."
+      ]
+    },
+    {
+      "version": "2.9.4",
+      "date": "2026-12-19",
+      "title": "Cập nhật Wiki Hướng dẫn Tổng NEXO ERP × VinaOffice v1.9.0 (10 danh mục hoàn chỉnh)",
+      "highlights": [
+        "Bổ sung 2 danh mục mới trên Wiki Hướng dẫn: (09) NEXO ERP 37+ Phân hệ & Tác vụ 1 chạm và (10) VinaOffice v1.9.0 & Đồng bộ 2 chiều.",
+        "Thêm 5 bài hướng dẫn tổng hợp mới: Trung tâm Điều hành (Alt+D) & Tra cứu 14 miền (Alt+L), Setup 5 phút / Nhập Excel / Production Zero, Tổng quan 73 công cụ VinaOffice v1.9.0 & 4 Studio SME, Hướng dẫn 6 tab Đồng bộ ERP ↔ VinaOffice (Hợp đồng thông minh, Chốt kỳ 3-trong-1, SSoT VietQR) và Hướng dẫn Phiên bản / Hiệu năng / PWA.",
+        "Cập nhật gợi ý tìm kiếm nhanh ngay trên thanh tra cứu Wiki để tìm tức thì mọi quy trình mới."
+      ]
+    },
+    {
+      "version": "2.9.3",
+      "date": "2026-12-19",
+      "title": "Liên thông NEXO ERP ↔ VinaOffice v1.9.0, Hợp đồng Thông minh, Báo cáo Chốt kỳ 3-trong-1 & Hồ sơ Pháp nhân SSoT",
+      "highlights": [
+        "Tab Liên thông Studio v1.9: đồng bộ dữ liệu thật từ NEXO ERP sang Studio Lương Net↔Gross (nạp 1 chạm mã NV, lương CB, người phụ thuộc để xuất phiếu lương ZIP), VinaCashflow SME, VinaCRM Mini và Cảnh báo Công nợ 131/331 trên Today Cockpit.",
+        "Hợp đồng Thông minh & Ký duyệt nối tiếp: chọn Đơn bán (SO) thật để tự sinh Hợp đồng/Báo giá VinaDoc theo đúng danh mục hàng hóa, tự động trình ký số SHA-256 ERP, gắn nhắc hạn về Today Cockpit và lưu sổ liên kết.",
+        "Trung tâm Báo cáo Cuối kỳ Tự động (3-trong-1): 1 chạm tạo trọn bộ VinaSheet (=SUM), VinaSlide (KPI) và VinaDoc (chuẩn NĐ 30) từ doanh thu, dòng tiền, công nợ 131/331, tồn kho FEFO và quỹ lương HRM thực tế.",
+        "Hồ sơ Pháp nhân Dùng chung (SSoT) kèm xem trước mã VietQR tự động điền xuyên suốt Hợp đồng, Báo giá, Phiếu lương ZIP, Báo cáo Chốt kỳ và mẫu VinaDoc.",
+        "Chuẩn hóa Production Zero khi kéo dữ liệu ERP sang VinaSheet (xóa sạch dòng dữ liệu mẫu giả lập) và bổ sung phân trang đám mây tăng dần cho VinaBook (20 → 120 bài) giảm tới 3 lần dung lượng tải ban đầu."
+      ]
+    },
+    {
+      "version": "2.9.2",
+      "date": "2026-12-19",
+      "title": "Nâng cấp VinaOffice v1.9.0: Bảng Điều khiển Hôm nay, 4 Studio SME, VinaSheet Thanh Công cụ Cổ điển & Tối ưu VinaBook",
+      "highlights": [
+        "Tích hợp VinaOffice v1.9.0: Dải Tổng hợp Hôm nay (Today Command Cockpit) hiển thị việc đến hạn, lịch Âm–Dương, tỷ giá Vietcombank trực tiếp và mở rộng lên 5 chế độ làm việc theo vai trò (Học sinh–SV, Văn phòng–HR, Kế toán, Kinh doanh–Sales, Quản lý).",
+        "Bổ sung Góc Tập trung & Dán nhanh toàn trang (Pomodoro kèm âm thanh nền 0đ, két đoạn văn mẫu MST/STK/câu trả lời và sổ tay nổi chuyển 1 chạm thành VinaDoc).",
+        "Ra mắt 4 Studio SME mới (tổng 73 công cụ 0đ): VinaBoard (bảng trắng & sơ đồ tư duy kéo-thả), VinaCRM Mini (sổ khách hàng, pipeline Kanban, tự tra MST sinh báo giá/hợp đồng), Studio Tính Lương Net/Gross – TNCN – BHXH xuất phiếu lương ZIP và Sổ Quỹ Thu – Chi Dòng tiền SME xuất VinaSheet có công thức.",
+        "Nâng cấp VinaSheet với thanh công cụ cổ điển đầy đủ (VinaSheetClassicToolbar), kiểm soát ẩn sheet/ngắt trang in, đồng bộ danh mục Tiện ích giữa thanh bên – Trang chủ – Landing và tối ưu nén ảnh cùng giới hạn dung lượng bài viết VinaBook (448 KB)."
+      ]
+    },
     {
       "version": "2.9.1",
       "date": "2026-12-19",

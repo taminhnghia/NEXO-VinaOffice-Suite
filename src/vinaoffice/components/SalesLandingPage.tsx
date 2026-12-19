@@ -48,6 +48,12 @@ import { BRAND_LOGO_URL } from '../constants/branding';
 import { PWAInstallButton } from './PwaWidgets';
 import { VinaBottomNavBar } from './VinaBottomNavBar';
 import { copyTextReliably } from '../utils/licenseTrialEngine';
+import {
+  ALL_UTILITIES,
+  OfficeUtilitiesDirectory,
+  type UnifiedOfficeToolId,
+  type UtilityCategoryKey,
+} from './OfficeUtilitiesDirectory';
 import heroBoardroomImg from '../assets/images/vina_sales_hero_1797106056996.jpg';
 import tplProfileImg from '../assets/images/vina_template_profile_1797106058013.jpg';
 import tplFinanceDeskImg from '../assets/images/vina_template_finance_1797106056958.jpg';
@@ -73,6 +79,9 @@ interface SalesLandingPageProps {
   onGoogleSignIn: () => Promise<{ ok: boolean; error?: string }>;
   onMemberEmailLogin: (email: string) => void;
   onEnterWorkspace: () => void;
+  onLaunchUtility?: (toolId: UnifiedOfficeToolId) => void;
+  onPrefetchUtility?: (toolId: UnifiedOfficeToolId) => void;
+  disabledToolIds?: string[];
   onSubmitTicket: (
     subject: string,
     message: string,
@@ -151,10 +160,15 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
   onGoogleSignIn,
   onMemberEmailLogin,
   onEnterWorkspace,
+  onLaunchUtility,
+  onPrefetchUtility,
+  disabledToolIds = [],
   onSubmitTicket,
 }) => {
   const isEn = lang === 'en';
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [utilitiesSubMenuOpen, setUtilitiesSubMenuOpen] = useState(false);
+  const [landingUtilCategory, setLandingUtilCategory] = useState<UtilityCategoryKey>('featured');
   const [activeMobileTab, setActiveMobileTab] = useState<
     'home' | 'products' | 'pricing' | 'account'
   >('home');
@@ -163,6 +177,33 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
   const [billingCycle, setBillingCycle] = useState<'monthly' | '3m' | '6m' | 'annual'>('annual');
   const [openFaqIndex, setOpenFaqIndex] = useState<number>(0);
   const [copiedShareLink, setCopiedShareLink] = useState(false);
+
+  const visibleUtilityCount = useMemo(() => {
+    if (!disabledToolIds || disabledToolIds.length === 0) return ALL_UTILITIES.length;
+    const blocked = new Set(disabledToolIds);
+    return ALL_UTILITIES.filter((u) => !blocked.has(u.id)).length;
+  }, [disabledToolIds]);
+
+  const featuredSubMenuTools = useMemo(() => {
+    const blocked = new Set(disabledToolIds || []);
+    return ALL_UTILITIES.filter((u) => u.featured && !blocked.has(u.id)).slice(0, 8);
+  }, [disabledToolIds]);
+
+  const handleOpenLandingUtility = (toolId: UnifiedOfficeToolId) => {
+    setUtilitiesSubMenuOpen(false);
+    setMobileNavOpen(false);
+    if (onLaunchUtility) {
+      onLaunchUtility(toolId);
+    } else {
+      onEnterWorkspace();
+    }
+  };
+
+  const handleSelectSubMenuCategory = (cat: UtilityCategoryKey) => {
+    setLandingUtilCategory(cat);
+    setUtilitiesSubMenuOpen(false);
+    scrollToSection('utilities');
+  };
 
   // Interactive ROI Calculator State
   const [roiTeamSeats, setRoiTeamSeats] = useState<number>(35);
@@ -1240,11 +1281,21 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
   );
 
   const navLinks = [
+    { id: 'utilities', label: isEn ? `Utilities (${visibleUtilityCount})` : `Tiện ích (${visibleUtilityCount})` },
     { id: 'ecosystem', label: isEn ? '9 Ecosystems' : '9 Phân hệ' },
     { id: 'compare', label: isEn ? 'Compare' : 'So sánh' },
     { id: 'roles', label: isEn ? 'Use Cases' : 'Ứng dụng' },
     { id: 'pricing', label: isEn ? 'Pricing' : 'Bảng giá' },
-    { id: 'security', label: isEn ? 'Security' : 'Bảo mật' },
+  ];
+
+  const subMenuCategories: { id: UtilityCategoryKey; labelVi: string; labelEn: string }[] = [
+    { id: 'featured', labelVi: 'Nổi bật', labelEn: 'Featured' },
+    { id: 'drafting', labelVi: 'Soạn thảo & Brand Kit', labelEn: 'Drafting & Brand' },
+    { id: 'finance', labelVi: 'Tài chính · Lương · Quỹ', labelEn: 'Finance & Payroll' },
+    { id: 'legal', labelVi: 'Pháp chế & Ký ZIP', labelEn: 'Legal & eSign' },
+    { id: 'pdf_data', labelVi: 'PDF · OCR · Ảnh 0đ', labelEn: 'PDF · OCR · Photo' },
+    { id: 'team', labelVi: 'VinaBoard · CRM · Task', labelEn: 'Board · CRM · Team' },
+    { id: 'all', labelVi: `Tất cả (${visibleUtilityCount})`, labelEn: `All (${visibleUtilityCount})` },
   ];
 
   return (
@@ -1383,6 +1434,133 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
               {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
+        </div>
+
+        {/* SECONDARY SUB-MENU BAR: UTILITIES HUB QUICK LAUNCHER */}
+        <div className="border-t border-slate-200/70 dark:border-slate-800/70 bg-slate-50/90 dark:bg-slate-900/90 relative">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto no-scrollbar py-1">
+              <button
+                type="button"
+                onClick={() => setUtilitiesSubMenuOpen((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition-colors ${
+                  utilitiesSubMenuOpen
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white hover:border-blue-400'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" style={utilitiesSubMenuOpen ? { color: '#fff' } : undefined} />
+                <span>{isEn ? `Utilities Menu (${visibleUtilityCount})` : `Menu Tiện ích (${visibleUtilityCount})`}</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${utilitiesSubMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              <span className="h-4 w-px bg-slate-200 dark:bg-slate-700 shrink-0 mx-0.5" />
+
+              {subMenuCategories.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => handleSelectSubMenuCategory(cat.id)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                    landingUtilCategory === cat.id
+                      ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {isEn ? cat.labelEn : cat.labelVi}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => scrollToSection('utilities')}
+              className="hidden md:inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0"
+            >
+              <span>{isEn ? 'Open all 0đ tools' : 'Mở ngay 0đ'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Interactive Mega Sub-Menu Dropdown */}
+          {utilitiesSubMenuOpen && (
+            <div className="absolute left-0 right-0 top-full z-50 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 shadow-2xl">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-bold text-slate-900 dark:text-white">
+                      {isEn
+                        ? 'Launch Top Utilities Instantly (No Sign-in Required)'
+                        : 'Mở dùng thử ngay các Siêu Tiện ích 0đ ngay tại Trang giới thiệu'}
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {isEn
+                        ? 'Click any utility below to run it directly, or browse all categories below.'
+                        : 'Bấm trực tiếp vào bất kỳ công cụ nào bên dưới để chạy ngay hoặc xem đủ 73 công cụ ở mục Trung tâm Tiện ích.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setUtilitiesSubMenuOpen(false)}
+                    aria-label={isEn ? 'Close' : 'Đóng'}
+                    className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                  {featuredSubMenuTools.map((tool) => {
+                    const Icon = tool.icon;
+                    return (
+                      <button
+                        key={tool.id}
+                        type="button"
+                        onMouseEnter={() => onPrefetchUtility?.(tool.id)}
+                        onClick={() => handleOpenLandingUtility(tool.id)}
+                        className="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 bg-slate-50/70 dark:bg-slate-900/70 text-left transition-colors"
+                      >
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${tool.iconStyle}`}>
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                            {isEn ? tool.titleEn : tool.titleVi}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">
+                            {isEn ? tool.descEn : tool.descVi}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {subMenuCategories.map((cat) => (
+                      <button
+                        key={`dd_${cat.id}`}
+                        type="button"
+                        onClick={() => handleSelectSubMenuCategory(cat.id)}
+                        className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:border-blue-400 hover:text-blue-600"
+                      >
+                        {isEn ? cat.labelEn : cat.labelVi}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectSubMenuCategory('all')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+                  >
+                    <span>{isEn ? `Explore all ${visibleUtilityCount} utilities` : `Xem toàn bộ ${visibleUtilityCount} tiện ích`}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Mobile Drawer */}
@@ -1619,9 +1797,51 @@ export const SalesLandingPage: React.FC<SalesLandingPageProps> = ({
         </section>
 
         {/* ============================================================
+            SECTION 1.5: LIVE INTERACTIVE UTILITIES HUB (73+ 0Đ TOOLS)
+        ============================================================ */}
+        <section id="utilities" className="py-9 lg:py-12 scroll-mt-28 bg-white dark:bg-slate-950 border-b border-slate-200/80 dark:border-slate-800/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="max-w-3xl space-y-1.5">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400">
+                  {isEn ? `LIVE UTILITIES HUB · ${visibleUtilityCount} TOOLS` : `TRUNG TÂM TIỆN ÍCH TRỰC TIẾP · ${visibleUtilityCount} CÔNG CỤ 0Đ`}
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white">
+                  {isEn
+                    ? 'Try any office utility directly—no setup, runs locally in your browser.'
+                    : 'Dùng trực tiếp ngay mọi tiện ích văn phòng — mở chạy tức thì không cần cài đặt.'}
+                </h2>
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  {isEn
+                    ? 'Use the top sub-menu bar or search below to launch VinaBoard, VinaCRM, Payroll Net/Gross ZIP, SME Cashflow, Batch eSign ZIP, Photo Lab & more.'
+                    : 'Dùng thanh Menu phụ phía trên hoặc gõ tìm không dấu bên dưới để mở ngay VinaBoard, VinaCRM, Lương Net/Gross ZIP, Sổ Thu Chi, Ký hàng loạt ZIP, Xưởng Ảnh 0đ…'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => requestOneTapTrial()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold whitespace-nowrap self-start md:self-auto hover:opacity-90 transition-opacity"
+              >
+                <span>{isEn ? 'Open Full Workspace' : 'Mở toàn bộ Không gian làm việc'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <OfficeUtilitiesDirectory
+              lang={lang}
+              disabledToolIds={disabledToolIds}
+              externalCategory={landingUtilCategory}
+              onCategoryChange={setLandingUtilCategory}
+              onPrefetchTool={onPrefetchUtility}
+              onLaunchTool={handleOpenLandingUtility}
+            />
+          </div>
+        </section>
+
+        {/* ============================================================
             SECTION 2: INTERACTIVE 9-MODULE DEEP-DIVE EXPLORER
         ============================================================ */}
-        <section id="ecosystem" className="py-9 lg:py-12 scroll-mt-16 bg-slate-50/70 dark:bg-slate-900/40 border-b border-slate-200/80 dark:border-slate-800/80">
+        <section id="ecosystem" className="py-9 lg:py-12 scroll-mt-28 bg-slate-50/70 dark:bg-slate-900/40 border-b border-slate-200/80 dark:border-slate-800/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
             <div className="max-w-3xl space-y-2">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400">

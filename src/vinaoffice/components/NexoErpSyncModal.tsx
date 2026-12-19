@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDownToLine,
   ArrowUpFromLine,
+  BellRing,
   BookOpen,
   Building2,
+  Calculator,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -16,12 +19,25 @@ import {
   Loader2,
   Package,
   Presentation,
+  QrCode,
   RefreshCw,
+  Save,
+  ShieldCheck,
   ShoppingCart,
+  Sparkles,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { memberAuthFetch } from '../../utils/memberAuth';
+import type {
+  ErpAttendanceRecord,
+  ErpCashTransaction,
+  ErpDebtEntry,
+  ErpEmployeeProfile,
+  ErpSalesOrder,
+  ErpStockLot,
+} from '../../types/erpTypes';
 import type {
   DocType,
   ExcelPayload,
@@ -29,6 +45,24 @@ import type {
   PptPayload,
   WordPayload,
 } from '../types';
+import {
+  buildPeriodClosingPack,
+  buildSmartContractWordPayload,
+  buildVietQrPreviewUrl,
+  type CompanySsotProfile,
+  computeErpLiveSummary,
+  type ContractDocumentLink,
+  loadCompanySsotProfile,
+  loadContractLinks,
+  saveCompanySsotProfile,
+  saveContractLink,
+  syncErpCashflowToVinaCashflow,
+  syncErpDebtsToExpiryAlerts,
+  syncErpHrToPayrollBuffer,
+  syncErpOrdersAndLeadsToVinaCrm,
+  syncEsignStatusToContractLinks,
+  VIETQR_COMMON_BINS,
+} from '../services/nexoErpBridge';
 
 export interface NexoErpContextBridge {
   userId?: string;
@@ -320,7 +354,7 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
   activeDoc,
   onCreateOfficeDoc,
 }) => {
-  const [tab, setTab] = useState<'pull' | 'push' | 'logs'>('pull');
+  const [tab, setTab] = useState<'pull' | 'studio' | 'automation' | 'ssot' | 'push' | 'logs'>('pull');
   const [loadingErp, setLoadingErp] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [notice, setNotice] = useState<{
@@ -331,6 +365,12 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
 
   const [erpJournals, setErpJournals] = useState<ErpJournalRecord[]>([]);
   const [erpHrProfiles, setErpHrProfiles] = useState<ErpHrProfileRecord[]>([]);
+  const [erpEmployeeFull, setErpEmployeeFull] = useState<ErpEmployeeProfile[]>([]);
+  const [erpSalesOrders, setErpSalesOrders] = useState<ErpSalesOrder[]>([]);
+  const [erpDebtEntries, setErpDebtEntries] = useState<ErpDebtEntry[]>([]);
+  const [erpCashTxs, setErpCashTxs] = useState<ErpCashTransaction[]>([]);
+  const [erpStockLots, setErpStockLots] = useState<ErpStockLot[]>([]);
+  const [erpAttendance, setErpAttendance] = useState<ErpAttendanceRecord[]>([]);
   const [erpDocs, setErpDocs] = useState<ErpDocRecord[]>([]);
   const [erpSpreadsheets, setErpSpreadsheets] = useState<ErpSpreadsheetRecord[]>([]);
   const [syncLogs, setSyncLogs] = useState<VinaErpSyncLogEntry[]>([]);
@@ -339,6 +379,20 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
   const [approvalAmount, setApprovalAmount] = useState<string>('0');
   const [signerName, setSignerName] = useState<string>(erpContext.userName || 'Giám đốc');
   const [signerEmail, setSignerEmail] = useState<string>(erpContext.userEmail || 'director@nexoerp.asia');
+
+  // Smart Contract & 3-in-1 Period Closing states
+  const [selectedOrderId, setSelectedOrderId] = useState<string>('');
+  const [contractDocType, setContractDocType] = useState<'contract' | 'quotation'>('contract');
+  const [autoSendEsign, setAutoSendEsign] = useState<boolean>(true);
+  const [autoAddExpiryAlert, setAutoAddExpiryAlert] = useState<boolean>(true);
+  const [contractLinks, setContractLinks] = useState<ContractDocumentLink[]>(() => loadContractLinks());
+  const [closingPeriodLabel, setClosingPeriodLabel] = useState<string>(() => {
+    const now = new Date();
+    return `${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+  });
+
+  // Single Source of Truth Company Profile
+  const [ssotDraft, setSsotDraft] = useState<CompanySsotProfile>(() => loadCompanySsotProfile());
 
   useEffect(() => {
     if (activeDoc?.id) {
@@ -367,11 +421,19 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
           journalEntries?: ErpJournalRecord[];
           journals?: ErpJournalRecord[];
           accountingJournals?: ErpJournalRecord[];
-          employeeProfiles?: ErpHrProfileRecord[];
+          employeeProfiles?: ErpEmployeeProfile[];
+          salesOrders?: ErpSalesOrder[];
+          debtEntries?: ErpDebtEntry[];
+          cashTransactions?: ErpCashTransaction[];
+          stockLots?: ErpStockLot[];
           state?: {
             journalEntries?: ErpJournalRecord[];
             journals?: ErpJournalRecord[];
-            employeeProfiles?: ErpHrProfileRecord[];
+            employeeProfiles?: ErpEmployeeProfile[];
+            salesOrders?: ErpSalesOrder[];
+            debtEntries?: ErpDebtEntry[];
+            cashTransactions?: ErpCashTransaction[];
+            stockLots?: ErpStockLot[];
           };
         };
         const resolvedJournals =
@@ -384,7 +446,31 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
         setErpJournals(Array.isArray(resolvedJournals) ? resolvedJournals : []);
         const resolvedProfiles =
           core.state?.employeeProfiles || core.employeeProfiles || [];
-        setErpHrProfiles(Array.isArray(resolvedProfiles) ? resolvedProfiles : []);
+        const profileArr = Array.isArray(resolvedProfiles) ? resolvedProfiles : [];
+        setErpHrProfiles(profileArr);
+        setErpEmployeeFull(profileArr);
+        const soArr = core.state?.salesOrders || core.salesOrders || [];
+        setErpSalesOrders(Array.isArray(soArr) ? soArr : []);
+        if (Array.isArray(soArr) && soArr[0]?.id) {
+          setSelectedOrderId((prev) => prev || soArr[0].id);
+        }
+        const debtArr = core.state?.debtEntries || core.debtEntries || [];
+        setErpDebtEntries(Array.isArray(debtArr) ? debtArr : []);
+        const cashArr = core.state?.cashTransactions || core.cashTransactions || [];
+        setErpCashTxs(Array.isArray(cashArr) ? cashArr : []);
+        const lotArr = core.state?.stockLots || core.stockLots || [];
+        setErpStockLots(Array.isArray(lotArr) ? lotArr : []);
+        const rawCore = core as Record<string, unknown>;
+        const rawState = (core.state || {}) as Record<string, unknown>;
+        const attArr = rawState.attendanceRecords || rawCore.attendanceRecords;
+        if (Array.isArray(attArr)) setErpAttendance(attArr as ErpAttendanceRecord[]);
+        const esignArr = rawState.esignDocuments || rawCore.esignDocuments || rawState.esignDocs || rawCore.esignDocs;
+        if (Array.isArray(esignArr) && esignArr.length > 0) {
+          const updatedLinks = syncEsignStatusToContractLinks(
+            esignArr as Array<{ title?: string; status?: string; sha256Hash?: string; contentHash?: string }>
+          );
+          setContractLinks(updatedLinks);
+        }
       }
       if (extRes.status === 'fulfilled' && extRes.value) {
         const ext = extRes.value as {
@@ -392,10 +478,20 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
           docs?: ErpDocRecord[];
           documents?: ErpDocRecord[];
           spreadsheets?: ErpSpreadsheetRecord[];
+          salesOrders?: ErpSalesOrder[];
+          debtEntries?: ErpDebtEntry[];
+          cashTransactions?: ErpCashTransaction[];
+          stockLots?: ErpStockLot[];
+          employeeProfiles?: ErpEmployeeProfile[];
           state?: {
             workspaceDocs?: ErpDocRecord[];
             docs?: ErpDocRecord[];
             spreadsheets?: ErpSpreadsheetRecord[];
+            salesOrders?: ErpSalesOrder[];
+            debtEntries?: ErpDebtEntry[];
+            cashTransactions?: ErpCashTransaction[];
+            stockLots?: ErpStockLot[];
+            employeeProfiles?: ErpEmployeeProfile[];
           };
         };
         setErpDocs(
@@ -407,6 +503,22 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
             []
         );
         setErpSpreadsheets(ext.spreadsheets || ext.state?.spreadsheets || []);
+        const extSo = ext.state?.salesOrders || ext.salesOrders;
+        if (Array.isArray(extSo) && extSo.length > 0) {
+          setErpSalesOrders(extSo);
+          setSelectedOrderId((prev) => prev || extSo[0].id);
+        }
+        const extDebts = ext.state?.debtEntries || ext.debtEntries;
+        if (Array.isArray(extDebts) && extDebts.length > 0) setErpDebtEntries(extDebts);
+        const extCash = ext.state?.cashTransactions || ext.cashTransactions;
+        if (Array.isArray(extCash) && extCash.length > 0) setErpCashTxs(extCash);
+        const extLots = ext.state?.stockLots || ext.stockLots;
+        if (Array.isArray(extLots) && extLots.length > 0) setErpStockLots(extLots);
+        const extEmp = ext.state?.employeeProfiles || ext.employeeProfiles;
+        if (Array.isArray(extEmp) && extEmp.length > 0) {
+          setErpHrProfiles(extEmp);
+          setErpEmployeeFull(extEmp);
+        }
       }
       if (syncRes.status === 'fulfilled' && syncRes.value) {
         const s = syncRes.value as { logs?: VinaErpSyncLogEntry[] };
@@ -474,18 +586,15 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
         o.status || 'pending',
         o.paymentStatus || 'unpaid',
       ]);
-      const dataRows =
-        rows.length > 0
-          ? rows
-          : [[1, 'ORD-DEMO-01', 'Khách hàng mẫu NEXO', '0901234567', 2500000, 'completed', 'paid']];
-      const lastDataRow = dataRows.length + 1;
+      const dataRows = rows;
+      const lastDataRow = Math.max(2, dataRows.length + 1);
       const payload = buildExcelSheetFromTable(
         'DonHang_NEXO_ERP',
         ['STT', 'Mã đơn', 'Khách hàng', 'Số điện thoại', 'Tổng tiền (VND)', 'Trạng thái', 'Thanh toán'],
         dataRows,
         {
           0: 'TỔNG CỘNG',
-          4: `=SUM(E2:E${lastDataRow})`,
+          4: dataRows.length > 0 ? `=SUM(E2:E${lastDataRow})` : '0',
         }
       );
       const title = `Báo cáo Đơn hàng NEXO ERP (${new Date().toLocaleDateString('vi-VN')})`;
@@ -521,18 +630,15 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
         l.status || 'new',
         Number(l.dealValue || 0),
       ]);
-      const dataRows =
-        rows.length > 0
-          ? rows
-          : [[1, 'Nguyễn Minh Anh', '0912345678', 'Công ty ABC', 'Zalo', 'qualified', 15000000]];
-      const lastDataRow = dataRows.length + 1;
+      const dataRows = rows;
+      const lastDataRow = Math.max(2, dataRows.length + 1);
       const payload = buildExcelSheetFromTable(
         'CRM_Leads_NEXO',
         ['STT', 'Tên khách hàng', 'SĐT', 'Doanh nghiệp', 'Kênh', 'Giai đoạn', 'Giá trị Deal (VND)'],
         dataRows,
         {
           0: 'TỔNG PIPELINE',
-          6: `=SUM(G2:G${lastDataRow})`,
+          6: dataRows.length > 0 ? `=SUM(G2:G${lastDataRow})` : '0',
         }
       );
       const title = `Danh sách CRM & Leads NEXO (${new Date().toLocaleDateString('vi-VN')})`;
@@ -568,19 +674,16 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
           `=E${rowNum}*F${rowNum}`,
         ];
       });
-      const dataRows =
-        rows.length > 0
-          ? rows
-          : [[1, 'SKU-001', 'Cà phê Rang xay Đặc biệt', 'F&B', 120, 145000, 240000, '=E2*F2']];
-      const lastDataRow = dataRows.length + 1;
+      const dataRows = rows;
+      const lastDataRow = Math.max(2, dataRows.length + 1);
       const payload = buildExcelSheetFromTable(
         'TonKho_WMS_NEXO',
         ['STT', 'Mã SKU', 'Tên sản phẩm', 'Nhóm', 'Tồn kho', 'Giá vốn', 'Giá bán', 'Giá trị tồn (VND)'],
         dataRows,
         {
           0: 'TỔNG TỒN KHO',
-          4: `=SUM(E2:E${lastDataRow})`,
-          7: `=SUM(H2:H${lastDataRow})`,
+          4: dataRows.length > 0 ? `=SUM(E2:E${lastDataRow})` : '0',
+          7: dataRows.length > 0 ? `=SUM(H2:H${lastDataRow})` : '0',
         }
       );
       const title = `Báo cáo Tồn kho WMS NEXO (${new Date().toLocaleDateString('vi-VN')})`;
@@ -622,29 +725,16 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
           j.status || j.source || 'posted',
         ];
       });
-      const dataRows =
-        rows.length > 0
-          ? rows
-          : [
-              [
-                1,
-                'JE-2026-001',
-                new Date().toISOString().slice(0, 10),
-                'Ghi nhận doanh thu bán hàng đồng bộ NEXO',
-                48500000,
-                48500000,
-                'posted',
-              ],
-            ];
-      const lastDataRow = dataRows.length + 1;
+      const dataRows = rows;
+      const lastDataRow = Math.max(2, dataRows.length + 1);
       const payload = buildExcelSheetFromTable(
         'SoKeToan_GL_NEXO',
         ['STT', 'Số chứng từ', 'Ngày HT', 'Diễn giải', 'Phát sinh Nợ', 'Phát sinh Có', 'Trạng thái'],
         dataRows,
         {
           0: 'CỘNG PHÁT SINH',
-          4: `=SUM(E2:E${lastDataRow})`,
-          5: `=SUM(F2:F${lastDataRow})`,
+          4: dataRows.length > 0 ? `=SUM(E2:E${lastDataRow})` : '0',
+          5: dataRows.length > 0 ? `=SUM(F2:F${lastDataRow})` : '0',
         }
       );
       const title = `Sổ Nhật ký Kế toán GL NEXO (${new Date().toLocaleDateString('vi-VN')})`;
@@ -678,30 +768,15 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
         Number(emp.baseSalaryVnd || 0),
         emp.employmentStatus || 'active',
       ]);
-      const dataRows =
-        rows.length > 0
-          ? rows
-          : [
-              [
-                1,
-                'NV-001',
-                erpContext.userName || 'Quản trị viên NEXO',
-                'Ban Điều hành',
-                'Giám đốc Vận hành',
-                erpContext.userEmail || 'admin@nexoerp.asia',
-                '0909000111',
-                28000000,
-                'active',
-              ],
-            ];
-      const lastDataRow = dataRows.length + 1;
+      const dataRows = rows;
+      const lastDataRow = Math.max(2, dataRows.length + 1);
       const payload = buildExcelSheetFromTable(
         'NhanSu_HRM_NEXO',
         ['STT', 'Mã NV', 'Họ và tên', 'Phòng ban', 'Chức danh', 'Email', 'SĐT', 'Lương cơ bản (VND)', 'Trạng thái'],
         dataRows,
         {
           0: 'TỔNG QUỸ LƯƠNG',
-          7: `=SUM(H2:H${lastDataRow})`,
+          7: dataRows.length > 0 ? `=SUM(H2:H${lastDataRow})` : '0',
         }
       );
       const title = `Danh sách Nhân sự & Quỹ lương HRM (${new Date().toLocaleDateString('vi-VN')})`;
@@ -1236,6 +1311,222 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
     }
   };
 
+  const liveSummary = computeErpLiveSummary({
+    salesOrders: erpSalesOrders,
+    fallbackOrdersCount: orders.length,
+    fallbackOrdersRevenue: orders.reduce((s, o) => s + Number(o.totalAmount || 0), 0),
+    cashTransactions: erpCashTxs,
+    debts: erpDebtEntries,
+    stockLots: erpStockLots,
+    employees: erpEmployeeFull,
+    journalsCount: erpJournals.length,
+  });
+
+  const handleSyncToPayrollStudio = async () => {
+    setBusyAction('sync_payroll');
+    try {
+      const synced = syncErpHrToPayrollBuffer(erpEmployeeFull, erpAttendance);
+      await recordSyncLog(
+        'pull_from_erp',
+        'payroll_studio',
+        'Studio Lương Net/Gross',
+        `Đồng bộ ${synced.length} nhân sự HRM NEXO (kèm ${erpAttendance.length} bản ghi chấm công QR-GPS) sang Studio Lương & Ủy nhiệm chi CSV`
+      );
+      setNotice({
+        type: 'success',
+        text:
+          synced.length > 0
+            ? `Đã nạp ${synced.length} nhân sự thật từ HRM sang Studio Tính Lương Net↔Gross. Mở "Studio Lương" để xuất phiếu lương ZIP ngay!`
+            : 'Chưa có hồ sơ nhân sự hoạt động trong HRM NEXO để nạp sang Studio Lương.',
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleSyncToCashflowStudio = async () => {
+    setBusyAction('sync_cashflow');
+    try {
+      const res = syncErpCashflowToVinaCashflow(erpCashTxs);
+      await recordSyncLog(
+        'pull_from_erp',
+        'cashflow_studio',
+        'Sổ Quỹ Thu–Chi SME',
+        `Đồng bộ ${erpCashTxs.length} phiếu thu/chi (${res.added} mới, tổng ${res.total} dòng)`
+      );
+      setNotice({
+        type: 'success',
+        text: `Đã đồng bộ ${erpCashTxs.length} giao dịch Sổ quỹ NEXO sang VinaCashflow (${res.added} mới, tổng ${res.total} dòng)!`,
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleSyncToCrmMini = async () => {
+    setBusyAction('sync_crm');
+    try {
+      const res = syncErpOrdersAndLeadsToVinaCrm(erpSalesOrders, leads);
+      await recordSyncLog(
+        'pull_from_erp',
+        'vinacrm_mini',
+        'VinaCRM Mini Pipeline',
+        `Đồng bộ ${erpSalesOrders.length} đơn SO & ${leads.length} lead sang VinaCRM Mini (${res.added} mới)`
+      );
+      setNotice({
+        type: 'success',
+        text: `Đã đồng bộ ${erpSalesOrders.length} đơn SO & ${leads.length} lead sang VinaCRM Mini (${res.added} mới, tổng ${res.total} deal)!`,
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleSyncToExpiryAlerts = async () => {
+    setBusyAction('sync_expiry');
+    try {
+      const res = syncErpDebtsToExpiryAlerts(erpDebtEntries);
+      await recordSyncLog(
+        'pull_from_erp',
+        'expiry_alerts',
+        'Cảnh báo Công nợ & Today Cockpit',
+        `Đẩy ${res.added} khoản công nợ 131/331 mới vào Cảnh báo Hạn & Bảng điều khiển Hôm nay`
+      );
+      setNotice({
+        type: 'success',
+        text: `Đã đẩy công nợ 131/331 sang Cảnh báo Hạn & Today Cockpit (${res.added} mới, tổng ${res.total} nhắc nhở)!`,
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleGenerateSmartContract = async () => {
+    const order = erpSalesOrders.find((o) => o.id === selectedOrderId) || erpSalesOrders[0];
+    if (!order) {
+      setNotice({
+        type: 'error',
+        text: 'Chưa có Đơn bán (SO) thực tế trong NEXO ERP để tạo hợp đồng/báo giá liên kết.',
+      });
+      return;
+    }
+    setBusyAction('smart_contract');
+    setNotice(null);
+    try {
+      const payload = buildSmartContractWordPayload(order, ssotDraft, contractDocType);
+      const docTitle = `${contractDocType === 'contract' ? 'HĐMB' : 'Báo giá'} ${order.code} — ${order.customerName}`;
+      await onCreateOfficeDoc('word', docTitle, payload, 'Hợp đồng NEXO ERP');
+
+      let esignOk = false;
+      if (autoSendEsign) {
+        const plain = stripHtmlToPlain(payload.html);
+        const res = await memberAuthFetch('/api/erp/esign', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: docTitle,
+            docType: contractDocType === 'contract' ? 'contract' : 'proposal',
+            counterpartyName: order.customerName,
+            counterpartyEmail: signerEmail.trim() || erpContext.userEmail || 'khachhang@nexoerp.asia',
+            content: plain.slice(0, 5800),
+          }),
+        });
+        esignOk = res.ok;
+      }
+
+      const alertId = `erp_contract_${order.id}`;
+      if (autoAddExpiryAlert && order.dueDate) {
+        syncErpDebtsToExpiryAlerts([], [
+          {
+            id: alertId,
+            title: `${contractDocType === 'contract' ? 'Hạn HĐ' : 'Hạn Báo giá'} ${order.code}`,
+            partner: order.customerName,
+            category: 'contract',
+            dueDate: order.dueDate.slice(0, 10),
+            amountText: `${Math.round(order.totalVnd).toLocaleString('vi-VN')} VNĐ`,
+            sourceDocTitle: docTitle,
+          },
+        ]);
+      }
+
+      const nextLinks = saveContractLink({
+        id: `${order.id}_${contractDocType}`,
+        orderCode: order.code,
+        customerName: order.customerName,
+        amountVnd: order.totalVnd,
+        dueDate: order.dueDate || new Date().toISOString().slice(0, 10),
+        docTitle,
+        docType: contractDocType,
+        esignSubmitted: esignOk,
+        expiryAlertId: autoAddExpiryAlert ? alertId : undefined,
+        createdAt: new Date().toISOString(),
+      });
+      setContractLinks(nextLinks);
+
+      await recordSyncLog(
+        'push_to_erp',
+        'smart_contract',
+        docTitle,
+        `Tạo ${contractDocType === 'contract' ? 'Hợp đồng' : 'Báo giá'} từ ${order.code}${esignOk ? ' · đã gửi Ký số SHA-256' : ''}${autoAddExpiryAlert ? ' · đã gắn nhắc hạn' : ''}`
+      );
+      setNotice({
+        type: 'success',
+        text: `Đã tạo "${docTitle}"${esignOk ? ', gửi Ký số SHA-256' : ''}${autoAddExpiryAlert ? ' và đẩy nhắc hạn về Today Cockpit' : ''}!`,
+        jumpSubModule: esignOk ? 'esign' : undefined,
+      });
+    } catch (e) {
+      setNotice({ type: 'error', text: e instanceof Error ? e.message : 'Lỗi tạo hợp đồng thông minh.' });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleGenerateClosingPack = async () => {
+    setBusyAction('closing_pack');
+    setNotice(null);
+    try {
+      const period = closingPeriodLabel.trim() || new Date().toISOString().slice(0, 7);
+      const pack = buildPeriodClosingPack(
+        period,
+        liveSummary,
+        ssotDraft,
+        erpContext.userName || 'Thành viên NEXO'
+      );
+      await onCreateOfficeDoc('excel', pack.sheetTitle, pack.sheetPayload, `Chốt kỳ ${period}`);
+      await onCreateOfficeDoc('ppt', pack.slideTitle, pack.slidePayload, `Chốt kỳ ${period}`);
+      await onCreateOfficeDoc('word', pack.docTitle, pack.docPayload, `Chốt kỳ ${period}`);
+
+      await recordSyncLog(
+        'pull_from_erp',
+        'closing_pack_3in1',
+        `Bộ Báo cáo Chốt kỳ ${period}`,
+        'Tạo đồng bộ 3 tài liệu: VinaSheet (=SUM), VinaSlide (KPI) & VinaDoc (Chuẩn NĐ 30)'
+      );
+      setNotice({
+        type: 'success',
+        text: `Đã sinh trọn bộ 3 tệp Chốt kỳ ${period} (VinaSheet + VinaSlide + VinaDoc NĐ 30) trong thư mục "Chốt kỳ ${period}"!`,
+      });
+    } catch (e) {
+      setNotice({ type: 'error', text: e instanceof Error ? e.message : 'Lỗi tạo bộ báo cáo cuối kỳ.' });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleSaveSsotProfile = () => {
+    saveCompanySsotProfile(ssotDraft);
+    setNotice({
+      type: 'success',
+      text: 'Đã lưu Hồ sơ Pháp nhân dùng chung (SSoT)! Mọi Hợp đồng, Báo giá, Phiếu lương ZIP, Báo cáo Chốt kỳ và mẫu VinaDoc sẽ tự động dùng thông tin này.',
+    });
+    void recordSyncLog(
+      'push_to_erp',
+      'company_ssot',
+      ssotDraft.companyName || 'Hồ sơ Pháp nhân',
+      `Cập nhật SSoT: MST ${ssotDraft.taxCode || '—'} · STK ${ssotDraft.bankAccount || '—'}`
+    );
+  };
+
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-5">
       <div className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
@@ -1302,42 +1593,78 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
         </div>
 
         {/* Tabs */}
-        <div className="px-5 pt-3 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 overflow-x-auto">
+        <div className="px-5 pt-3 border-b border-slate-200 dark:border-slate-800 flex items-center gap-1.5 overflow-x-auto">
           <button
             type="button"
             onClick={() => setTab('pull')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
               tab === 'pull'
                 ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
             <ArrowDownToLine className="w-3.5 h-3.5" />
-            <span>Kéo dữ liệu ERP → VinaOffice</span>
+            <span>Kéo ERP → Tài liệu</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('studio')}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
+              tab === 'studio'
+                ? 'border-teal-600 text-teal-600 dark:text-teal-400'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Liên thông Studio v1.9</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('automation')}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
+              tab === 'automation'
+                ? 'border-purple-600 text-purple-600 dark:text-purple-400'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            <FileSignature className="w-3.5 h-3.5" />
+            <span>Hợp đồng & Báo cáo Kỳ</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('ssot')}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
+              tab === 'ssot'
+                ? 'border-amber-600 text-amber-600 dark:text-amber-400'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Hồ sơ Pháp nhân</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('push')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
               tab === 'push'
                 ? 'border-emerald-600 text-emerald-600 dark:text-emerald-400'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
             <ArrowUpFromLine className="w-3.5 h-3.5" />
-            <span>Đẩy VinaOffice → Phân hệ ERP</span>
+            <span>Đẩy → ERP</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('logs')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap ${
               tab === 'logs'
                 ? 'border-slate-800 dark:border-slate-200 text-slate-900 dark:text-white'
                 : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
-            <span>Nhật ký Đồng bộ ({syncLogs.length})</span>
+            <span>Nhật ký ({syncLogs.length})</span>
           </button>
         </div>
 
@@ -1535,6 +1862,421 @@ export const NexoErpSyncModal: React.FC<NexoErpSyncModalProps> = ({
                 </div>
               )}
             </>
+          )}
+
+          {tab === 'studio' && (
+            <div className="space-y-4">
+              <div className="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-900 text-xs text-teal-900 dark:text-teal-200 flex items-start gap-2.5">
+                <Sparkles className="w-4 h-4 shrink-0 mt-0.5 text-teal-600 dark:text-teal-400" />
+                <div>
+                  Đồng bộ <strong>dữ liệu thật</strong> từ các phân hệ lõi NEXO ERP sang thẳng 4 Studio mới của VinaOffice v1.9.0 và Today Cockpit (tự động chống trùng lặp theo mã gốc ERP).
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <div className="w-9 h-9 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-600 flex items-center justify-center">
+                        <Calculator className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          HRM → Studio Lương Net↔Gross
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {liveSummary.employeeCount} nhân sự · Quỹ lương CB {Math.round(liveSummary.payrollGrossVnd).toLocaleString('vi-VN')} ₫
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Kéo mã NV, họ tên, chức danh, lương cơ bản và số người phụ thuộc sang Studio Lương để tính TNCN/BHXH và xuất hàng loạt phiếu lương ZIP.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => void handleSyncToPayrollStudio()}
+                    className="w-full py-2 px-3 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    {busyAction === 'sync_payroll' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                    <span>Đẩy HRM sang Studio Lương</span>
+                  </button>
+                </div>
+
+                <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <div className="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center">
+                        <Wallet className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          Sổ quỹ ERP → VinaCashflow SME
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {erpCashTxs.length} giao dịch · Thuần {Math.round(liveSummary.cashNetVnd).toLocaleString('vi-VN')} ₫
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Nạp toàn bộ phiếu thu/chi thực tế từ Sổ quỹ NEXO vào biểu đồ dòng tiền SME để phân tích và xuất VinaSheet chuẩn công thức.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => void handleSyncToCashflowStudio()}
+                    className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    {busyAction === 'sync_cashflow' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                    <span>Đồng bộ Sổ quỹ → VinaCashflow</span>
+                  </button>
+                </div>
+
+                <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 flex items-center justify-center">
+                        <Users className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          Đơn SO & Leads → VinaCRM Mini
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {erpSalesOrders.length} đơn SO · {leads.length} leads đang chăm sóc
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Đưa cơ hội bán hàng và đơn bán từ NEXO ERP sang bảng Pipeline Kanban VinaCRM Mini để tra MST và phát hành báo giá nhanh.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => void handleSyncToCrmMini()}
+                    className="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    {busyAction === 'sync_crm' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                    <span>Đồng bộ sang VinaCRM Mini</span>
+                  </button>
+                </div>
+
+                <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <div className="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center">
+                        <BellRing className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">
+                          Công nợ 131/331 → Today Cockpit
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          AR {Math.round(liveSummary.arRemainingVnd).toLocaleString('vi-VN')} ₫ ({liveSummary.arOverdueCount} quá hạn) · AP {Math.round(liveSummary.apRemainingVnd).toLocaleString('vi-VN')} ₫
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Đẩy toàn bộ công nợ chưa tất toán sang Cảnh báo Hạn để hiển thị nhắc việc ngay trên Dải Tổng hợp "Hôm nay".
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={Boolean(busyAction)}
+                    onClick={() => void handleSyncToExpiryAlerts()}
+                    className="w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    {busyAction === 'sync_expiry' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+                    <span>Đẩy Công nợ → Cảnh báo Hạn</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {tab === 'automation' && (
+            <div className="space-y-5">
+              {/* 3-in-1 Period Closing Pack */}
+              <div className="p-4 rounded-2xl border border-indigo-200 dark:border-indigo-900 bg-gradient-to-br from-indigo-50/70 to-white dark:from-indigo-950/30 dark:to-slate-900 space-y-3">
+                <div className="flex items-start justify-between gap-3 flex-wrap">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-indigo-600" />
+                      <span>Trung tâm Báo cáo Cuối kỳ Tự động (3-trong-1)</span>
+                    </h3>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
+                      1 chạm sinh trọn bộ <strong>VinaSheet (=SUM) + VinaSlide (KPI) + VinaDoc (Chuẩn NĐ 30)</strong> từ số liệu thật: doanh thu, dòng tiền, công nợ 131/331, tồn kho FEFO và quỹ lương HRM.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={closingPeriodLabel}
+                      onChange={(e) => setClosingPeriodLabel(e.target.value)}
+                      placeholder="12/2026"
+                      className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+                    />
+                    <button
+                      type="button"
+                      disabled={Boolean(busyAction)}
+                      onClick={() => void handleGenerateClosingPack()}
+                      className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      {busyAction === 'closing_pack' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                      <span>Tạo Bộ 3 Tệp</span>
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                  <div className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2">
+                    <div className="text-slate-500">Doanh thu SO</div>
+                    <div className="font-bold text-slate-900 dark:text-white tabular-nums">{Math.round(liveSummary.revenueVnd).toLocaleString('vi-VN')} ₫</div>
+                  </div>
+                  <div className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2">
+                    <div className="text-slate-500">Dòng tiền thuần</div>
+                    <div className="font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">{Math.round(liveSummary.cashNetVnd).toLocaleString('vi-VN')} ₫</div>
+                  </div>
+                  <div className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2">
+                    <div className="text-slate-500">Tồn kho FEFO</div>
+                    <div className="font-bold text-amber-700 dark:text-amber-400 tabular-nums">{Math.round(liveSummary.stockValueVnd).toLocaleString('vi-VN')} ₫</div>
+                  </div>
+                  <div className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2">
+                    <div className="text-slate-500">Nhân sự HRM</div>
+                    <div className="font-bold text-purple-700 dark:text-purple-400 tabular-nums">{liveSummary.employeeCount} người</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Smart Contract & Chained E-Sign */}
+              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <FileSignature className="w-4 h-4 text-purple-600" />
+                  <span>Hợp đồng Thông minh & Ký duyệt Nối tiếp</span>
+                </h3>
+                {erpSalesOrders.length === 0 ? (
+                  <div className="text-xs text-slate-500 bg-slate-50 dark:bg-slate-950/60 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-4 text-center">
+                    Chưa có Đơn bán (SO) thực tế nào trong NEXO ERP. Tạo đơn SO trước để tự động sinh Hợp đồng/Báo giá gắn mã đơn, trình ký SHA-256 và nhắc hạn gia hạn.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <select
+                        value={selectedOrderId}
+                        onChange={(e) => setSelectedOrderId(e.target.value)}
+                        className="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-medium"
+                      >
+                        {erpSalesOrders.map((o) => (
+                          <option key={o.id} value={o.id}>
+                            {o.code} — {o.customerName} ({Math.round(o.totalVnd).toLocaleString('vi-VN')} ₫)
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={contractDocType}
+                        onChange={(e) => setContractDocType(e.target.value as 'contract' | 'quotation')}
+                        className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-medium"
+                      >
+                        <option value="contract">Hợp đồng Mua bán (HĐMB)</option>
+                        <option value="quotation">Báo giá Chính thức</option>
+                      </select>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div className="flex flex-wrap items-center gap-4">
+                        <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={autoSendEsign}
+                            onChange={(e) => setAutoSendEsign(e.target.checked)}
+                          />
+                          <span>Tự động gửi Ký số SHA-256 ERP</span>
+                        </label>
+                        <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={autoAddExpiryAlert}
+                            onChange={(e) => setAutoAddExpiryAlert(e.target.checked)}
+                          />
+                          <span>Đẩy hạn thanh toán về Today Cockpit</span>
+                        </label>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={Boolean(busyAction)}
+                        onClick={() => void handleGenerateSmartContract()}
+                        className="px-3.5 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+                      >
+                        {busyAction === 'smart_contract' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileSignature className="w-3.5 h-3.5" />}
+                        <span>Tạo Hợp đồng Liên kết</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {contractLinks.length > 0 && (
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                    <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      Hợp đồng / Báo giá đã liên kết ({contractLinks.length})
+                    </div>
+                    <div className="max-h-36 overflow-y-auto space-y-1">
+                      {contractLinks.map((lk) => (
+                        <div key={lk.id} className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-[11px]">
+                          <div className="min-w-0 truncate">
+                            <span className="font-bold text-indigo-700 dark:text-indigo-300">{lk.orderCode}</span> · {lk.docTitle}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {lk.esignSubmitted && (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold">
+                                Đã trình ký
+                              </span>
+                            )}
+                            <span className="text-slate-400 tabular-nums">{lk.dueDate.slice(0, 10)}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {tab === 'ssot' && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-2 space-y-3">
+                <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-xs text-amber-900 dark:text-amber-200">
+                  <strong>Hồ sơ Pháp nhân Dùng chung (Single Source of Truth)</strong> — Nhập 1 lần tại đây để tự động điền vào Hợp đồng, Báo giá, Phiếu lương ZIP, Báo cáo Chốt kỳ NĐ 30 và mẫu VinaDoc.
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Tên pháp nhân công ty</label>
+                    <input
+                      value={ssotDraft.companyName}
+                      onChange={(e) => setSsotDraft((p) => ({ ...p, companyName: e.target.value }))}
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Mã số thuế (MST)</label>
+                    <input
+                      value={ssotDraft.taxCode}
+                      onChange={(e) => setSsotDraft((p) => ({ ...p, taxCode: e.target.value }))}
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Địa chỉ trụ sở</label>
+                    <input
+                      value={ssotDraft.address}
+                      onChange={(e) => setSsotDraft((p) => ({ ...p, address: e.target.value }))}
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Người đại diện pháp luật</label>
+                    <input
+                      value={ssotDraft.representative}
+                      onChange={(e) => setSsotDraft((p) => ({ ...p, representative: e.target.value }))}
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Chức danh</label>
+                    <input
+                      value={ssotDraft.representativeTitle}
+                      onChange={(e) => setSsotDraft((p) => ({ ...p, representativeTitle: e.target.value }))}
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Số điện thoại</label>
+                    <input
+                      value={ssotDraft.phone}
+                      onChange={(e) => setSsotDraft((p) => ({ ...p, phone: e.target.value }))}
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Email giao dịch</label>
+                    <input
+                      value={ssotDraft.email}
+                      onChange={(e) => setSsotDraft((p) => ({ ...p, email: e.target.value }))}
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Ngân hàng (VietQR BIN)</label>
+                    <select
+                      value={ssotDraft.bankBin}
+                      onChange={(e) => {
+                        const found = VIETQR_COMMON_BINS.find((b) => b.bin === e.target.value);
+                        setSsotDraft((p) => ({
+                          ...p,
+                          bankBin: e.target.value,
+                          bankName: found ? found.name : p.bankName,
+                        }));
+                      }}
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    >
+                      {VIETQR_COMMON_BINS.map((b) => (
+                        <option key={b.bin} value={b.bin}>
+                          {b.shortName} — {b.name} ({b.bin})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Số tài khoản nhận thanh toán</label>
+                    <input
+                      value={ssotDraft.bankAccount}
+                      onChange={(e) => setSsotDraft((p) => ({ ...p, bankAccount: e.target.value }))}
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Điều khoản thanh toán mặc định (chèn vào Hợp đồng)</label>
+                    <textarea
+                      rows={2}
+                      value={ssotDraft.defaultPaymentTerms}
+                      onChange={(e) => setSsotDraft((p) => ({ ...p, defaultPaymentTerms: e.target.value }))}
+                      className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSaveSsotProfile}
+                  className="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Lưu & Đồng bộ toàn hệ thống</span>
+                </button>
+              </div>
+
+              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 flex flex-col items-center justify-center text-center gap-2.5">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
+                  <QrCode className="w-4 h-4 text-indigo-600" />
+                  <span>Xem trước mã VietQR</span>
+                </div>
+                {buildVietQrPreviewUrl(ssotDraft, 0, ssotDraft.taxCode || 'NEXO') ? (
+                  <img
+                    src={buildVietQrPreviewUrl(ssotDraft, 0, ssotDraft.taxCode || 'NEXO')}
+                    alt="VietQR"
+                    className="w-44 h-44 object-contain rounded-xl border border-slate-200 dark:border-slate-700 bg-white p-1.5"
+                  />
+                ) : (
+                  <div className="w-44 h-44 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-[11px] text-slate-400">
+                    Nhập số tài khoản để xem VietQR
+                  </div>
+                )}
+                <div className="text-[11px] text-slate-500">
+                  <div className="font-bold text-slate-800 dark:text-slate-200">{ssotDraft.bankName}</div>
+                  <div className="font-mono">{ssotDraft.bankAccount || '—'}</div>
+                </div>
+              </div>
+            </div>
           )}
 
           {tab === 'push' && (

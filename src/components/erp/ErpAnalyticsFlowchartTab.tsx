@@ -721,11 +721,11 @@ export const ErpAnalyticsFlowchartTab: React.FC<ErpAnalyticsFlowchartTabProps> =
     return (
       <div className="space-y-5">
         {/* Top Executive KPI Strip */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-          <div className="rounded-lg border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-[11px] font-medium text-slate-500">Điểm Kiểm soát ERP</div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+            <div className="truncate text-[11px] font-medium text-slate-500">Điểm Kiểm soát ERP</div>
             <div
-              className={`mt-1 font-mono-num text-xl font-bold tabular-nums ${
+              className={`mt-1 truncate font-mono-num text-lg xl:text-xl font-bold tabular-nums ${
                 analytics.healthScore >= 80
                   ? 'text-emerald-700 dark:text-emerald-400'
                   : analytics.healthScore >= 60
@@ -735,57 +735,57 @@ export const ErpAnalyticsFlowchartTab: React.FC<ErpAnalyticsFlowchartTabProps> =
             >
               {analytics.healthScore}/100
             </div>
-            <div className="mt-0.5 text-[11px] text-slate-500">
+            <div className="mt-0.5 truncate text-[11px] text-slate-500">
               {analytics.passCount}/{analytics.controlChecks.length} chốt đạt chuẩn
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-[11px] font-medium text-slate-500">Doanh thu thuần</div>
-            <div className="mt-1 font-mono-num text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
+          <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+            <div className="truncate text-[11px] font-medium text-slate-500">Doanh thu thuần</div>
+            <div className="mt-1 truncate font-mono-num text-base xl:text-lg font-bold tabular-nums text-slate-900 dark:text-slate-100">
               {fmtTrieu(analytics.totalRevenue)}
             </div>
-            <div className="mt-0.5 font-mono-num text-[11px] text-emerald-700 dark:text-emerald-400">
+            <div className="mt-0.5 truncate font-mono-num text-[11px] text-emerald-700 dark:text-emerald-400">
               Biên gộp {analytics.grossMarginPct.toFixed(1)}%
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-[11px] font-medium text-slate-500">Dự báo DT (+90N)</div>
-            <div className="mt-1 font-mono-num text-lg font-bold tabular-nums text-indigo-700 dark:text-indigo-400">
+          <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+            <div className="truncate text-[11px] font-medium text-slate-500">Dự báo DT (+90N)</div>
+            <div className="mt-1 truncate font-mono-num text-base xl:text-lg font-bold tabular-nums text-indigo-700 dark:text-indigo-400">
               {fmtTrieu(analytics.forecast90Rev)}
             </div>
-            <div className="mt-0.5 font-mono-num text-[11px] text-slate-500">
+            <div className="mt-0.5 truncate font-mono-num text-[11px] text-slate-500">
               Kịch bản +{growthAdjPct}%
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-[11px] font-medium text-slate-500">Dự báo LN (+90N)</div>
-            <div className="mt-1 font-mono-num text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+          <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+            <div className="truncate text-[11px] font-medium text-slate-500">Dự báo LN (+90N)</div>
+            <div className="mt-1 truncate font-mono-num text-base xl:text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
               {fmtTrieu(analytics.forecast90Profit)}
             </div>
-            <div className="mt-0.5 font-mono-num text-[11px] text-slate-500">
+            <div className="mt-0.5 truncate font-mono-num text-[11px] text-slate-500">
               Tối ưu CP -{costSavePct}%
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-[11px] font-medium text-slate-500">Dự báo Tồn quỹ (+90N)</div>
-            <div className="mt-1 font-mono-num text-lg font-bold tabular-nums text-sky-700 dark:text-sky-400">
+          <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+            <div className="truncate text-[11px] font-medium text-slate-500">Dự báo Tồn quỹ (+90N)</div>
+            <div className="mt-1 truncate font-mono-num text-base xl:text-lg font-bold tabular-nums text-sky-700 dark:text-sky-400">
               {fmtTrieu(analytics.forecast90Cash)}
             </div>
-            <div className="mt-0.5 font-mono-num text-[11px] text-slate-500">
+            <div className="mt-0.5 truncate font-mono-num text-[11px] text-slate-500">
               Thu hồi AR {arCollectPct}%
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-[11px] font-medium text-slate-500">Vòng quay Nợ (DSO)</div>
-            <div className="mt-1 font-mono-num text-lg font-bold tabular-nums text-amber-600 dark:text-amber-400">
+          <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+            <div className="truncate text-[11px] font-medium text-slate-500">Vòng quay Nợ (DSO)</div>
+            <div className="mt-1 truncate font-mono-num text-base xl:text-lg font-bold tabular-nums text-amber-600 dark:text-amber-400">
               {analytics.dsoDays} ngày
             </div>
-            <div className="mt-0.5 font-mono-num text-[11px] text-rose-600 dark:text-rose-400">
+            <div className="mt-0.5 truncate font-mono-num text-[11px] text-rose-600 dark:text-rose-400">
               {analytics.overdueArCount} khoản quá hạn
             </div>
           </div>

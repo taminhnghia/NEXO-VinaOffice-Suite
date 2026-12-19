@@ -65,6 +65,9 @@ import {
   BellRing,
   BarChart3,
   Image as ImageIcon,
+  LayoutGrid,
+  Users2,
+  Wallet,
 } from 'lucide-react';
 import type { AppLanguage } from '../types';
 
@@ -138,7 +141,11 @@ export type UnifiedOfficeToolId =
   | 'vina_meet_notes'
   | 'vina_expiry_alerts'
   | 'vina_fin_slide'
-  | 'vina_photo_lab';
+  | 'vina_photo_lab'
+  | 'vina_board'
+  | 'vina_crm_mini'
+  | 'vina_payroll_studio'
+  | 'vina_cashflow_sme';
 
 export type UtilityCategoryKey =
   | 'featured'
@@ -164,6 +171,58 @@ interface UtilityCardDef {
 }
 
 export const ALL_UTILITIES: UtilityCardDef[] = [
+  {
+    id: 'vina_board',
+    category: 'team',
+    featured: true,
+    pricing: '0đ',
+    icon: LayoutGrid,
+    iconStyle: 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400',
+    titleVi: 'VinaBoard · Bảng trắng Tư duy & Mindmap Kéo-thả',
+    titleEn: 'VinaBoard · Interactive Whiteboard & Mindmap',
+    descVi: 'Vẽ sơ đồ tư duy, SWOT, dán thẻ ghi chú màu & xuất 1 chạm sang ảnh PNG HD, VinaSlide hoặc bảng việc VinaTask.',
+    descEn: 'Create drag-and-drop mindmaps, SWOT & sticky notes, exporting straight to HD PNG, VinaSlide or VinaTask.',
+    keywords: 'vinaboard bang trang whiteboard mindmap so do tu duy sticky note swot lo trinh ke hoach',
+  },
+  {
+    id: 'vina_crm_mini',
+    category: 'team',
+    featured: true,
+    pricing: '0đ',
+    icon: Users2,
+    iconStyle: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400',
+    titleVi: 'VinaCRM Mini · Sổ Khách hàng & Đường ống Bán hàng',
+    titleEn: 'VinaCRM Mini · Customer & Deal Pipeline',
+    descVi: 'Quản lý đối tác 360°, tra cứu MST tự điền thông tin, theo dõi Pipeline Kanban & sinh Báo giá / Hợp đồng VinaDoc 1 chạm.',
+    descEn: 'Manage clients 360°, auto-fill company details via Tax ID lookup, track Kanban pipeline & create quotes in 1 click.',
+    keywords: 'vinacrm crm khach hang doi tac pipeline ban hang bao gia hop dong tra cuu mst',
+  },
+  {
+    id: 'vina_payroll_studio',
+    category: 'finance',
+    featured: true,
+    pricing: '0đ',
+    icon: Calculator,
+    iconStyle: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400',
+    titleVi: 'Studio Tính Lương Net ↔ Gross · BHXH & Phiếu lương ZIP',
+    titleEn: 'VN Payroll Net ↔ Gross & Batch Payslips ZIP',
+    descVi: 'Tính chuẩn thuế TNCN 7 bậc, trần BHXH/BHTN 4 vùng → xuất Bảng lương tổng hợp VinaSheet (=SUM) & Phiếu lương từng nhân sự ZIP.',
+    descEn: 'Compute VN PIT & statutory insurance across 4 regions, export payroll VinaSheet & individual payslips ZIP.',
+    keywords: 'tinh luong net gross thue tncn bhxh bhyt bhtn phieu luong payslip zip bang luong nhan su',
+  },
+  {
+    id: 'vina_cashflow_sme',
+    category: 'finance',
+    featured: true,
+    pricing: '0đ',
+    icon: Wallet,
+    iconStyle: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400',
+    titleVi: 'Sổ Quỹ Thu – Chi & Dòng tiền SME (0đ)',
+    titleEn: 'SME Cashbook & Cashflow Tracker (0đ)',
+    descVi: 'Ghi nhanh phiếu thu/chi theo danh mục, vẽ biểu đồ dòng tiền tháng, cảnh báo âm quỹ & xuất Sổ Quỹ VinaSheet chuẩn công thức.',
+    descEn: 'Track business inflows/outflows with monthly cashflow chart, negative balance alert & formula VinaSheet export.',
+    keywords: 'so quy thu chi dong tien cashflow tien mat ho kinh doanh sme tai chinh ke toan',
+  },
   {
     id: 'vina_batch_sign_zip',
     category: 'legal',
@@ -1083,6 +1142,8 @@ export const OfficeUtilitiesDirectory: React.FC<{
   lang: AppLanguage;
   disabledToolIds?: string[];
   pinnedToolIds?: string[];
+  externalCategory?: UtilityCategoryKey;
+  onCategoryChange?: (cat: UtilityCategoryKey) => void;
   onTogglePinTool?: (toolId: UnifiedOfficeToolId) => void;
   onShareTool?: (toolId: UnifiedOfficeToolId, title: string) => void;
   onPrefetchTool?: (toolId: UnifiedOfficeToolId) => void;
@@ -1091,13 +1152,23 @@ export const OfficeUtilitiesDirectory: React.FC<{
   lang,
   disabledToolIds = [],
   pinnedToolIds = [],
+  externalCategory,
+  onCategoryChange,
   onTogglePinTool,
   onShareTool,
   onPrefetchTool,
   onLaunchTool,
 }) => {
   const isVi = lang === 'vi';
-  const [activeCat, setActiveCat] = useState<UtilityCategoryKey>('featured');
+  const [internalCat, setInternalCat] = useState<UtilityCategoryKey>(externalCategory || 'featured');
+  const activeCat = externalCategory ?? internalCat;
+  const setActiveCat = (cat: UtilityCategoryKey) => {
+    setInternalCat(cat);
+    onCategoryChange?.(cat);
+  };
+  useEffect(() => {
+    if (externalCategory) setInternalCat(externalCategory);
+  }, [externalCategory]);
   const [pricingFilter, setPricingFilter] = useState<'all' | 'free' | 'ai'>('all');
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState(false);

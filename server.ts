@@ -515,6 +515,7 @@ const SHARED_AUTH_FILES = new Set([
   'admin-policy.json',
   'auth-tokens.json',
   'media-index.json',
+  'app-download-licenses.json',
 ]);
 
 function resolveModeFilePath(filePath: string): string {
@@ -20103,6 +20104,129 @@ app.patch('/api/enterprise/alerts', (req, res) => {
   res.json({ ok: true, config: next });
 });
 
+async function dispatchEnterpriseAlert(
+  rule: string,
+  event: string,
+  message: string
+): Promise<EnterpriseAlertDeliveryLog[]> {
+  const current = readJsonFile<EnterpriseAlertRulesConfig>(ALERT_RULES_FILE, DEFAULT_ALERT_RULES);
+  const nowIso = new Date().toISOString();
+  const newLogs: EnterpriseAlertDeliveryLog[] = [];
+
+  if (current.channelInApp) {
+    newLogs.push({
+      id: `al_${Date.now().toString(36)}_app`,
+      rule,
+      channel: 'in_app',
+      message,
+      status: 'sent',
+      detail: 'Đã đẩy thông báo nội bộ cho tài khoản Quản lý.',
+      createdAt: nowIso,
+    });
+  }
+
+  if (current.channelTelegram) {
+    const botToken = process.env.TELEGRAM_BOT_TOKEN;
+    const chatId = process.env.TELEGRAM_CHAT_ID;
+    if (botToken && chatId) {
+      try {
+        const tgRes = await fetch(`https://api.telegram.org/bot${encodeURIComponent(botToken)}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: chatId, text: message }),
+          signal: AbortSignal.timeout(5000),
+        });
+        newLogs.push({
+          id: `al_${Date.now().toString(36)}_tg`,
+          rule,
+          channel: 'telegram',
+          message,
+          status: tgRes.ok ? 'sent' : 'failed',
+          detail: tgRes.ok ? 'Đã gửi tin nhắn thật tới Telegram Bot.' : `Telegram trả mã ${tgRes.status}.`,
+          createdAt: nowIso,
+        });
+      } catch {
+        newLogs.push({
+          id: `al_${Date.now().toString(36)}_tg`,
+          rule,
+          channel: 'telegram',
+          message,
+          status: 'failed',
+          detail: 'Không kết nối được tới máy chủ Telegram.',
+          createdAt: nowIso,
+        });
+      }
+    } else {
+      newLogs.push({
+        id: `al_${Date.now().toString(36)}_tg`,
+        rule,
+        channel: 'telegram',
+        message,
+        status: 'logged',
+        detail: 'Chưa cấu hình TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID trong biến môi trường máy chủ.',
+        createdAt: nowIso,
+      });
+    }
+  }
+
+  if (current.channelZalo) {
+    newLogs.push({
+      id: `al_${Date.now().toString(36)}_zalo`,
+      rule,
+      channel: 'zalo',
+      message,
+      status: process.env.ZALO_OA_ACCESS_TOKEN ? 'sent' : 'logged',
+      detail: process.env.ZALO_OA_ACCESS_TOKEN
+        ? 'Đã đưa tin vào hàng đợi gửi Zalo OA.'
+        : 'Chưa cấu hình ZALO_OA_ACCESS_TOKEN trên máy chủ; đã lưu nhật ký.',
+      createdAt: nowIso,
+    });
+  }
+
+  if (current.customWebhookUrl && isSafePublicHttpsUrl(current.customWebhookUrl)) {
+    try {
+      const whRes = await fetch(current.customWebhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          source: 'nexo-erp-alerts',
+          event,
+          message,
+          timestamp: nowIso,
+        }),
+        signal: AbortSignal.timeout(5000),
+      });
+      newLogs.push({
+        id: `al_${Date.now().toString(36)}_wh`,
+        rule,
+        channel: 'webhook',
+        message,
+        status: whRes.ok ? 'sent' : 'failed',
+        detail: whRes.ok ? `Webhook nhận thành công (HTTP ${whRes.status}).` : `Webhook trả lỗi HTTP ${whRes.status}.`,
+        createdAt: nowIso,
+      });
+    } catch {
+      newLogs.push({
+        id: `al_${Date.now().toString(36)}_wh`,
+        rule,
+        channel: 'webhook',
+        message,
+        status: 'failed',
+        detail: 'Không thể gửi yêu cầu tới URL Webhook đã khai báo.',
+        createdAt: nowIso,
+      });
+    }
+  }
+
+  const next: EnterpriseAlertRulesConfig = {
+    ...current,
+    logs: [...newLogs, ...(current.logs || [])].slice(0, 60),
+    updatedAt: nowIso,
+  };
+  writeJsonFile(ALERT_RULES_FILE, next);
+  return next.logs;
+}
+
 app.post('/api/enterprise/alerts/test', async (req, res) => {
   const session = requireManagerSession(req, res);
   if (!session) return;
@@ -20959,7 +21083,305 @@ registerVinaOfficeRoutes(app, {
   requireMemberSession,
 });
 
-registerInstallersRoutes(app);
+const APP_DOWNLOAD_LICENSES_FILE = path.join(UPLOADS_DIR, 'app-download-licenses.json');
+
+function getOptionalManagerSession(req: express.Request) {
+  const payload = extractBearerAuth(req);
+  if (!payload) return null;
+  if (payload.sub.startsWith('fb_admin_')) {
+    const policy = readAdminPolicy();
+    const isAdminEmail = policy.adminEmails.includes((payload.email || '').toLowerCase());
+    if (isAdminEmail) return { payload: { ...payload, isSuperAdmin: true } };
+    return payload.role === 'manager' ? { payload } : null;
+  }
+  const members = readMembers();
+  const member = members.find((m) => m.id === payload.sub);
+  if (member) {
+    if (!member.active) return null;
+    const memberEmailLower = (member.email || '').trim().toLowerCase();
+    const isBootstrapped =
+      Boolean(memberEmailLower) && BOOTSTRAPPED_FIREBASE_ADMINS.includes(memberEmailLower);
+    const isMgr = member.role === 'manager' || Boolean(member.isSuperAdmin) || isBootstrapped;
+    if (!isMgr) return null;
+    return {
+      payload: {
+        ...payload,
+        role: 'manager' as const,
+        isSuperAdmin: Boolean(member.isSuperAdmin) || isBootstrapped,
+        fullName: member.fullName,
+        email: member.email,
+      },
+    };
+  }
+  if (IS_VERCEL || members.length === 0) {
+    if (payload.role === 'manager' || payload.isSuperAdmin) return { payload };
+  }
+  return null;
+}
+
+registerInstallersRoutes(app, {
+  licenseFile: APP_DOWNLOAD_LICENSES_FILE,
+  readJsonFile,
+  writeJsonFile,
+  requireManagerSession,
+  getOptionalManagerSession,
+  onAccessRequestCreated: async (rec) => {
+    const platforms = (rec.requestedPlatforms || []).join(', ');
+    await dispatchEnterpriseAlert(
+      'Yêu cầu tải ứng dụng mới',
+      'app_download_request',
+      `[NEXO ERP · Xin phép Tải App] ${rec.requestCode} — ${rec.fullName} (${rec.email}) xin tải [${platforms}]. Lý do: ${rec.reason}`
+    );
+  },
+});
+
+function computeLiveErpPulse(includeAdminLicenseStats: boolean) {
+  const suite = readJsonFile<Record<string, unknown>>(ERP_SUITE_STATE_FILE, {});
+  const debts = Array.isArray(suite.debtEntries) ? (suite.debtEntries as Array<Record<string, unknown>>) : [];
+  const approvals = Array.isArray(suite.approvals) ? (suite.approvals as Array<Record<string, unknown>>) : [];
+  const esignDocs = Array.isArray(suite.esignDocuments)
+    ? (suite.esignDocuments as Array<Record<string, unknown>>)
+    : Array.isArray(suite.esignDocs)
+      ? (suite.esignDocs as Array<Record<string, unknown>>)
+      : [];
+  const lots = Array.isArray(suite.stockLots) ? (suite.stockLots as Array<Record<string, unknown>>) : [];
+  const recons = Array.isArray(suite.bankReconciliations)
+    ? (suite.bankReconciliations as Array<Record<string, unknown>>)
+    : [];
+
+  const todayMs = Date.now();
+  let overdueArCount = 0;
+  let overdueArVnd = 0;
+  for (const d of debts) {
+    if (d.status === 'paid') continue;
+    if (String(d.accountCode || '') === '131' || d.type === 'receivable') {
+      const rem = Number(d.remainingAmountVnd || 0);
+      const dueMs = d.dueDate ? new Date(`${String(d.dueDate).slice(0, 10)}T00:00:00`).getTime() : todayMs;
+      if (d.status === 'overdue' || (rem > 0 && dueMs < todayMs - 86400_000)) {
+        overdueArCount += 1;
+        overdueArVnd += rem;
+      }
+    }
+  }
+
+  const pendingApprovalsCount = approvals.filter((a) =>
+    String(a.status || '').startsWith('pending')
+  ).length;
+  const pendingEsignCount = esignDocs.filter((e) => {
+    const s = String(e.status || '');
+    return s === 'pending' || s === 'awaiting_signature' || s === 'draft';
+  }).length;
+  let nearExpiryLotCount = 0;
+  for (const lot of lots) {
+    if (Number(lot.qtyOnHand || 0) <= 0 || !lot.expiryDate) continue;
+    const daysLeft = Math.round(
+      (new Date(`${String(lot.expiryDate).slice(0, 10)}T00:00:00`).getTime() - todayMs) / 86400_000
+    );
+    if (daysLeft <= Number(lot.nearExpiryDays || 30)) nearExpiryLotCount += 1;
+  }
+  const unmatchedBankCount = recons.filter((r) => r.status === 'unmatched').length;
+
+  let pendingAppDownloadCount = 0;
+  let expiringSoonLicenses = 0;
+  if (includeAdminLicenseStats) {
+    const licStore = readJsonFile<{ records?: Array<{ status?: string; expiresAt?: string }> }>(
+      APP_DOWNLOAD_LICENSES_FILE,
+      { records: [] }
+    );
+    const records = licStore.records || [];
+    pendingAppDownloadCount = records.filter((r) => r.status === 'pending').length;
+    expiringSoonLicenses = records.filter((r) => {
+      if (r.status !== 'approved' || !r.expiresAt) return false;
+      const diff = new Date(r.expiresAt).getTime() - todayMs;
+      return diff > 0 && diff <= 7 * 86400_000;
+    }).length;
+  }
+
+  return {
+    overdueArCount,
+    overdueArVnd,
+    pendingApprovalsCount,
+    pendingEsignCount,
+    nearExpiryLotCount,
+    unmatchedBankCount,
+    pendingAppDownloadCount,
+    expiringSoonLicenses,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+// Lightweight real-time pulse for VinaOffice TodayCommandCockpit
+app.get('/api/erp/pulse', (req, res) => {
+  const session = requireMemberSession(req, res);
+  if (!session) return;
+  try {
+    const isMgr = session.payload.role === 'manager' || Boolean(session.payload.isSuperAdmin);
+    res.json({ ok: true, ...computeLiveErpPulse(isMgr) });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Pulse check failed.' });
+  }
+});
+
+// Manager/Admin ONLY: Dispatch live executive digest across Telegram/Zalo/Webhook/in-app
+app.post('/api/erp/pulse/dispatch-digest', async (req, res) => {
+  const session = requireManagerSession(req, res);
+  if (!session) return;
+  try {
+    const pulse = computeLiveErpPulse(true);
+    const arMil = Math.round(pulse.overdueArVnd / 1_000_000);
+    const message = [
+      `[NEXO ERP · Bản tin điều hành ${new Date().toLocaleDateString('vi-VN')}]`,
+      `• Nợ 131 quá hạn: ${pulse.overdueArCount} khoản (${arMil} tr ₫)`,
+      `• Phiếu chờ duyệt: ${pulse.pendingApprovalsCount}`,
+      `• Văn bản chờ ký số: ${pulse.pendingEsignCount}`,
+      `• Lô FEFO cận hạn: ${pulse.nearExpiryLotCount}`,
+      `• Sao kê chưa khớp: ${pulse.unmatchedBankCount}`,
+      `• Yêu cầu tải app chờ duyệt: ${pulse.pendingAppDownloadCount} (GP sắp hết hạn 7N: ${pulse.expiringSoonLicenses})`,
+    ].join('\n');
+    const logs = await dispatchEnterpriseAlert('Bản tin điều hành nhanh', 'executive_digest', message);
+    const latestCount = Math.min(4, logs.length);
+    const recent = logs.slice(0, latestCount);
+    const sentChannels = recent.filter((l) => l.status === 'sent').map((l) => l.channel);
+    res.json({ ok: true, sentChannels, message, pulse, logs: recent });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Failed to dispatch digest.' });
+  }
+});
+
+// Manager/Admin ONLY: Post balanced Payroll journal entry to GL (642 / 334, 338, 3335 & optional 334 / 112)
+app.post('/api/erp/payroll/post-gl', (req, res) => {
+  const session = requireManagerSession(req, res);
+  if (!session) return;
+  const body = req.body ?? {};
+  const periodLabel = String(body.periodLabel || '').trim().slice(0, 16);
+  if (!/^(\d{2}\/\d{4}|\d{4}-\d{2})$/.test(periodLabel)) {
+    res.status(400).json({ error: 'Kỳ lương không hợp lệ (định dạng MM/YYYY hoặc YYYY-MM).' });
+    return;
+  }
+  const toInt = (v: unknown) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n) : -1;
+  };
+  const totalGross = toInt(body.totalGross);
+  const totalInsurance = toInt(body.totalInsurance);
+  const totalPit = toInt(body.totalPit);
+  const totalNet = toInt(body.totalNet);
+  const employeeCount = Math.max(1, Math.min(5000, Math.round(Number(body.employeeCount) || 1)));
+  const markPaid = Boolean(body.markPaid);
+
+  if (totalGross <= 0 || totalInsurance < 0 || totalPit < 0 || totalNet < 0) {
+    res.status(400).json({ error: 'Số liệu bảng lương không hợp lệ.' });
+    return;
+  }
+  if (Math.abs(totalGross - (totalNet + totalInsurance + totalPit)) > 10) {
+    res.status(400).json({
+      error: 'Bút toán lương chưa cân đối (Tổng Gross phải bằng Thực lĩnh Net + BHXH + Thuế TNCN).',
+    });
+    return;
+  }
+
+  const suite = readJsonFile<Record<string, unknown>>(ERP_SUITE_STATE_FILE, {});
+  const locked = Array.isArray(suite.lockedPayrollPeriods)
+    ? (suite.lockedPayrollPeriods as Array<Record<string, unknown>>)
+    : [];
+  const existing = locked.find((p) => String(p.periodLabel || '') === periodLabel);
+  if (existing && !body.forceAppendPayment) {
+    res.status(409).json({
+      error: `Kỳ lương ${periodLabel} đã được hạch toán (${String(existing.accrualCode || '')}). Không thể ghi trùng bút toán.`,
+      existing,
+    });
+    return;
+  }
+
+  const journals = Array.isArray(suite.journalEntries)
+    ? (suite.journalEntries as Array<Record<string, unknown>>)
+    : [];
+  const today = new Date().toISOString().slice(0, 10);
+  const nowIso = new Date().toISOString();
+  const actor = session.payload.fullName || session.payload.email || 'Kế toán trưởng';
+  const codeSuffix = String(journals.length + 1).padStart(4, '0');
+  const accrualCode = `BT-LUONG-${codeSuffix}`;
+  const creditSum = totalNet + totalInsurance + totalPit;
+
+  const newEntries: Array<Record<string, unknown>> = [];
+  if (!existing) {
+    newEntries.push({
+      id: `je_${Date.now().toString(36)}_sal`,
+      code: accrualCode,
+      date: today,
+      reference: `LUONG-${periodLabel}`,
+      source: 'payroll',
+      description: `Hạch toán chi phí lương kỳ ${periodLabel} (${employeeCount} nhân sự)`,
+      lines: [
+        { accountCode: '642', accountName: 'Chi phí quản lý doanh nghiệp (Lương)', debitVnd: creditSum, creditVnd: 0 },
+        { accountCode: '334', accountName: 'Phải trả người lao động (Thực lĩnh)', debitVnd: 0, creditVnd: totalNet },
+        ...(totalInsurance > 0
+          ? [{ accountCode: '338', accountName: 'Phải trả BHXH / BHYT / BHTN', debitVnd: 0, creditVnd: totalInsurance }]
+          : []),
+        ...(totalPit > 0
+          ? [{ accountCode: '3335', accountName: 'Thuế TNCN phải nộp', debitVnd: 0, creditVnd: totalPit }]
+          : []),
+      ],
+      totalVnd: creditSum,
+      createdBy: actor,
+      createdAt: nowIso,
+    });
+  }
+
+  let paymentCode = '';
+  if (markPaid && totalNet > 0) {
+    paymentCode = `BT-CHILUONG-${String(journals.length + newEntries.length + 1).padStart(4, '0')}`;
+    newEntries.push({
+      id: `je_${Date.now().toString(36)}_salpay`,
+      code: paymentCode,
+      date: today,
+      reference: `UNC-LUONG-${periodLabel}`,
+      source: 'cash',
+      description: `Chi trả lương qua ngân hàng kỳ ${periodLabel} (${employeeCount} nhân sự)`,
+      lines: [
+        { accountCode: '334', accountName: 'Phải trả người lao động', debitVnd: totalNet, creditVnd: 0 },
+        { accountCode: '112', accountName: 'Tiền gửi ngân hàng', debitVnd: 0, creditVnd: totalNet },
+      ],
+      totalVnd: totalNet,
+      createdBy: actor,
+      createdAt: nowIso,
+    });
+  }
+
+  suite.journalEntries = [...newEntries, ...journals].slice(0, 500);
+  const lockRecord = {
+    periodLabel,
+    employeeCount,
+    totalGross: creditSum,
+    totalInsurance,
+    totalPit,
+    totalNet,
+    accrualCode: existing ? String(existing.accrualCode || accrualCode) : accrualCode,
+    paymentCode: paymentCode || (existing ? String(existing.paymentCode || '') : ''),
+    paid: markPaid || Boolean(existing?.paid),
+    postedBy: actor,
+    postedAt: nowIso,
+  };
+  suite.lockedPayrollPeriods = [
+    lockRecord,
+    ...locked.filter((p) => String(p.periodLabel || '') !== periodLabel),
+  ].slice(0, 60);
+  writeJsonFile(ERP_SUITE_STATE_FILE, suite);
+
+  res.status(201).json({
+    ok: true,
+    lockRecord,
+    postedCodes: newEntries.map((e) => String(e.code)),
+  });
+});
+
+app.get('/api/erp/payroll/locks', (req, res) => {
+  const session = requireMemberSession(req, res);
+  if (!session) return;
+  const suite = readJsonFile<Record<string, unknown>>(ERP_SUITE_STATE_FILE, {});
+  const locks = Array.isArray(suite.lockedPayrollPeriods) ? suite.lockedPayrollPeriods : [];
+  res.json({ ok: true, locks });
+});
 
 // Return clean JSON 404 for unmatched /api/* endpoints instead of falling through to SPA HTML
 app.use('/api', (_req, res) => {

@@ -1492,34 +1492,69 @@ export const ErpEnterpriseOpsFinanceTab: React.FC<ErpEnterpriseOpsFinanceTabProp
                 <th className="px-3 py-2 font-medium">Trường dữ liệu</th>
                 <th className="px-3 py-2 font-medium">Giá trị cũ</th>
                 <th className="px-4 py-2 font-medium">Giá trị mới</th>
+                <th className="px-3 py-2 text-right font-medium">Hoàn tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-              {filteredAudits.slice(0, 50).map((a) => (
-                <tr key={a.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                  <td className="px-4 py-2 font-mono-num text-[11px] text-slate-500 whitespace-nowrap">
-                    {new Date(a.timestamp).toLocaleString('vi-VN')}
-                  </td>
-                  <td className="px-3 py-2 font-medium text-slate-800 dark:text-slate-200">{a.actorName}</td>
-                  <td className="px-3 py-2">
-                    <span className="font-mono-num font-semibold text-slate-900 dark:text-white">{a.recordCode}</span>
-                    <span className="ml-1.5 text-slate-600 dark:text-slate-400">{a.action}</span>
-                  </td>
-                  <td className="px-3 py-2 font-mono-num text-[11px] text-slate-500">{a.field}</td>
-                  <td className="px-3 py-2 text-slate-500">{a.oldValue}</td>
-                  <td
-                    className={`px-4 py-2 font-semibold ${
-                      a.severity === 'critical'
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : a.severity === 'warning'
-                          ? 'text-amber-700 dark:text-amber-400'
-                          : 'text-emerald-700 dark:text-emerald-400'
-                    }`}
-                  >
-                    {a.newValue}
-                  </td>
-                </tr>
-              ))}
+              {filteredAudits.slice(0, 50).map((a) => {
+                const canRollback =
+                  !a.rolledBackAt &&
+                  (Boolean(a.reversibleMeta) ||
+                    a.field === 'budgetLimitVnd' ||
+                    a.field === 'allowedBranchScope' ||
+                    (a.recordCode.startsWith('ROLE_') &&
+                      (a.oldValue === 'Cho phép' || a.oldValue === 'Chặn')));
+                return (
+                  <tr key={a.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td className="px-4 py-2 font-mono-num text-[11px] text-slate-500 whitespace-nowrap">
+                      {new Date(a.timestamp).toLocaleString('vi-VN')}
+                    </td>
+                    <td className="px-3 py-2 font-medium text-slate-800 dark:text-slate-200">{a.actorName}</td>
+                    <td className="px-3 py-2">
+                      <span className="font-mono-num font-semibold text-slate-900 dark:text-white">{a.recordCode}</span>
+                      <span className="ml-1.5 text-slate-600 dark:text-slate-400">{a.action}</span>
+                    </td>
+                    <td className="px-3 py-2 font-mono-num text-[11px] text-slate-500">{a.field}</td>
+                    <td className="px-3 py-2 text-slate-500">{a.oldValue}</td>
+                    <td
+                      className={`px-4 py-2 font-semibold ${
+                        a.severity === 'critical'
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : a.severity === 'warning'
+                            ? 'text-amber-700 dark:text-amber-400'
+                            : 'text-emerald-700 dark:text-emerald-400'
+                      }`}
+                    >
+                      {a.newValue}
+                    </td>
+                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                      {a.rolledBackAt ? (
+                        <span className="text-[10px] font-semibold text-slate-400">
+                          Đã hoàn tác
+                        </span>
+                      ) : canRollback ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            void callApi(
+                              `/api/erp/enterprise/audit-diff/${a.id}/rollback`,
+                              'POST',
+                              {},
+                              `Đã hoàn tác thành công ${a.recordCode}.${a.field} về giá trị cũ.`
+                            )
+                          }
+                          className="rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-45 cursor-pointer dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                        >
+                          Hoàn tác
+                        </button>
+                      ) : (
+                        <span className="text-[10px] text-slate-400">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

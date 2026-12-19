@@ -212,52 +212,158 @@ export function removeInlineImageToken(value: string, imageId: string): string {
     .replace(/^\n+/, '');
 }
 
-export async function compressInlineArticleImage(file: File, maxBytes = 68_000): Promise<string> {
+const IMAGE_FILE_EXT_RE = /\.(jpe?g|png|gif|webp|bmp|svg|avif|jfif|heic|heif)$/i;
+
+export function isImageFileCandidate(file: File): boolean {
+  if (file.type && file.type.startsWith('image/')) return true;
+  if (file.name && IMAGE_FILE_EXT_RE.test(file.name)) return true;
+  return false;
+}
+
+export function getUtf8ByteLength(str: string): number {
+  try {
+    return new TextEncoder().encode(str).length;
+  } catch {
+    return str.length;
+  }
+}
+
+async function loadHtmlImageFromFile(file: File): Promise<{ img: HTMLImageElement; cleanup: () => void }> {
+  if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('object_url_failed'));
+        el.src = objectUrl;
+      });
+      return {
+        img,
+        cleanup: () => {
+          try {
+            URL.revokeObjectURL(objectUrl);
+          } catch {
+            // ignore
+          }
+        },
+      };
+    } catch {
+      try {
+        URL.revokeObjectURL(objectUrl);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh.'));
     reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Định dạng ảnh không hợp lệ.'));
-      img.onload = () => {
-        const tryEncode = (maxDim: number, startQ: number): string => {
-          let w = img.width;
-          let h = img.height;
-          if (w > maxDim || h > maxDim) {
-            const r = Math.min(maxDim / w, maxDim / h);
-            w = Math.max(1, Math.round(w * r));
-            h = Math.max(1, Math.round(h * r));
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) return String(reader.result || '').slice(0, maxBytes);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, w, h);
-          ctx.drawImage(img, 0, 0, w, h);
-          let q = startQ;
-          let out = canvas.toDataURL('image/jpeg', q);
-          while (out.length > maxBytes && q > 0.34) {
-            q = Number((q - 0.08).toFixed(2));
-            out = canvas.toDataURL('image/jpeg', q);
-          }
-          return out;
-        };
-
-        let dataUrl = tryEncode(960, 0.78);
-        if (dataUrl.length > maxBytes) {
-          dataUrl = tryEncode(720, 0.68);
-        }
-        if (dataUrl.length > maxBytes) {
-          dataUrl = tryEncode(540, 0.56);
-        }
-        resolve(dataUrl);
-      };
-      img.src = String(reader.result || '');
+      const el = new Image();
+      el.onload = () => resolve({ img: el, cleanup: () => undefined });
+      el.onerror = () =>
+        reject(
+          new Error(
+            /\.heic|\.heif/i.test(file.name || '')
+              ? 'Trình duyệt chưa hỗ trợ trực tiếp ảnh HEIC/HEIF. Vui lòng chuyển sang JPG hoặc PNG.'
+              : 'Định dạng ảnh không hợp lệ hoặc tệp ảnh bị lỗi.'
+          )
+        );
+      el.src = String(reader.result || '');
     };
     reader.readAsDataURL(file);
   });
+}
+
+function encodeImageElementToBudget(
+  img: HTMLImageElement,
+  maxBytes: number,
+  initialMaxDim: number,
+  minDim = 220
+): string {
+  const natW = Math.max(1, img.naturalWidth || img.width || 1);
+  const natH = Math.max(1, img.naturalHeight || img.height || 1);
+
+  const tryPass = (dimCap: number, startQ: number, minQ: number): string => {
+    let w = natW;
+    let h = natH;
+    if (w > dimCap || h > dimCap) {
+      const r = Math.min(dimCap / w, dimCap / h);
+      w = Math.max(1, Math.round(w * r));
+      h = Math.max(1, Math.round(h * r));
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+
+    let q = startQ;
+    let out = canvas.toDataURL('image/jpeg', q);
+    while (out.length > maxBytes && q > minQ) {
+      q = Number(Math.max(minQ, q - 0.08).toFixed(2));
+      out = canvas.toDataURL('image/jpeg', q);
+      if (q <= minQ) break;
+    }
+    return out;
+  };
+
+  const dimSteps: number[] = [];
+  const candidates = [
+    initialMaxDim,
+    Math.round(initialMaxDim * 0.78),
+    Math.round(initialMaxDim * 0.58),
+    Math.round(initialMaxDim * 0.42),
+    Math.round(initialMaxDim * 0.3),
+    minDim,
+  ];
+  for (const d of candidates) {
+    const clamped = Math.max(minDim, Math.min(initialMaxDim, d));
+    if (!dimSteps.includes(clamped)) dimSteps.push(clamped);
+  }
+
+  let best = '';
+  for (let i = 0; i < dimSteps.length; i++) {
+    const dim = dimSteps[i];
+    const startQ = i === 0 ? 0.82 : i === 1 ? 0.72 : i === 2 ? 0.62 : 0.52;
+    const minQ = i >= dimSteps.length - 1 ? 0.24 : 0.32;
+    const out = tryPass(dim, startQ, minQ);
+    if (!out) continue;
+    best = !best || out.length < best.length ? out : best;
+    if (out.length <= maxBytes) return out;
+  }
+  return best;
+}
+
+export async function compressUploadImageFile(
+  file: File,
+  maxBytes = 260_000,
+  maxDim = 1280
+): Promise<string> {
+  const { img, cleanup } = await loadHtmlImageFromFile(file);
+  try {
+    const out = encodeImageElementToBudget(img, maxBytes, maxDim, 240);
+    if (!out) throw new Error('Không thể xử lý tệp ảnh trên trình duyệt này.');
+    return out;
+  } finally {
+    cleanup();
+  }
+}
+
+export async function compressInlineArticleImage(file: File, maxBytes = 68_000): Promise<string> {
+  const { img, cleanup } = await loadHtmlImageFromFile(file);
+  try {
+    const out = encodeImageElementToBudget(img, maxBytes, 960, 220);
+    if (!out) throw new Error('Không thể xử lý tệp ảnh chèn vào bài.');
+    return out;
+  } finally {
+    cleanup();
+  }
 }
 
 async function recompressDataUrlToBudget(src: string, maxBytes: number, maxDim: number): Promise<string> {
@@ -266,58 +372,132 @@ async function recompressDataUrlToBudget(src: string, maxBytes: number, maxDim: 
     const img = new Image();
     img.onerror = () => resolve(src);
     img.onload = () => {
-      const attempt = (dim: number, startQ: number) => {
-        let w = img.width;
-        let h = img.height;
-        if (w > dim || h > dim) {
-          const r = Math.min(dim / w, dim / h);
-          w = Math.max(1, Math.round(w * r));
-          h = Math.max(1, Math.round(h * r));
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return src;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, w, h);
-        ctx.drawImage(img, 0, 0, w, h);
-        let q = startQ;
-        let out = canvas.toDataURL('image/jpeg', q);
-        while (out.length > maxBytes && q > 0.34) {
-          q = Number((q - 0.08).toFixed(2));
-          out = canvas.toDataURL('image/jpeg', q);
-        }
-        return out;
-      };
-      let out = attempt(maxDim, 0.74);
-      if (out.length > maxBytes) out = attempt(Math.round(maxDim * 0.75), 0.62);
-      if (out.length > maxBytes) out = attempt(Math.round(maxDim * 0.55), 0.5);
-      resolve(out);
+      const out = encodeImageElementToBudget(img, maxBytes, maxDim, 200);
+      resolve(out && out.length < src.length ? out : src);
     };
     img.src = src;
   });
 }
 
 export async function optimizeAlbumPhotosForStorage(
-  photos: string[]
+  photos: string[],
+  maxGalleryRawBudget = 270_000
 ): Promise<{ primary: string; gallery: string[] }> {
   const valid = photos.filter((p) => isSafeInlineImageSrc(p)).slice(0, VINABOOK_MAX_ALBUM_PHOTOS);
   if (valid.length === 0) return { primary: '', gallery: [] };
   if (valid.length === 1) {
-    const primary = await recompressDataUrlToBudget(valid[0], 280_000, 1280);
+    const primary = await recompressDataUrlToBudget(valid[0], 300_000, 1280);
     return { primary, gallery: [] };
   }
   const extraCount = valid.length - 1;
-  // Base64 JSON wrapper expands ~1.34x; keep raw gallery JSON comfortably under ~290 KB (so total encoded content < 440 KB)
-  const perExtraBudget = Math.max(13_200, Math.min(62_000, Math.floor(285_000 / extraCount)));
-  const extraMaxDim = extraCount >= 12 ? 460 : extraCount >= 6 ? 580 : 760;
-  const primaryBudget = extraCount >= 10 ? 110_000 : 180_000;
+  // Base64 JSON wrapper expands ~1.34x; budget gallery raw chars so total encoded content stays safely under 440 KB
+  const perExtraBudget = Math.max(8_500, Math.min(62_000, Math.floor(maxGalleryRawBudget / extraCount)));
+  const extraMaxDim = extraCount >= 14 ? 420 : extraCount >= 10 ? 480 : extraCount >= 6 ? 600 : 760;
+  const primaryBudget = extraCount >= 10 ? 130_000 : 210_000;
   const primary = await recompressDataUrlToBudget(valid[0], primaryBudget, 1080);
   const gallery = await Promise.all(
     valid.slice(1).map((src) => recompressDataUrlToBudget(src, perExtraBudget, extraMaxDim))
   );
   return { primary, gallery };
+}
+
+export async function fitVinaBookPostPayload(params: {
+  meta: VinaBookRichMeta;
+  body: string;
+  primaryPhoto?: string;
+  galleryPhotos?: string[];
+  maxEncodedBytes?: number;
+  maxPrimaryBytes?: number;
+}): Promise<{
+  encodedContent: string;
+  primaryPhoto: string;
+  galleryPhotos: string[] | undefined;
+  inlineImages: Record<string, VinaBookInlineImage> | undefined;
+  utf8Bytes: number;
+}> {
+  const maxEncodedBytes = params.maxEncodedBytes ?? 425_000;
+  const maxPrimaryBytes = params.maxPrimaryBytes ?? 350_000;
+
+  let primaryPhoto = params.primaryPhoto || '';
+  if (primaryPhoto.startsWith('data:image/') && primaryPhoto.length > maxPrimaryBytes) {
+    primaryPhoto = await recompressDataUrlToBudget(primaryPhoto, maxPrimaryBytes, 1200);
+  }
+
+  let galleryPhotos = params.galleryPhotos ? [...params.galleryPhotos] : undefined;
+  let inlineImages = params.meta.inlineImages ? { ...params.meta.inlineImages } : undefined;
+
+  const buildEncoded = () =>
+    encodeVinaBookContent(
+      {
+        ...params.meta,
+        inlineImages: inlineImages && Object.keys(inlineImages).length > 0 ? inlineImages : undefined,
+        galleryImages: galleryPhotos && galleryPhotos.length > 0 ? galleryPhotos : undefined,
+      },
+      params.body
+    );
+
+  let encodedContent = buildEncoded();
+  let utf8Bytes = getUtf8ByteLength(encodedContent);
+
+  const referencedInlineIds = new Set(extractReferencedInlineImageIds(params.body));
+  const passFactors = [0.82, 0.62, 0.45, 0.3];
+
+  for (let pass = 0; pass < passFactors.length && utf8Bytes > maxEncodedBytes; pass++) {
+    const galleryItems = galleryPhotos || [];
+    const inlineKeys = inlineImages
+      ? Object.keys(inlineImages).filter((id) => referencedInlineIds.has(id) && inlineImages![id]?.src?.startsWith('data:image/'))
+      : [];
+    const totalImages = galleryItems.length + inlineKeys.length;
+    if (totalImages === 0) break;
+
+    const textBytes = getUtf8ByteLength(params.body) + 1200;
+    // Account for ~1.36x base64 JSON wrapper expansion inside [[vbext:...]]
+    const targetRawTotal = Math.max(
+      totalImages * 4_500,
+      Math.floor(((maxEncodedBytes - textBytes) / 1.36) * passFactors[pass])
+    );
+    const currentRawTotal =
+      galleryItems.reduce((sum, s) => sum + s.length, 0) +
+      inlineKeys.reduce((sum, k) => sum + (inlineImages?.[k]?.src?.length || 0), 0);
+
+    const ratio = currentRawTotal > 0 ? Math.min(0.9, targetRawTotal / currentRawTotal) : 0.7;
+    const dimCap = pass === 0 ? 760 : pass === 1 ? 560 : pass === 2 ? 420 : 320;
+
+    if (galleryItems.length > 0) {
+      galleryPhotos = await Promise.all(
+        galleryItems.map((src) => {
+          if (!src.startsWith('data:image/')) return Promise.resolve(src);
+          const itemBudget = Math.max(4_500, Math.floor(src.length * ratio));
+          return recompressDataUrlToBudget(src, itemBudget, dimCap);
+        })
+      );
+    }
+
+    if (inlineImages && inlineKeys.length > 0) {
+      const nextInline: Record<string, VinaBookInlineImage> = { ...inlineImages };
+      await Promise.all(
+        inlineKeys.map(async (id) => {
+          const cur = nextInline[id];
+          if (!cur || !cur.src.startsWith('data:image/')) return;
+          const itemBudget = Math.max(5_000, Math.floor(cur.src.length * ratio));
+          const shrunk = await recompressDataUrlToBudget(cur.src, itemBudget, dimCap);
+          nextInline[id] = { ...cur, src: shrunk };
+        })
+      );
+      inlineImages = nextInline;
+    }
+
+    encodedContent = buildEncoded();
+    utf8Bytes = getUtf8ByteLength(encodedContent);
+  }
+
+  return {
+    encodedContent,
+    primaryPhoto,
+    galleryPhotos: galleryPhotos && galleryPhotos.length > 0 ? galleryPhotos : undefined,
+    inlineImages: inlineImages && Object.keys(inlineImages).length > 0 ? inlineImages : undefined,
+    utf8Bytes,
+  };
 }
 
 function isSafeInlineImageSrc(src: unknown): src is string {

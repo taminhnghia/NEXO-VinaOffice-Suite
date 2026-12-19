@@ -260,7 +260,7 @@ export function syncBrowserUrl(target: DeepLinkTarget | null): void {
 export function getSavedRolePreset(): UserRolePreset {
   try {
     const v = localStorage.getItem(ROLE_PRESET_KEY);
-    if (v === 'student' || v === 'office' || v === 'accounting') return v;
+    if (v === 'student' || v === 'office' || v === 'accounting' || v === 'sales' || v === 'manager') return v;
   } catch {
     // ignore
   }

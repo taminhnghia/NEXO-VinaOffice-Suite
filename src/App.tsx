@@ -1908,6 +1908,9 @@ function KovaCRMWorkspace() {
           lang={lang}
           variant="page"
           isAuthenticated={isAuthenticated}
+          isManager={effectiveRole === 'manager' || isSuperAdmin}
+          userName={memberUser?.fullName || ''}
+          userEmail={memberUser?.email || ''}
           onOpenLogin={() => {
             setInstallersMode(false);
             setLandingMode(false);

@@ -2575,9 +2575,11 @@ function mapSocialPost(id: string, raw: Record<string, unknown>): SocialPostItem
 
 export function subscribeSocialPosts(
   onPosts: (posts: SocialPostItem[]) => void,
-  onError?: (err: unknown) => void
+  onError?: (err: unknown) => void,
+  maxLimit = 20
 ): () => void {
-  const q = query(collection(db, 'socialPosts'), limit(60));
+  const safeLimit = Math.min(120, Math.max(10, Math.round(maxLimit)));
+  const q = query(collection(db, 'socialPosts'), limit(safeLimit));
   return onSnapshot(
     q,
     (snap) => {
@@ -2606,15 +2608,25 @@ export async function createSocialPost(
 ): Promise<SocialPostItem> {
   const pid = sanitizeId(`post_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
   const path = `socialPosts/${pid}`;
+  const rawMediaDataUrl = input.mediaType === 'image' ? (input.mediaDataUrl || '').trim() : '';
+  if (rawMediaDataUrl.length > 445_000) {
+    throw new Error('Ảnh đính kèm vượt quá dung lượng cho phép sau khi nén. Vui lòng chọn ảnh nhẹ hơn.');
+  }
+  const safeContent = clampString(input.content, 450_000, 'Chia sẻ mới trên VinaBook');
+  const contentBytes =
+    typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(safeContent).length : safeContent.length;
+  if (contentBytes > 448_000) {
+    throw new Error('Nội dung bài viết kèm ảnh vượt quá giới hạn 448 KB của Firestore. Vui lòng giảm bớt ảnh.');
+  }
   const payload = {
     authorId: sanitizeId(user.uid),
     authorName: clampString(user.displayName || user.email || 'Thành viên VinaOffice', 100),
     authorPhoto: (user.photoURL || '').slice(0, 500),
     category: input.category,
-    content: clampString(input.content, 450_000, 'Chia sẻ mới trên VinaBook'),
+    content: safeContent,
     mediaType: input.mediaType,
-    mediaUrl: (input.mediaUrl || '').trim().slice(0, 800),
-    mediaDataUrl: (input.mediaDataUrl || '').slice(0, 440_000),
+    mediaUrl: input.mediaType === 'image' ? '' : (input.mediaUrl || '').trim().slice(0, 800),
+    mediaDataUrl: rawMediaDataUrl,
     mediaCaption: (input.mediaCaption || '').trim().slice(0, 240),
     likesCount: 0,
     likedByUids: [] as string[],
@@ -2670,15 +2682,25 @@ export async function updateSocialPostContent(
 ): Promise<void> {
   const safeId = sanitizeId(postId);
   const path = `socialPosts/${safeId}`;
+  const safeContent = clampString(content, 450_000, 'Chia sẻ trên VinaBook');
+  const contentBytes =
+    typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(safeContent).length : safeContent.length;
+  if (contentBytes > 448_000) {
+    throw new Error('Nội dung bài viết kèm ảnh vượt quá giới hạn 448 KB của Firestore. Vui lòng giảm bớt ảnh.');
+  }
   const updatePayload: Record<string, unknown> = {
-    content: clampString(content, 450_000, 'Chia sẻ trên VinaBook'),
+    content: safeContent,
     updatedAt: serverTimestamp(),
   };
   if (mediaPatch) {
+    const rawMediaDataUrl = mediaPatch.mediaType === 'image' ? (mediaPatch.mediaDataUrl || '').trim() : '';
+    if (rawMediaDataUrl.length > 445_000) {
+      throw new Error('Ảnh đính kèm vượt quá dung lượng cho phép sau khi nén. Vui lòng chọn ảnh nhẹ hơn.');
+    }
     updatePayload.mediaType = mediaPatch.mediaType;
-    updatePayload.mediaUrl = clampString(mediaPatch.mediaUrl || '', 800);
-    updatePayload.mediaDataUrl = clampString(mediaPatch.mediaDataUrl || '', 450_000);
-    updatePayload.mediaCaption = clampString(mediaPatch.mediaCaption || '', 240);
+    updatePayload.mediaUrl = mediaPatch.mediaType === 'image' ? '' : (mediaPatch.mediaUrl || '').trim().slice(0, 800);
+    updatePayload.mediaDataUrl = rawMediaDataUrl;
+    updatePayload.mediaCaption = (mediaPatch.mediaCaption || '').trim().slice(0, 240);
   }
   try {
     await updateDoc(doc(db, 'socialPosts', safeId), updatePayload);

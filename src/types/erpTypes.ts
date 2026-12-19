@@ -2203,6 +2203,14 @@ export interface ErpAuditDiffEntry {
   oldValue: string;
   newValue: string;
   severity: 'info' | 'warning' | 'critical';
+  reversibleMeta?: {
+    entityType: 'budget' | 'guardrail' | 'automation' | 'rbac';
+    entityId: string;
+    fieldKey: string;
+    previousRaw: string | number | boolean;
+  };
+  rolledBackAt?: string;
+  rolledBackBy?: string;
 }
 
 export type ErpRbacResourceKey =

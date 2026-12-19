@@ -664,7 +664,12 @@ export const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
                 </button>
               )}
 
-              <PWAInstallButton lang={lang} />
+              <PWAInstallButton
+                lang={lang}
+                isAuthenticated={true}
+                isManager={isManagerRole}
+                userName={activeDisplayName}
+              />
             </div>
           )}
         </div>

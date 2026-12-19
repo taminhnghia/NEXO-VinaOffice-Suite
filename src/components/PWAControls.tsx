@@ -6,14 +6,36 @@ import type { Language } from '../types';
 import { getT } from '../i18n';
 import { AppInstallersCenter } from './AppInstallersCenter';
 
-export const PWAInstallButton: React.FC<{ lang: Language; compact?: boolean }> = ({
+import { getActiveMemberUser } from '../utils/memberAuth';
+
+export interface PWAInstallButtonProps {
+  lang: Language;
+  compact?: boolean;
+  isAuthenticated?: boolean;
+  isManager?: boolean;
+  userName?: string;
+  userEmail?: string;
+}
+
+export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   lang,
   compact = false,
+  isAuthenticated,
+  isManager,
+  userName,
+  userEmail,
 }) => {
   const { isInstallable, isInstalled } = usePWAInstall();
   const [modalOpen, setModalOpen] = useState(false);
 
   if (isInstalled) return null;
+
+  const activeMember = getActiveMemberUser();
+  const resolvedAuth = isAuthenticated ?? Boolean(activeMember);
+  const resolvedManager =
+    isManager ?? Boolean(activeMember && (activeMember.role === 'manager' || activeMember.isSuperAdmin));
+  const resolvedName = userName ?? activeMember?.fullName ?? '';
+  const resolvedEmail = userEmail ?? activeMember?.email ?? '';
 
   return (
     <>
@@ -48,6 +70,10 @@ export const PWAInstallButton: React.FC<{ lang: Language; compact?: boolean }> =
           lang={lang}
           variant="modal"
           onClose={() => setModalOpen(false)}
+          isAuthenticated={resolvedAuth}
+          isManager={resolvedManager}
+          userName={resolvedName}
+          userEmail={resolvedEmail}
         />
       )}
     </>
