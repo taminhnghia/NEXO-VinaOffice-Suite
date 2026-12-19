@@ -40,9 +40,6 @@ import {
   Zap,
 } from 'lucide-react';
 import { auth, BOOTSTRAPPED_ADMIN_EMAILS, db, handleFirestoreError, OperationType } from './firebase';
-import { ErpPrintPreviewModal } from './components/erp/ErpPrintPreviewModal';
-import { ErpExternalPortalView } from './components/erp/ErpExternalPortalView';
-import { ErpVersionCenterModal } from './components/erp/ErpVersionCenterModal';
 import { DemoWorkspaceBanner } from './components/DemoWorkspaceBanner';
 import { APP_VERSION_INFO } from './config/appVersion';
 import { decodePortalPayload, type ErpPortalDocumentPayload } from './utils/erpPortalShare';
@@ -81,15 +78,12 @@ import {
 } from './services/crmService';
 import { AuthGate } from './components/AuthGate';
 import { QuickTaskWidget } from './components/TasksAndWidgetView';
-import { QuickUtilitiesDock } from './components/QuickUtilitiesDock';
-import { CommandPaletteModal } from './components/CommandPaletteModal';
-import { CustomerLookupAddModal } from './components/CustomerLookupAddModal';
 import { ForcedPasswordChangeModal } from './components/ForcedPasswordChangeModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PrivacyAndLockOverlay } from './components/PrivacyAndLockOverlay';
 import { MobileBottomNavBar } from './components/MobileBottomNavBar';
-import { MobileNavigationDrawer } from './components/MobileNavigationDrawer';
+import { canPrefetchComfortably } from './utils/networkAndVisibility';
 import { speakReminder } from './utils/voiceAndPush';
 import { buildCustomerPortalProfiles } from './utils/operationsHelpers';
 import {
@@ -251,7 +245,7 @@ const PublicInvestorRoomPage = lazyWithRetry(() =>
 );
 let vinaOfficePrefetched = false;
 const prefetchVinaOffice = () => {
-  if (vinaOfficePrefetched) return;
+  if (vinaOfficePrefetched || !canPrefetchComfortably()) return;
   vinaOfficePrefetched = true;
   void import('./vinaoffice/VinaOfficeApp').catch(() => {
     vinaOfficePrefetched = false;
@@ -261,6 +255,41 @@ const prefetchVinaOffice = () => {
 const VinaOfficeEmbeddedWorkspace = lazyWithRetry(() =>
   import('./vinaoffice/VinaOfficeApp').then((m) => ({
     default: m.VinaOfficeEmbeddedWorkspace,
+  }))
+);
+const QuickUtilitiesDock = lazyWithRetry(() =>
+  import('./components/QuickUtilitiesDock').then((m) => ({
+    default: m.QuickUtilitiesDock,
+  }))
+);
+const CommandPaletteModal = lazyWithRetry(() =>
+  import('./components/CommandPaletteModal').then((m) => ({
+    default: m.CommandPaletteModal,
+  }))
+);
+const CustomerLookupAddModal = lazyWithRetry(() =>
+  import('./components/CustomerLookupAddModal').then((m) => ({
+    default: m.CustomerLookupAddModal,
+  }))
+);
+const MobileNavigationDrawer = lazyWithRetry(() =>
+  import('./components/MobileNavigationDrawer').then((m) => ({
+    default: m.MobileNavigationDrawer,
+  }))
+);
+const ErpExternalPortalView = lazyWithRetry(() =>
+  import('./components/erp/ErpExternalPortalView').then((m) => ({
+    default: m.ErpExternalPortalView,
+  }))
+);
+const ErpVersionCenterModal = lazyWithRetry(() =>
+  import('./components/erp/ErpVersionCenterModal').then((m) => ({
+    default: m.ErpVersionCenterModal,
+  }))
+);
+const ErpPrintPreviewModal = lazyWithRetry(() =>
+  import('./components/erp/ErpPrintPreviewModal').then((m) => ({
+    default: m.ErpPrintPreviewModal,
   }))
 );
 
@@ -1174,18 +1203,20 @@ function KovaCRMWorkspace() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Warm up lightweight VinaOffice Hub chunk during idle time after login so switching tabs is instant
+  // Warm up lightweight VinaOffice Hub chunk gently on fast networks during idle time (6s delay)
   useEffect(() => {
-    if (!authReady || !activeUid || !twoFactorVerified) return;
+    if (!authReady || !activeUid || !twoFactorVerified || !canPrefetchComfortably()) return;
     const w = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     };
-    if (typeof w.requestIdleCallback === 'function') {
-      const idleId = w.requestIdleCallback(() => prefetchVinaOffice(), { timeout: 3000 });
-      return () => w.cancelIdleCallback?.(idleId);
-    }
-    const timer = window.setTimeout(prefetchVinaOffice, 2200);
+    const timer = window.setTimeout(() => {
+      if (typeof w.requestIdleCallback === 'function') {
+        w.requestIdleCallback(() => prefetchVinaOffice(), { timeout: 5000 });
+      } else {
+        prefetchVinaOffice();
+      }
+    }, 6000);
     return () => window.clearTimeout(timer);
   }, [authReady, activeUid, twoFactorVerified]);
 
@@ -1785,17 +1816,19 @@ function KovaCRMWorkspace() {
 
   if (externalPortalPayload) {
     return (
-      <ErpExternalPortalView
-        payload={externalPortalPayload}
-        onExitPreview={
-          isAuthenticated
-            ? () => {
-                setExternalPortalPayload(null);
-                window.history.replaceState({}, '', '/?app=1');
-              }
-            : undefined
-        }
-      />
+      <Suspense fallback={<ViewLoadingFallback />}>
+        <ErpExternalPortalView
+          payload={externalPortalPayload}
+          onExitPreview={
+            isAuthenticated
+              ? () => {
+                  setExternalPortalPayload(null);
+                  window.history.replaceState({}, '', '/?app=1');
+                }
+              : undefined
+          }
+        />
+      </Suspense>
     );
   }
 
@@ -2311,63 +2344,67 @@ function KovaCRMWorkspace() {
       </aside>
 
       {/* Upgraded Mobile Navigation Drawer */}
-      <MobileNavigationDrawer
-        open={mobileMenuOpen}
-        onClose={() => setMobileMenuOpen(false)}
-        lang={lang}
-        theme={theme}
-        activeTab={activeTab}
-        erpSubModule={erpSubModule}
-        activeDisplayName={activeDisplayName}
-        roleLabel={
-          isSuperAdmin
-            ? lang === 'vi'
-              ? 'Quản trị viên (Admin)'
-              : 'Super Admin'
-            : effectiveRole === 'manager'
-              ? t.roles.manager
-              : t.roles.staff
-        }
-        workspaceMode={workspaceMode}
-        onChangeWorkspaceMode={setWorkspaceMode}
-        navSections={navSections}
-        canViewReports={canViewReportsTab}
-        isManagerRole={profile?.role === 'manager'}
-        staffPreviewMode={staffPreviewMode}
-        privacyBlur={privacyBlur}
-        quickTasksLabel={t.common.quickTasks}
-        signOutLabel={t.auth.signOut}
-        switchToManagerLabel={t.roles.switchToManager}
-        switchToStaffLabel={t.roles.switchToStaff}
-        onSelectTab={(tabId) => setActiveTab(tabId as NavTab)}
-        onSelectErpModule={(sub) => {
-          setErpSubModule(sub);
-          setActiveTab('erp');
-        }}
-        onOpenErpLauncher={() => setErpLauncherOpen(true)}
-        onOpenLanding={() => {
-          setLandingMode(true);
-          window.history.replaceState({}, '', '/');
-        }}
-        onOpenWiki={() => {
-          setWikiInitialSlug(null);
-          setWikiMode(true);
-          window.history.replaceState({}, '', '/?wiki=1');
-        }}
-        onToggleQuickWidget={() => setWidgetOpen((v) => !v)}
-        onOpenDailyBrief={() => setDailyBriefOpen(true)}
-        onTogglePrivacyBlur={() => setPrivacyBlur((v) => !v)}
-        onLockScreen={() => setScreenLocked(true)}
-        onToggleLang={handleToggleLang}
-        onToggleTheme={handleToggleTheme}
-        onToggleStaffPreview={() => {
-          setStaffPreviewMode((prev) => !prev);
-          if (!staffPreviewMode && activeTab === 'reports') {
-            setActiveTab('dashboard');
-          }
-        }}
-        onSignOut={handleSignOutAll}
-      />
+      {mobileMenuOpen && (
+        <Suspense fallback={null}>
+          <MobileNavigationDrawer
+            open={mobileMenuOpen}
+            onClose={() => setMobileMenuOpen(false)}
+            lang={lang}
+            theme={theme}
+            activeTab={activeTab}
+            erpSubModule={erpSubModule}
+            activeDisplayName={activeDisplayName}
+            roleLabel={
+              isSuperAdmin
+                ? lang === 'vi'
+                  ? 'Quản trị viên (Admin)'
+                  : 'Super Admin'
+                : effectiveRole === 'manager'
+                  ? t.roles.manager
+                  : t.roles.staff
+            }
+            workspaceMode={workspaceMode}
+            onChangeWorkspaceMode={setWorkspaceMode}
+            navSections={navSections}
+            canViewReports={canViewReportsTab}
+            isManagerRole={profile?.role === 'manager'}
+            staffPreviewMode={staffPreviewMode}
+            privacyBlur={privacyBlur}
+            quickTasksLabel={t.common.quickTasks}
+            signOutLabel={t.auth.signOut}
+            switchToManagerLabel={t.roles.switchToManager}
+            switchToStaffLabel={t.roles.switchToStaff}
+            onSelectTab={(tabId) => setActiveTab(tabId as NavTab)}
+            onSelectErpModule={(sub) => {
+              setErpSubModule(sub);
+              setActiveTab('erp');
+            }}
+            onOpenErpLauncher={() => setErpLauncherOpen(true)}
+            onOpenLanding={() => {
+              setLandingMode(true);
+              window.history.replaceState({}, '', '/');
+            }}
+            onOpenWiki={() => {
+              setWikiInitialSlug(null);
+              setWikiMode(true);
+              window.history.replaceState({}, '', '/?wiki=1');
+            }}
+            onToggleQuickWidget={() => setWidgetOpen((v) => !v)}
+            onOpenDailyBrief={() => setDailyBriefOpen(true)}
+            onTogglePrivacyBlur={() => setPrivacyBlur((v) => !v)}
+            onLockScreen={() => setScreenLocked(true)}
+            onToggleLang={handleToggleLang}
+            onToggleTheme={handleToggleTheme}
+            onToggleStaffPreview={() => {
+              setStaffPreviewMode((prev) => !prev);
+              if (!staffPreviewMode && activeTab === 'reports') {
+                setActiveTab('dashboard');
+              }
+            }}
+            onSignOut={handleSignOutAll}
+          />
+        </Suspense>
+      )}
 
       {/* Main Content Area */}
       <div
@@ -3083,51 +3120,59 @@ function KovaCRMWorkspace() {
         onOpenErpInterlinkSheet={() => setMobileErpInterlinkOpen(true)}
       />
 
-      {/* Global Ctrl+K Command Palette */}
-      <CommandPaletteModal
-        open={paletteOpen}
-        lang={lang}
-        effectiveRole={effectiveRole}
-        leads={leads}
-        orders={orders}
-        products={products}
-        tasks={tasks}
-        onClose={() => setPaletteOpen(false)}
-        onNavigate={(tab) => setActiveTab(tab as NavTab)}
-        onSelectLeadSearch={(q) => {
-          setLeadSearchFromVoice(q);
-          setActiveTab('leads');
-        }}
-        onTriggerSlipScanner={() => {
-          setActiveTab('orders');
-          setSlipScannerSignal((s) => s + 1);
-        }}
-        onOpenClientHubPreview={(phone) => setPublicClientHubPhone(phone)}
-        onOpenDailyBrief={() => setDailyBriefOpen(true)}
-      />
+      {/* Global Ctrl+K Command Palette (lazy-mounted when opened) */}
+      {paletteOpen && (
+        <Suspense fallback={null}>
+          <CommandPaletteModal
+            open={paletteOpen}
+            lang={lang}
+            effectiveRole={effectiveRole}
+            leads={leads}
+            orders={orders}
+            products={products}
+            tasks={tasks}
+            onClose={() => setPaletteOpen(false)}
+            onNavigate={(tab) => setActiveTab(tab as NavTab)}
+            onSelectLeadSearch={(q) => {
+              setLeadSearchFromVoice(q);
+              setActiveTab('leads');
+            }}
+            onTriggerSlipScanner={() => {
+              setActiveTab('orders');
+              setSlipScannerSignal((s) => s + 1);
+            }}
+            onOpenClientHubPreview={(phone) => setPublicClientHubPhone(phone)}
+            onOpenDailyBrief={() => setDailyBriefOpen(true)}
+          />
+        </Suspense>
+      )}
 
-      {/* Global Multi-Channel Customer Search & Quick-Add Modal (Zalo / Facebook / Phone) */}
-      <CustomerLookupAddModal
-        open={customerLookupOpen}
-        uid={activeUid}
-        actorName={activeDisplayName}
-        lang={lang}
-        effectiveRole={effectiveRole}
-        leads={leads}
-        onClose={() => setCustomerLookupOpen(false)}
-        onSelectLead={(lead) => {
-          setLeadSearchFromVoice(lead.normalizedPhone || lead.fullName);
-          setActiveTab('leads');
-        }}
-        onCreateOrderForLead={(lead) => {
-          setOrderPrefillLead(lead);
-          setActiveTab('orders');
-        }}
-        onQuickScriptForLead={(lead) => {
-          setScriptPrefillLead(lead);
-          setActiveTab('campaigns');
-        }}
-      />
+      {/* Global Multi-Channel Customer Search & Quick-Add Modal (lazy-mounted when opened) */}
+      {customerLookupOpen && (
+        <Suspense fallback={null}>
+          <CustomerLookupAddModal
+            open={customerLookupOpen}
+            uid={activeUid}
+            actorName={activeDisplayName}
+            lang={lang}
+            effectiveRole={effectiveRole}
+            leads={leads}
+            onClose={() => setCustomerLookupOpen(false)}
+            onSelectLead={(lead) => {
+              setLeadSearchFromVoice(lead.normalizedPhone || lead.fullName);
+              setActiveTab('leads');
+            }}
+            onCreateOrderForLead={(lead) => {
+              setOrderPrefillLead(lead);
+              setActiveTab('orders');
+            }}
+            onQuickScriptForLead={(lead) => {
+              setScriptPrefillLead(lead);
+              setActiveTab('campaigns');
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* 1-Click Daily Closing Executive Brief Modal */}
       {dailyBriefOpen && (
@@ -3215,22 +3260,28 @@ function KovaCRMWorkspace() {
         open={widgetOpen}
         onClose={() => setWidgetOpen(false)}
       />
-      <QuickUtilitiesDock
-        lang={lang}
-        activeTab={activeTab}
-        activeTabLabel={activeNavLabel}
-        workspaceMode={workspaceMode}
-        products={products}
-        onNavigateTab={(tab) => setActiveTab(tab as NavTab)}
-        onApplySavedView={(view) => {
-          setWorkspaceMode(view.workspaceMode);
-          setActiveTab(view.tab as NavTab);
-        }}
-      />
-      <ErpVersionCenterModal
-        open={versionCenterOpen}
-        onClose={() => setVersionCenterOpen(false)}
-      />
+      <Suspense fallback={null}>
+        <QuickUtilitiesDock
+          lang={lang}
+          activeTab={activeTab}
+          activeTabLabel={activeNavLabel}
+          workspaceMode={workspaceMode}
+          products={products}
+          onNavigateTab={(tab) => setActiveTab(tab as NavTab)}
+          onApplySavedView={(view) => {
+            setWorkspaceMode(view.workspaceMode);
+            setActiveTab(view.tab as NavTab);
+          }}
+        />
+      </Suspense>
+      {versionCenterOpen && (
+        <Suspense fallback={null}>
+          <ErpVersionCenterModal
+            open={versionCenterOpen}
+            onClose={() => setVersionCenterOpen(false)}
+          />
+        </Suspense>
+      )}
       <OfflineIndicator lang={lang} />
     </div>
   );
@@ -3240,7 +3291,9 @@ export default function App() {
   return (
     <ErrorBoundary>
       <KovaCRMWorkspace />
-      <ErpPrintPreviewModal />
+      <Suspense fallback={null}>
+        <ErpPrintPreviewModal />
+      </Suspense>
     </ErrorBoundary>
   );
 }

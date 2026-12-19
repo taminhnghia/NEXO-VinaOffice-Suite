@@ -1,14 +1,25 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.9.0",
-  "buildNumber": 290,
-  "releaseDate": "2026-12-18",
+  "version": "2.9.1",
+  "buildNumber": 291,
+  "releaseDate": "2026-12-19",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "",
   "commitSha": "",
   "releaseUrl": "",
   "history": [
+    {
+      "version": "2.9.1",
+      "date": "2026-12-19",
+      "title": "Tối ưu Hiệu năng Toàn diện: PWA Nhẹ, Nén Bất đồng bộ, ETag 304, Tải lười & Polling Thông minh",
+      "highlights": [
+        "Tối ưu tải trang & PWA: loại bỏ thư viện trùng html2canvas (chuyển đồng nhất sang html2canvas-pro), chuyển Google Fonts sang nạp không chặn render và loại tài nguyên tệp đính kèm khỏi precache Service Worker kèm cache ảnh thông minh.",
+        "Tăng tốc máy chủ API: chuyển nén gzip sang bất đồng bộ có bộ đệm ETag, giới hạn bộ nhớ đệm tệp LRU (180 mục), thu gọn JSON lưu đĩa và hỗ trợ ETag / 304 Not Modified trên /api/erp/state và /api/erp/extended/state.",
+        "Siết giới hạn dung lượng payload theo từng nhóm route (mặc định 4MB, riêng tải lên/khôi phục/VinaOffice/AI giữ 45MB) giúp giảm áp lực bộ nhớ máy chủ.",
+        "Tối ưu phía người dùng: tải lười thêm 8 modal/ngăn kéo/cổng phụ trợ, chỉ prefetch VinaOffice và trình soạn thảo Word khi mạng ổn định không bật tiết kiệm dữ liệu, đồng thời tự động tạm dừng các bộ đếm/polling nền khi ẩn tab trình duyệt."
+      ]
+    },
     {
       "version": "2.9.0",
       "date": "2026-12-18",

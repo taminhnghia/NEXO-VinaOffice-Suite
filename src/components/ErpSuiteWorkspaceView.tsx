@@ -154,7 +154,9 @@ import {
   openErpRecordDirect,
   type ErpDirectRecordRequest,
 } from '../utils/erpDirectLink';
-import { ErpEmployeeProfileModal } from './erp/ErpEmployeeProfileModal';
+const ErpEmployeeProfileModal = lazy(() =>
+  import('./erp/ErpEmployeeProfileModal').then((m) => ({ default: m.ErpEmployeeProfileModal }))
+);
 import { ErpRoleHomeDashboard } from './erp/ErpRoleHomeDashboard';
 import { ERP_OPEN_ROLE_HOME_EVENT } from '../data/erpRoleDashboardConfig';
 import { ErpModuleDashboard } from './erp/ErpModuleDashboard';
@@ -3532,11 +3534,13 @@ export const ErpSuiteWorkspaceView: React.FC<ErpSuiteWorkspaceViewProps> = ({
             )}
           </Suspense>
 
-          <ErpEmployeeProfileModal
-            profiles={state.employeeProfiles || []}
-            state={state}
-            onNavigateModule={handleOpenErpModule}
-          />
+          <Suspense fallback={null}>
+            <ErpEmployeeProfileModal
+              profiles={state.employeeProfiles || []}
+              state={state}
+              onNavigateModule={handleOpenErpModule}
+            />
+          </Suspense>
         </>
       ) : null}
 

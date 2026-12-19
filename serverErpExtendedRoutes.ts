@@ -625,11 +625,23 @@ export function registerErpExtendedRoutes(app: express.Express, deps: ErpRouterD
     deps.writeJsonFile(deps.erpSuiteStateFile, next);
   };
 
-  // Extended unified state read (guarantees Gói D defaults hydrated)
+  // Extended unified state read (guarantees Gói D defaults hydrated + ETag 304 fast path)
   app.get('/api/erp/extended/state', (req, res) => {
     const session = deps.requireMemberSession(req, res);
     if (!session) return;
-    res.json({ state: readFullState() });
+    const state = readFullState();
+    const stateVer = Number(state.stateVersion || 1);
+    const modeTag = isDemoWorkspaceMode() ? 'demo' : 'prod';
+    const sig = `${modeTag}-v${stateVer}-${(state.salesOrders || []).length}-${(state.stockLots || []).length}-${(state.journalEntries || []).length}-${(state.approvals || []).length}-${(state.employeeProfiles || []).length}-${(state.debtEntries || []).length}`;
+    const etag = `W/"erp-ext-${sig}"`;
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', 'private, no-cache');
+    res.setHeader('X-Erp-State-Version', String(stateVer));
+    if (req.headers['if-none-match'] === etag) {
+      res.status(304).end();
+      return;
+    }
+    res.json({ state });
   });
 
   // --- D12: Configurable Approval Workflows & Multi-Level Approvals ---

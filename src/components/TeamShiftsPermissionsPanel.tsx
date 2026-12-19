@@ -26,6 +26,7 @@ import {
 import { memberAuthFetch } from '../utils/memberAuth';
 import { auth } from '../firebase';
 import { fetchCloudAdminPolicy, saveCloudAdminPolicy } from '../services/memberCloudSync';
+import { startVisibilityAwareInterval } from '../utils/networkAndVisibility';
 
 interface TeamShiftsPermissionsPanelProps {
   lang: Language;
@@ -99,8 +100,7 @@ export const TeamShiftsPermissionsPanel: React.FC<TeamShiftsPermissionsPanelProp
 
   useEffect(() => {
     if (!activeShift) return;
-    const timer = window.setInterval(() => setNowTick(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
+    return startVisibilityAwareInterval(() => setNowTick(Date.now()), 30_000, true);
   }, [activeShift]);
 
   const currentMonthHours = useMemo(() => {

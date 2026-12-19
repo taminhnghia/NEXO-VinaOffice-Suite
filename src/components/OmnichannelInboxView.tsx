@@ -29,6 +29,7 @@ import type {
 } from '../types';
 import { createTask } from '../services/crmService';
 import { loadSalesTeam } from '../utils/automationEngine';
+import { startVisibilityAwareInterval } from '../utils/networkAndVisibility';
 
 interface OmnichannelInboxViewProps {
   uid: string;
@@ -109,8 +110,7 @@ export const OmnichannelInboxView: React.FC<OmnichannelInboxViewProps> = ({
   const salesTeam = useMemo(() => loadSalesTeam(), []);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNowTick(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
+    return startVisibilityAwareInterval(() => setNowTick(Date.now()), 30_000, true);
   }, []);
 
   const fetchThreads = async () => {

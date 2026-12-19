@@ -20,6 +20,7 @@ import { memberAuthFetch } from '../../utils/memberAuth';
 import { safeReadApiJson } from '../../utils/safeApiJson';
 import { InternalVideoMeetingModal } from './InternalVideoMeetingModal';
 import { CompactTabBar } from '../ui/CompactTabBar';
+import { startVisibilityAwareInterval } from '../../utils/networkAndVisibility';
 
 interface ActiveMeetingRoomSummary {
   roomId: string;
@@ -116,8 +117,7 @@ export const ErpCollabModulesPanel: React.FC<ErpCollabModulesPanelProps> = ({
   useEffect(() => {
     if (activeSubModule !== 'discuss') return;
     fetchActiveMeetings();
-    const timer = window.setInterval(fetchActiveMeetings, 6000);
-    return () => window.clearInterval(timer);
+    return startVisibilityAwareInterval(fetchActiveMeetings, 6000, true);
   }, [activeSubModule, fetchActiveMeetings]);
 
   useEffect(() => {

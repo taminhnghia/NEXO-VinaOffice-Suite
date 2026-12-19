@@ -54,9 +54,23 @@ const app = express();
 const PORT = 3000;
 
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '45mb' }));
 
-// Lightweight native gzip compression for JSON /api/* responses >= 2KB (zero extra dependencies)
+// Smart body-size limits: 45MB only on upload/backup/import/AI/media/office sync routes, 4MB default elsewhere
+const LARGE_BODY_PARSER = express.json({ limit: '45mb' });
+const DEFAULT_BODY_PARSER = express.json({ limit: '4mb' });
+const LARGE_BODY_ROUTE_RE =
+  /^\/api\/(media|social\/upload|admin\/restore|admin\/backup|erp\/(state\/hydrate|import|bulk|drive|ocr|vision)|vinaoffice|ai\/|ocr|import|backup)/i;
+app.use((req, res, next) => {
+  if (LARGE_BODY_ROUTE_RE.test(req.path)) {
+    LARGE_BODY_PARSER(req, res, next);
+  } else {
+    DEFAULT_BODY_PARSER(req, res, next);
+  }
+});
+
+// Lightweight async non-blocking gzip compression for JSON /api/* responses >= 2KB with tiny ETag cache
+const GZIP_CACHE_MAX = 24;
+const gzipEtagCache = new Map<string, Buffer>();
 app.use('/api', (req, res, next) => {
   const acceptEnc = String(req.headers['accept-encoding'] || '');
   if (!acceptEnc.includes('gzip')) {
@@ -65,20 +79,55 @@ app.use('/api', (req, res, next) => {
   }
   const origJson = res.json.bind(res);
   res.json = ((body: unknown) => {
+    const statusCode = res.statusCode || 200;
+    if (statusCode === 204 || statusCode === 304) {
+      return origJson(body);
+    }
+    let payload = '';
     try {
-      const payload = JSON.stringify(body);
-      if (payload && payload.length >= 2048) {
-        const compressed = zlib.gzipSync(Buffer.from(payload, 'utf8'), { level: 5 });
+      payload = JSON.stringify(body);
+    } catch {
+      return origJson(body);
+    }
+    if (!payload || payload.length < 2048) {
+      return origJson(body);
+    }
+
+    const etagHeader = res.getHeader('ETag');
+    const etagKey = typeof etagHeader === 'string' && etagHeader.length > 0 ? etagHeader : '';
+    if (etagKey) {
+      const cached = gzipEtagCache.get(etagKey);
+      if (cached) {
+        gzipEtagCache.delete(etagKey);
+        gzipEtagCache.set(etagKey, cached);
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.setHeader('Content-Encoding', 'gzip');
         res.setHeader('Vary', 'Accept-Encoding');
-        res.setHeader('Content-Length', String(compressed.length));
-        return res.send(compressed);
+        res.setHeader('Content-Length', String(cached.length));
+        return res.send(cached);
       }
-    } catch {
-      // Fallback to standard JSON response
     }
-    return origJson(body);
+
+    zlib.gzip(Buffer.from(payload, 'utf8'), { level: 4 }, (err, compressed) => {
+      if (res.headersSent) return;
+      if (err || !compressed) {
+        origJson(body);
+        return;
+      }
+      if (etagKey) {
+        if (gzipEtagCache.size >= GZIP_CACHE_MAX) {
+          const oldest = gzipEtagCache.keys().next().value;
+          if (oldest) gzipEtagCache.delete(oldest);
+        }
+        gzipEtagCache.set(etagKey, compressed);
+      }
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Length', String(compressed.length));
+      res.send(compressed);
+    });
+    return res;
   }) as typeof res.json;
   next();
 });
@@ -449,7 +498,17 @@ const DEFAULT_TARGETS: StoredTargetConfig = {
   },
 };
 
+const MEMORY_FILE_CACHE_MAX = 180;
 const memoryFileCache = new Map<string, string>();
+function setMemoryFileCache(key: string, value: string) {
+  if (memoryFileCache.has(key)) {
+    memoryFileCache.delete(key);
+  } else if (memoryFileCache.size >= MEMORY_FILE_CACHE_MAX) {
+    const oldest = memoryFileCache.keys().next().value;
+    if (oldest !== undefined) memoryFileCache.delete(oldest);
+  }
+  memoryFileCache.set(key, value);
+}
 
 const SHARED_AUTH_FILES = new Set([
   'members.json',
@@ -504,11 +563,14 @@ function readJsonFile<T>(filePath: string, fallback: T): T {
   try {
     const cached = memoryFileCache.get(effectivePath);
     if (cached !== undefined) {
+      // Promote hit in LRU order
+      memoryFileCache.delete(effectivePath);
+      memoryFileCache.set(effectivePath, cached);
       return JSON.parse(cached) as T;
     }
     if (fs.existsSync(effectivePath)) {
       const raw = fs.readFileSync(effectivePath, 'utf8');
-      memoryFileCache.set(effectivePath, raw);
+      setMemoryFileCache(effectivePath, raw);
       return JSON.parse(raw) as T;
     }
     return productionSafeFallback();
@@ -519,8 +581,8 @@ function readJsonFile<T>(filePath: string, fallback: T): T {
 
 function writeJsonFile(filePath: string, data: unknown) {
   const effectivePath = resolveModeFilePath(filePath);
-  const serialized = JSON.stringify(data, null, 2);
-  memoryFileCache.set(effectivePath, serialized);
+  const serialized = JSON.stringify(data);
+  setMemoryFileCache(effectivePath, serialized);
   const dir = path.dirname(effectivePath);
   const tmpPath = `${effectivePath}.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   try {

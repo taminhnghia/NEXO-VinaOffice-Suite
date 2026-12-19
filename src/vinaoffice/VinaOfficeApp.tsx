@@ -1049,25 +1049,26 @@ function VinaOfficeApp({ erpContext }: VinaOfficeAppProps = {}) {
       .catch(() => {});
   }, []);
 
-  // Idle background prefetch of the most frequently used editors so opening a doc is instantaneous
+  // Gentle idle prefetch of the primary editor on fast connections (avoids downloading 4 giant chunks on open)
   useEffect(() => {
-    const warmCoreChunks = () => {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (conn?.saveData || conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g') {
+      return;
+    }
+    const warmPrimaryChunk = () => {
       void loadWordEditor().catch(() => {});
-      void loadExcelEditor().catch(() => {});
-      void loadPowerPointEditor().catch(() => {});
-      void loadVinaDriveCloudView().catch(() => {});
     };
     const win = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     };
-    if (typeof win.requestIdleCallback === 'function') {
-      const id = win.requestIdleCallback(warmCoreChunks, { timeout: 3500 });
-      return () => {
-        win.cancelIdleCallback?.(id);
-      };
-    }
-    const t = window.setTimeout(warmCoreChunks, 2400);
+    const t = window.setTimeout(() => {
+      if (typeof win.requestIdleCallback === 'function') {
+        win.requestIdleCallback(warmPrimaryChunk, { timeout: 5000 });
+      } else {
+        warmPrimaryChunk();
+      }
+    }, 5000);
     return () => window.clearTimeout(t);
   }, []);
 

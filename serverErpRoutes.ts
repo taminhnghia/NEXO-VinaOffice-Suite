@@ -870,8 +870,16 @@ export function registerErpRoutes(app: express.Express, deps: ErpRouterDeps) {
       )
     );
     const effectiveRole = resolveRequestEffectiveRole(req, session, rawState);
+    const stateVer = Number(rawState.stateVersion || 1);
+    const etag = `W/"erp-core-${effectiveRole}-v${stateVer}"`;
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', 'private, no-cache');
+    res.setHeader('X-Erp-State-Version', String(stateVer));
+    if (req.headers['if-none-match'] === etag) {
+      res.status(304).end();
+      return;
+    }
     const maskedState = maskStateByRbac(rawState, effectiveRole);
-    res.setHeader('X-Erp-State-Version', String(rawState.stateVersion || 1));
     res.json({ state: maskedState });
   });
 

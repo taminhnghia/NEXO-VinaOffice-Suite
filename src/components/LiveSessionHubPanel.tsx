@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { formatCurrency } from '../i18n';
 import type { Language, LiveSessionRecord, ProductItem } from '../types';
+import { startVisibilityAwareInterval } from '../utils/networkAndVisibility';
 
 interface LiveSessionHubPanelProps {
   lang: Language;
@@ -67,8 +68,7 @@ export const LiveSessionHubPanel: React.FC<LiveSessionHubPanelProps> = ({
 
   // Update hold countdown every 15 seconds
   useEffect(() => {
-    const id = window.setInterval(() => setTick((t) => t + 1), 15000);
-    return () => window.clearInterval(id);
+    return startVisibilityAwareInterval(() => setTick((t) => t + 1), 15000, true);
   }, []);
 
   const activeSession = useMemo(

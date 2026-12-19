@@ -18,6 +18,7 @@ import type { Language, Lead, Order, SalesSquadRecord } from '../types';
 import { formatCurrency } from '../i18n';
 import { fetchSalesSquads, getSquadMemberNames } from '../utils/salesSquads';
 import { speakReminder } from '../utils/voiceAndPush';
+import { startVisibilityAwareInterval } from '../utils/networkAndVisibility';
 
 interface TvWarRoomOverlayProps {
   open: boolean;
@@ -54,8 +55,7 @@ export const TvWarRoomOverlay: React.FC<TvWarRoomOverlayProps> = ({
   // Tick every second for live clock + month-end countdown
   useEffect(() => {
     if (!open) return;
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(timer);
+    return startVisibilityAwareInterval(() => setNow(new Date()), 1000, true);
   }, [open]);
 
   // Fetch squads & company target when opening
