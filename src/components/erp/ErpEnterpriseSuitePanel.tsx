@@ -20,9 +20,11 @@ import { ErpEnterpriseControlTab } from './ErpEnterpriseControlTab';
 import { ErpEnterpriseOpsFinanceTab } from './ErpEnterpriseOpsFinanceTab';
 import { ErpWorkflowAutomationTab } from './ErpWorkflowAutomationTab';
 import { ErpDeliveryRouteCodHub } from './ErpDeliveryRouteCodHub';
+import { ErpExceptionCockpitTab } from './ErpExceptionCockpitTab';
 import type { ErpDetailTarget } from './ErpRecordDetailDrawer';
 
 type EnterpriseTab =
+  | 'exceptions_hub'
   | 'delivery_cod_ops'
   | 'control_analytics'
   | 'process_flowcharts'
@@ -48,7 +50,7 @@ export const ErpEnterpriseSuitePanel: React.FC<ErpEnterpriseSuitePanelProps> = (
   onNavigateModule,
   onOpenDetail,
 }) => {
-  const [tab, setTab] = useState<EnterpriseTab>('control_analytics');
+  const [tab, setTab] = useState<EnterpriseTab>('exceptions_hub');
 
   const counts = useMemo(() => {
     const activeRebates = (state.rebatePrograms || []).filter((r) => r.status !== 'settled').length;
@@ -74,6 +76,13 @@ export const ErpEnterpriseSuitePanel: React.FC<ErpEnterpriseSuitePanelProps> = (
         activeId={tab}
         onChange={setTab}
         items={[
+          {
+            id: 'exceptions_hub',
+            label: 'Ngoại lệ, 6 Chặng SO, Đối chiếu 3 bên & GL',
+            shortLabel: 'Ngoại lệ/3 bên',
+            icon: ShieldAlert,
+            tone: 'rose',
+          },
           {
             id: 'delivery_cod_ops',
             label: 'Giao hàng, Cự ly, COD & Két Chuỗi',
@@ -166,6 +175,13 @@ export const ErpEnterpriseSuitePanel: React.FC<ErpEnterpriseSuitePanelProps> = (
           </div>
         }
       />
+
+      {tab === 'exceptions_hub' && (
+        <ErpExceptionCockpitTab
+          state={state}
+          onNavigateModule={onNavigateModule}
+        />
+      )}
 
       {tab === 'delivery_cod_ops' && (
         <ErpDeliveryRouteCodHub

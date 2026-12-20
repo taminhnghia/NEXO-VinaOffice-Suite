@@ -47,6 +47,13 @@ async function run() {
     ['POST', '/api/erp/pulse/dispatch-digest'],
     ['POST', '/api/erp/payroll/post-gl'],
     ['GET', '/api/erp/payroll/locks'],
+    ['GET', '/api/erp/intelligence/exceptions'],
+    ['POST', '/api/erp/intelligence/exceptions/dispatch-alert'],
+    ['GET', '/api/erp/intelligence/so-pipeline'],
+    ['GET', '/api/erp/intelligence/po-three-way'],
+    ['POST', '/api/erp/intelligence/po-three-way/test-id/resolve'],
+    ['GET', '/api/erp/intelligence/gl-drilldown?account=131'],
+    ['GET', '/api/erp/intelligence/trial-balance-check'],
   ]) {
     results.push(
       await check(`Auth gate ${method} ${ep}`, async () => {

@@ -24,6 +24,7 @@ import { registerErpProcSalesProRoutes } from './serverErpProcSalesProRoutes.js'
 import { registerErpWmsAcctProRoutes } from './serverErpWmsAcctProRoutes.js';
 import { registerErpCatalogPricingRoutes } from './serverErpCatalogPricingRoutes.js';
 import { registerErpEnterpriseRoutes } from './serverErpEnterpriseRoutes.js';
+import { registerErpIntelligenceRoutes } from './serverErpIntelligenceRoutes.js';
 import { registerErpRbacDemoRoutes } from './serverErpRbacDemoRoutes.js';
 import { registerErpDeliveryOpsRoutes } from './serverErpDeliveryOpsRoutes.js';
 import { registerErpHrProfileRoutes } from './serverErpHrProfileRoutes.js';
@@ -20980,6 +20981,15 @@ registerErpEnterpriseRoutes(app, {
   writeJsonFile,
   requireMemberSession,
   requireManagerSession,
+});
+
+registerErpIntelligenceRoutes(app, {
+  erpSuiteStateFile: ERP_SUITE_STATE_FILE,
+  readJsonFile,
+  writeJsonFile,
+  requireMemberSession,
+  requireManagerSession,
+  dispatchAlert: dispatchEnterpriseAlert,
 });
 
 registerErpRbacDemoRoutes(app, {

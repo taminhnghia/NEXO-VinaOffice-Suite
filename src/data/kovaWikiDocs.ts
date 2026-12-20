@@ -1261,11 +1261,20 @@ export const WIKI_ARTICLES: WikiArticle[] = [
           'Trong Studio Tính Lương Net↔Gross, Kế toán có thể dán dòng sao kê ngân hàng để tự đánh dấu "Đã chi lương", đồng thời bấm "Hạch toán Sổ cái ERP" để tự sinh bút toán cân đối (Nợ 642 / Có 334, 338, 3335 và tùy chọn chi ngân hàng Nợ 334 / Có 112) kèm khóa kỳ chống ghi trùng.',
         ],
       },
+      {
+        id: 'nang-cap-toan-dien-erp-v2100',
+        heading: '4. Nâng cấp Toàn bộ Phân hệ ERP v2.10.0: Trung tâm Ngoại lệ, 6 Chặng SO, Đối chiếu 3 bên & Drill-Down Sổ cái',
+        body: [
+          'Ngay trong Phân hệ Điều hành Cấp cao (Enterprise Suite → tab "Ngoại lệ/3 bên"), hệ thống gom toàn bộ bất thường xuyên suốt ERP về một bảng duy nhất: đơn SO kẹt chặng, chiết khấu cao bất thường, lệch đối chiếu 3 bên PO–GRN–Hóa đơn NCC, lô cận hạn FEFO, nợ 131/331 quá hạn, bút toán GL mất cân đối, sao kê chưa khớp và ca quỹ mở quá lâu.',
+          'Mọi bảng dữ liệu mới đều dùng cơ chế cuộn ảo hóa 60fps kèm thanh "Chế độ xem" (Saved Views) cho phép lưu bộ lọc cá nhân dùng lại tức thì.',
+          'Bổ sung kiểm tra phiên bản dữ liệu đồng thời (chống 2 người cùng sửa ghi đè nhầm) khi Quản lý xác nhận khớp chênh lệch đối chiếu 3 bên, đồng thời hỗ trợ xuất CSV Đường ống SO (đã khử ký tự công thức bảng tính) và tra cứu Sổ cái GL 1 chạm theo từng tài khoản (111, 112, 131, 156, 331, 334, 511, 632, 642...).',
+        ],
+      },
     ],
     checklist: [
-      'Đã kiểm tra tab "Duyệt & Cấp phép" và bảng "Nhật ký Lượt tải Bộ cài đặt" trong trang Tải Ứng dụng (/tai-ung-dung).',
-      'Đã thử mở Today Cockpit trong VinaOffice để xem tín hiệu trực tiếp và nút "Gửi bản tin" cho Quản lý.',
-      'Đã kiểm tra nút "Ủy nhiệm chi NH (CSV)", "Khớp sao kê chi lương" và "Hạch toán Sổ cái ERP" trong Studio Tính Lương.',
+      'Đã mở tab "Ngoại lệ/3 bên" trong Enterprise Suite để kiểm tra cảnh báo và trạng thái cân đối Nợ = Có.',
+      'Đã thử lọc "Chỉ hiển thị đơn đang bị kẹt chặng" trong Đường ống SO (6 chặng) và lưu 1 bộ lọc cá nhân (Saved View).',
+      'Đã kiểm tra tra cứu Sổ cái GL 1 chạm theo mã tài khoản và đối chiếu 3 bên PO – GRN – Hóa đơn.',
     ],
   },
 ];

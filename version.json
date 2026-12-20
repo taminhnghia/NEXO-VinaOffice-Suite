@@ -1,14 +1,26 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.9.6",
-  "buildNumber": 296,
-  "releaseDate": "2026-12-19",
+  "version": "2.10.0",
+  "buildNumber": 300,
+  "releaseDate": "2026-12-20",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "",
   "commitSha": "",
   "releaseUrl": "",
   "history": [
+    {
+      "version": "2.10.0",
+      "date": "2026-12-20",
+      "title": "Nâng cấp Toàn bộ Phân hệ ERP: Trung tâm Ngoại lệ, Đường ống SO 6 Chặng, Đối chiếu 3 bên & Drill-Down Sổ cái",
+      "highlights": [
+        "Ra mắt Trung tâm Ngoại lệ toàn ERP (Exception Cockpit) gom tự động đơn SO kẹt chặng, chiết khấu cao, lệch đối chiếu 3 bên PO–GRN–Hóa đơn, lô cận hạn FEFO, nợ 131/331 quá hạn, bút toán GL mất cân đối, sao kê chưa khớp và ca quỹ mở quá lâu, kèm nút Gửi cảnh báo Telegram/Zalo.",
+        "Thanh tiến trình Đường ống SO 6 chặng (SO → Kho → Giao/COD → Công nợ 131 → Thu tiền → Định khoản GL) kèm lọc đơn kẹt và xuất CSV chuẩn UTF-8.",
+        "Bảng Đối chiếu 3 bên Mua hàng (PO – GRN – Hóa đơn NCC) tính chênh lệch số lượng/giá trị tự động kèm kiểm tra phiên bản chống ghi đè đồng thời khi 2 người cùng duyệt.",
+        "Tra cứu Sổ cái GL 1 chạm (Drill-Down) và kiểm toán tự động cân đối Nợ = Có (Trial Balance Audit) cho mọi tài khoản 111/112/131/156/331/334/511/632/642.",
+        "Bổ sung bảng ảo hóa cuộn mượt 60fps (ErpVirtualTable) và thanh Chế độ xem lưu sẵn (Saved Views) dùng chung toàn bộ ERP, mở rộng kiểm tra tự động lên 20 chốt bảo vệ."
+      ]
+    },
     {
       "version": "2.9.6",
       "date": "2026-12-19",
