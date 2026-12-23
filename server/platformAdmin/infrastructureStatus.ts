@@ -19,11 +19,12 @@ export type ServiceHealthState =
 export interface InfrastructureServiceCheck {
   id:
     | 'postgresql'
+    | 'upstash_redis'
     | 'firebase_auth'
     | 'firestore'
-    | 'upstash_redis'
     | 'object_storage'
     | 'backup_encryption'
+    | 'session_security'
     | 'nexo_one'
     | 'ai_provider'
     | 'realtime_provider'
@@ -32,16 +33,33 @@ export interface InfrastructureServiceCheck {
   requiredForCommercial: boolean;
   status: ServiceHealthState;
   latencyMs?: number;
+  lastCheckedAt: string;
   detail: string;
   setupHint: string;
 }
 
 export interface ReleaseReadinessGate {
   mode: ReleaseMode;
+  releaseChannel: string;
+  deploymentEnvironment: string;
+  operationalReadiness: 'ready' | 'pilot_only' | 'blocked';
   commercialProductionAllowed: boolean;
   blockers: string[];
   services: InfrastructureServiceCheck[];
   checkedAt: string;
+}
+
+/**
+ * Redacts passwords, URIs, Bearer tokens, and secret-like strings before returning error text.
+ */
+export function redactSensitiveText(raw: string | undefined): string {
+  if (!raw) return '';
+  return raw
+    .replace(/(postgres(?:ql)?:\/\/[^:\s]+:)[^@\s]+(@)/gi, '$1***$2')
+    .replace(/(https?:\/\/[^:\s]+:)[^@\s]+(@)/gi, '$1***$2')
+    .replace(/(Bearer\s+)[A-Za-z0-9._\-]+/gi, '$1***')
+    .replace(/(sk-[A-Za-z0-9_\-]{8,}|AIza[A-Za-z0-9_\-]{12,})/g, '***')
+    .slice(0, 220);
 }
 
 export function resolveCurrentReleaseMode(): ReleaseMode {
@@ -52,12 +70,17 @@ export function resolveCurrentReleaseMode(): ReleaseMode {
 
 export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolean }): Promise<ReleaseReadinessGate> {
   const live = Boolean(opts?.liveProbe);
+  const nowIso = new Date().toISOString();
   const mode = resolveCurrentReleaseMode();
+  const releaseChannel = String(process.env.NEXO_RELEASE_CHANNEL || 'stable').trim();
+  const deploymentEnvironment = String(process.env.VERCEL_ENV || process.env.NODE_ENV || 'development').trim();
 
   const pgUrl = Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL);
   let pgStatus: ServiceHealthState = pgUrl ? 'configured_unverified' : 'not_configured';
   let pgLatency: number | undefined;
-  let pgDetail = pgUrl ? 'DATABASE_URL configured (chưa chạy kiểm tra kết nối trực tiếp).' : 'Chưa cấu hình DATABASE_URL (Neon / PostgreSQL).';
+  let pgDetail = pgUrl
+    ? 'DATABASE_URL đã khai báo (chưa chạy kiểm tra kết nối trực tiếp).'
+    : 'BLOCKED_EXTERNAL_CONFIGURATION: Chưa cấu hình DATABASE_URL (Neon / PostgreSQL).';
   if (pgUrl && live) {
     const res = await checkPostgresHealth();
     pgStatus = res.status;
@@ -65,14 +88,14 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
     pgDetail =
       res.status === 'connected_verified'
         ? `Kết nối thành công (${res.latencyMs}ms, ${res.appliedMigrations?.length ?? 0} migration).`
-        : res.error || 'Không thể kết nối PostgreSQL.';
+        : redactSensitiveText(res.error) || 'Không thể kết nối PostgreSQL.';
   }
 
   const kvUrl = String(process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '').trim();
   const kvToken = String(process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '').trim();
   let redisStatus: ServiceHealthState = kvUrl && kvToken ? 'configured_unverified' : 'not_configured';
   let redisLatency: number | undefined;
-  let redisDetail = kvUrl && kvToken ? 'Đã cấu hình Upstash Redis REST.' : 'Chưa cấu hình UPSTASH_REDIS_REST_URL / TOKEN.';
+  let redisDetail = kvUrl && kvToken ? 'Đã cấu hình Upstash Redis REST (chưa test PING).' : 'Chưa cấu hình UPSTASH_REDIS_REST_URL / TOKEN.';
   if (kvUrl && kvToken && live) {
     const t0 = Date.now();
     try {
@@ -91,13 +114,14 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       }
     } catch (err) {
       redisStatus = 'error';
-      redisDetail = err instanceof Error ? err.message : 'Lỗi kết nối Redis.';
+      redisDetail = redactSensitiveText(err instanceof Error ? err.message : 'Lỗi kết nối Redis.');
     }
   }
 
   const fbConfigured = Boolean(process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID);
   const objConfigured = Boolean(process.env.OBJECT_STORAGE_BUCKET || process.env.S3_BUCKET || process.env.R2_BUCKET);
   const backupOk = getBackupEncryptionSecret().length >= 16;
+  const sessionSecretOk = Boolean(process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 32);
   const nexoOneOk = Boolean(process.env.NEXO_ONE_SERVICE_SECRET && process.env.NEXO_ONE_SERVICE_SECRET.trim().length >= 16);
   const aiOk = Boolean(process.env.GEMINI_API_KEY);
   const rt = resolveRealtimeProviderConfig(Boolean(process.env.VERCEL));
@@ -107,100 +131,131 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
   const services: InfrastructureServiceCheck[] = [
     {
       id: 'postgresql',
-      label: 'PostgreSQL (Authoritative Ledger)',
+      label: 'PostgreSQL (Dữ liệu nghiệp vụ chính)',
       requiredForCommercial: true,
       status: pgStatus,
       latencyMs: pgLatency,
+      lastCheckedAt: nowIso,
       detail: pgDetail,
-      setupHint: 'Cấu hình DATABASE_URL (Neon/managed Postgres) và chạy node scripts/run-pg-migrations.mjs --up.',
+      setupHint: 'Thiết lập DATABASE_URL (Neon/managed Postgres) và chạy node scripts/run-pg-migrations.mjs --up.',
+    },
+    {
+      id: 'upstash_redis',
+      label: 'Redis / Upstash (CAS & Rate Limit)',
+      requiredForCommercial: true,
+      status: redisStatus,
+      latencyMs: redisLatency,
+      lastCheckedAt: nowIso,
+      detail: redisDetail,
+      setupHint: 'Thiết lập UPSTASH_REDIS_REST_URL và UPSTASH_REDIS_REST_TOKEN.',
     },
     {
       id: 'firebase_auth',
       label: 'Firebase Authentication',
       requiredForCommercial: true,
       status: fbConfigured ? 'configured_unverified' : 'not_configured',
+      lastCheckedAt: nowIso,
       detail: fbConfigured ? 'Đã khai báo Firebase project ID.' : 'Chưa khai báo FIREBASE_PROJECT_ID / VITE_FIREBASE_PROJECT_ID.',
-      setupHint: 'Kiểm tra firebase-applet-config.json và domain Allowlist trong Firebase Console.',
+      setupHint: 'Kiểm tra firebase-applet-config.json và Authorized Domains.',
     },
     {
       id: 'firestore',
       label: 'Cloud Firestore & Rules',
       requiredForCommercial: true,
       status: fbConfigured ? 'configured_unverified' : 'not_configured',
-      detail: fbConfigured ? 'Dự thảo docs/firestore.rules.v2.13.draft chờ kiểm thử Emulator.' : 'Chưa cấu hình Firestore.',
-      setupHint: 'Chạy Firebase Emulator theo tests/firestore-rules-spec.md trước khi xuất bản Rules.',
-    },
-    {
-      id: 'upstash_redis',
-      label: 'Upstash Redis / KV (CAS & Rate Limit)',
-      requiredForCommercial: true,
-      status: redisStatus,
-      latencyMs: redisLatency,
-      detail: redisDetail,
-      setupHint: 'Cấu hình UPSTASH_REDIS_REST_URL và UPSTASH_REDIS_REST_TOKEN.',
+      lastCheckedAt: nowIso,
+      detail: fbConfigured ? 'Bản dự thảo docs/firestore.rules.v2.13.draft chờ chạy Emulator (thiếu Java runtime).' : 'Chưa cấu hình Firestore.',
+      setupHint: 'Chạy Firebase Emulator trên máy/CI có Java 17+ theo tests/firestore-rules-spec.md.',
     },
     {
       id: 'object_storage',
       label: 'Object Storage (R2 / S3 / GCS)',
       requiredForCommercial: false,
       status: objConfigured ? 'configured_unverified' : 'not_configured',
-      detail: objConfigured ? 'Đã cấu hình bucket lưu trữ tệp đính kèm.' : 'Chưa cấu hình OBJECT_STORAGE_BUCKET (đang dùng local/tạm).',
-      setupHint: 'Thiết lập Cloudflare R2 / S3 / GCS để lưu tài liệu VinaOffice & đính kèm ERP bền vững.',
+      lastCheckedAt: nowIso,
+      detail: objConfigured ? 'Đã cấu hình bucket lưu trữ đính kèm.' : 'Chưa cấu hình OBJECT_STORAGE_BUCKET.',
+      setupHint: 'Thiết lập Cloudflare R2 / S3 / GCS cho tệp VinaOffice & đính kèm ERP bền vững.',
     },
     {
       id: 'backup_encryption',
       label: 'Backup Encryption (AES-256-GCM)',
       requiredForCommercial: true,
       status: backupOk ? 'connected_verified' : 'not_configured',
+      lastCheckedAt: nowIso,
       detail: backupOk ? 'BACKUP_ENCRYPTION_KEY đạt chuẩn >= 16 ký tự.' : 'Chưa cấu hình BACKUP_ENCRYPTION_KEY.',
-      setupHint: 'Tạo chuỗi ngẫu nhiên >= 32 ký tự và đặt vào biến môi trường BACKUP_ENCRYPTION_KEY.',
+      setupHint: 'Đặt chuỗi ngẫu nhiên >= 32 ký tự trong biến môi trường server.',
+    },
+    {
+      id: 'session_security',
+      label: 'Session Security (Signing Key)',
+      requiredForCommercial: true,
+      status: sessionSecretOk ? 'connected_verified' : 'not_configured',
+      lastCheckedAt: nowIso,
+      detail: sessionSecretOk ? 'SESSION_SECRET đạt chuẩn >= 32 ký tự.' : 'Chưa đặt SESSION_SECRET cố định (đang dùng khóa tạm theo tiến trình).',
+      setupHint: 'Tạo chuỗi hex 64 ký tự và cấu hình SESSION_SECRET trên Vercel/server.',
     },
     {
       id: 'nexo_one',
-      label: 'NEXO One S2S Integration',
+      label: 'NEXO One (S2S HMAC Partner)',
       requiredForCommercial: false,
       status: nexoOneOk ? 'configured_unverified' : 'not_configured',
+      lastCheckedAt: nowIso,
       detail: nexoOneOk ? 'Đã cấu hình NEXO_ONE_SERVICE_SECRET.' : 'Chưa cấu hình NEXO_ONE_SERVICE_SECRET (hoa hồng tắt).',
-      setupHint: 'Cấu hình chung khóa HMAC với https://nexoone.asia/ để kích hoạt webhook đối tác.',
+      setupHint: 'Đồng bộ khóa HMAC với nền tảng https://nexoone.asia/.',
     },
     {
       id: 'ai_provider',
-      label: 'AI Provider (Gemini Copilot)',
+      label: 'AI Copilot (Gemini Server-Side)',
       requiredForCommercial: false,
       status: aiOk ? 'configured_unverified' : 'not_configured',
+      lastCheckedAt: nowIso,
       detail: aiOk ? `Model cấu hình: ${process.env.NEXO_AI_MODEL || 'gemini-helium'}.` : 'Chưa cấu hình GEMINI_API_KEY.',
-      setupHint: 'Thiết lập GEMINI_API_KEY phía server (không bao giờ lộ ra frontend).',
+      setupHint: 'Cấu hình GEMINI_API_KEY phía server (không bao giờ đưa ra trình duyệt).',
     },
     {
       id: 'realtime_provider',
       label: 'Realtime Provider (WebSocket)',
       requiredForCommercial: false,
       status: rt.mode === 'managed_external' ? 'configured_unverified' : rt.mode === 'stateful_ws' ? 'connected_verified' : 'degraded',
+      lastCheckedAt: nowIso,
       detail: `Chế độ hiện tại: ${rt.mode}.`,
-      setupHint: 'Trên Vercel Serverless, cấu hình NEXO_REALTIME_WS_URL để bật cộng tác trực tiếp.',
+      setupHint: 'Trên Vercel Serverless, đặt NEXO_REALTIME_WS_URL (wss://...) cho cộng tác trực tiếp.',
     },
     {
       id: 'payment_gateway',
       label: 'Payment Gateway (Sandbox Only)',
       requiredForCommercial: false,
       status: payOk ? 'configured_unverified' : 'not_configured',
-      detail: payOk ? 'Webhook secret đã khai báo (vẫn giữ chế độ sandbox an toàn).' : 'Chưa có cổng thanh toán thật — dùng duyệt hóa đơn pilot thủ công.',
+      lastCheckedAt: nowIso,
+      detail: payOk ? 'Webhook secret đã khai báo (chế độ sandbox vẫn giữ an toàn).' : 'Chưa kích hoạt cổng thanh toán thật — dùng duyệt hóa đơn pilot thủ công.',
       setupHint: 'Hoàn tất đối soát merchant trước khi bật thanh toán trực tuyến.',
     },
   ];
 
+  // Commercial production strictly requires verified live connectivity — env var presence alone is NOT enough!
   const blockers: string[] = [];
-  if (!pgUrl || pgStatus === 'error') blockers.push('PostgreSQL (DATABASE_URL) chưa sẵn sàng.');
-  if (!(kvUrl && kvToken) || redisStatus === 'error') blockers.push('Upstash Redis/KV chưa sẵn sàng cho CAS & giới hạn tốc độ.');
+  if (pgStatus !== 'connected_verified') blockers.push('PostgreSQL chưa được kiểm thử kết nối trực tiếp thành công (env var đơn thuần không đủ).');
+  if (redisStatus !== 'connected_verified') blockers.push('Redis/Upstash chưa được kiểm thử PING trực tiếp thành công.');
   if (!backupOk) blockers.push('BACKUP_ENCRYPTION_KEY chưa đạt chuẩn tối thiểu 16 ký tự.');
+  if (!sessionSecretOk) blockers.push('SESSION_SECRET cố định (>= 32 ký tự) chưa được cấu hình.');
   if (!zeroTrustAll) blockers.push('NEXO_ZERO_TRUST_ENFORCE_ALL chưa bật sau khi di chuyển toàn bộ client fetch.');
   if (!fbConfigured) blockers.push('Firebase Auth/Firestore chưa được xác minh cấu hình môi trường.');
 
+  const commercialProductionAllowed = blockers.length === 0;
+  const operationalReadiness = commercialProductionAllowed
+    ? 'ready'
+    : pgStatus === 'not_configured'
+      ? 'blocked'
+      : 'pilot_only';
+
   return {
     mode,
-    commercialProductionAllowed: blockers.length === 0,
+    releaseChannel,
+    deploymentEnvironment,
+    operationalReadiness,
+    commercialProductionAllowed,
     blockers,
     services,
-    checkedAt: new Date().toISOString(),
+    checkedAt: nowIso,
   };
 }

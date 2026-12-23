@@ -2,27 +2,52 @@ name: NEXO Business OS CI Release Gate
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**/*.md'
   pull_request:
-    branches: [main]
+    branches: [main, master]
+
+concurrency:
+  group: nexo-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
+    name: Frozen Lockfile, Lint, Test, Build & Migration Check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
-      - run: npm ci
+
+      - name: Setup Bun (unified package manager matching bun.lock)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies (frozen bun.lock)
+        run: bun install --frozen-lockfile
+
       - name: Generate & verify API security inventory (0 unclassified)
         run: node scripts/generate-api-inventory.mjs
+
       - name: TypeScript type check
-        run: npm run lint
+        run: bun run lint
+
       - name: Automated unit, security, concurrency & HTTP integration tests
-        run: npm test
+        run: bun run test
+
       - name: Production Vite build
-        run: npm run build
+        run: bun run build
+
       - name: Migration dry-run check (non-destructive)
         run: node scripts/migrate-json-modules.mjs --dry-run > /tmp/migration-dryrun.json && test -s /tmp/migration-dryrun.json
+
+      - name: Verify PostgreSQL migration CLI syntax & status
+        run: node scripts/run-pg-migrations.mjs --status

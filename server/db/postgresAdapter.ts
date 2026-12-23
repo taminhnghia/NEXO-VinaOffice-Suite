@@ -101,6 +101,33 @@ export async function runInPgTransaction<R>(
   }
 }
 
+export function isRetryablePgError(err: unknown): boolean {
+  const code = (err as { code?: string })?.code;
+  return code === '40001' || code === '40P01';
+}
+
+export async function runPgTransactionWithRetry<R>(
+  fn: (client: pg.PoolClient) => Promise<R>,
+  opts?: { isolation?: 'READ COMMITTED' | 'SERIALIZABLE'; maxRetries?: number }
+): Promise<R> {
+  const isolation = opts?.isolation || 'SERIALIZABLE';
+  const maxRetries = Math.max(1, Math.min(5, opts?.maxRetries ?? 3));
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      return await runInPgTransaction(fn, isolation);
+    } catch (err) {
+      lastErr = err;
+      if (!isRetryablePgError(err) || attempt === maxRetries - 1) {
+        throw err;
+      }
+      const backoffMs = 25 * Math.pow(2, attempt) + Math.floor(Math.random() * 25);
+      await new Promise((r) => setTimeout(r, backoffMs));
+    }
+  }
+  throw lastErr;
+}
+
 export interface PostgresHealthResult {
   status: 'not_configured' | 'connected_verified' | 'error';
   latencyMs?: number;

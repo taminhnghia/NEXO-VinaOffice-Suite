@@ -21,12 +21,16 @@ interface InfraCheck {
   requiredForCommercial: boolean;
   status: 'not_configured' | 'configured_unverified' | 'connected_verified' | 'degraded' | 'error';
   latencyMs?: number;
+  lastCheckedAt?: string;
   detail: string;
   setupHint: string;
 }
 
 interface InfraReport {
   mode: string;
+  releaseChannel?: string;
+  deploymentEnvironment?: string;
+  operationalReadiness?: string;
   commercialProductionAllowed: boolean;
   blockers: string[];
   services: InfraCheck[];
@@ -81,7 +85,7 @@ export const ErpPlatformAdminPanel: React.FC = () => {
           </div>
           <div>
             <h2 className="text-lg font-bold text-[#0829BE]">Trung tâm Thiết lập Hạ tầng &amp; Vận hành Zero-Trust</h2>
-            <p className="text-xs text-slate-600">Kiểm tra kết nối thực tế 10 dịch vụ, chế độ phát hành và trạng thái an ninh (không bao giờ lộ khóa bí mật).</p>
+            <p className="text-xs text-slate-600">Kiểm tra kết nối thực tế 11 dịch vụ, chế độ phát hành và trạng thái an ninh (tự động che giấu khóa bí mật).</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -114,9 +118,34 @@ export const ErpPlatformAdminPanel: React.FC = () => {
       {infra && (
         <div className="border border-[#0829BE]/15 rounded-lg p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#0829BE]">
+            <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#0829BE]">
               <Lock className="w-4 h-4 text-[#087BFA]" />
               <span>Chế độ phát hành: <span className="px-2 py-0.5 rounded bg-[#0829BE] text-white text-xs">{infra.mode}</span></span>
+              {infra.releaseChannel && (
+                <span className="px-2 py-0.5 rounded border border-[#087BFA]/40 text-[#087BFA] text-xs font-semibold">Kênh: {infra.releaseChannel}</span>
+              )}
+              {infra.deploymentEnvironment && (
+                <span className="px-2 py-0.5 rounded border border-slate-300 text-slate-700 text-xs font-semibold">Môi trường: {infra.deploymentEnvironment}</span>
+              )}
+              {infra.operationalReadiness && (
+                <span
+                  className="px-2 py-0.5 rounded text-white text-xs font-semibold"
+                  style={{
+                    backgroundColor:
+                      infra.operationalReadiness === 'ready'
+                        ? '#00CC83'
+                        : infra.operationalReadiness === 'pilot_only'
+                          ? '#087BFA'
+                          : '#DC2626',
+                  }}
+                >
+                  {infra.operationalReadiness === 'ready'
+                    ? 'Sẵn sàng thương mại'
+                    : infra.operationalReadiness === 'pilot_only'
+                      ? 'Chỉ chạy Pilot'
+                      : 'Đang bị chặn'}
+                </span>
+              )}
             </div>
             <div className="inline-flex items-center gap-1.5 text-xs font-bold" style={{ color: infra.commercialProductionAllowed ? '#00CC83' : '#DC2626' }}>
               {infra.commercialProductionAllowed ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
@@ -144,6 +173,12 @@ export const ErpPlatformAdminPanel: React.FC = () => {
                   </div>
                   <div className="text-[11px] text-slate-700">{svc.detail}</div>
                   <div className="text-[11px] text-slate-500">{svc.setupHint}</div>
+                  {svc.lastCheckedAt && (
+                    <div className="text-[10px] text-slate-400">
+                      Kiểm tra lúc: {new Date(svc.lastCheckedAt).toLocaleString('vi-VN')}
+                      {typeof svc.latencyMs === 'number' ? ` · ${svc.latencyMs}ms` : ''}
+                    </div>
+                  )}
                 </div>
               );
             })}

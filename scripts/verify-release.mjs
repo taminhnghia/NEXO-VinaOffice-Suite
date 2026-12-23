@@ -224,6 +224,18 @@ async function run() {
     );
   }
 
+  results.push(
+    await check('V2.15 auth gate POST /api/v2/erp-tx/consolidation/report', async () => {
+      const res = await fetch(`${baseUrl}/api/v2/erp-tx/consolidation/report`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ periodCode: '2026-12', companies: [], eliminations: [] }),
+      });
+      if (res.status !== 401) throw new Error(`Expected 401, got ${res.status}`);
+      return 'HTTP 401 protected';
+    })
+  );
+
   const failed = results.filter((x) => !x).length;
   console.log(`\nSummary: ${results.length - failed}/${results.length} checks passed.`);
   process.exit(failed > 0 ? 1 : 0);

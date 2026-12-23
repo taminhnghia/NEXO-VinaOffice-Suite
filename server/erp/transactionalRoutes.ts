@@ -13,6 +13,7 @@ import {
   validateThreeWayMatch,
   type ErpTransactionStore,
 } from './transactionalEngine.js';
+import { buildManagementConsolidationReport } from './consolidationService.js';
 
 export interface ErpTransactionalRoutesDeps {
   storageAdapter: StorageAdapter;
@@ -164,6 +165,26 @@ export function registerErpTransactionalRoutes(app: express.Express, deps: ErpTr
       res.json({ ok: true, match });
     } catch (err) {
       sendApiError(req, res, 400, 'MATCH_VALIDATION_ERROR', err instanceof Error ? err.message : 'Invalid match payload.');
+    }
+  });
+
+  app.post('/api/v2/erp-tx/consolidation/report', authz({ requiredPermission: 'view_financials' }), (req, res) => {
+    const tenantId = req.nexoContext?.tenantId;
+    if (!tenantId) {
+      sendApiError(req, res, 400, 'SCOPE_REQUIRED', 'Bắt buộc cung cấp tenantId.');
+      return;
+    }
+    try {
+      const report = buildManagementConsolidationReport({
+        tenantId,
+        periodCode: sanitizeText(req.body?.periodCode, 16) || '2026-12',
+        reportingCurrency: req.body?.reportingCurrency || 'VND',
+        companies: Array.isArray(req.body?.companies) ? req.body.companies : [],
+        eliminations: Array.isArray(req.body?.eliminations) ? req.body.eliminations : [],
+      });
+      res.json({ ok: true, report });
+    } catch (err) {
+      sendApiError(req, res, 400, 'CONSOLIDATION_ERROR', err instanceof Error ? err.message : 'Invalid consolidation input.');
     }
   });
 }

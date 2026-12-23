@@ -1,14 +1,26 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.14.0",
-  "buildNumber": 340,
+  "version": "2.15.0",
+  "buildNumber": 350,
   "releaseDate": "2026-12-23",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
-  "githubRepo": "",
+  "githubRepo": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite",
   "commitSha": "",
   "releaseUrl": "",
   "history": [
+    {
+      "version": "2.15.0",
+      "date": "2026-12-23",
+      "title": "NEXO Business OS V2.15.0: Khắc phục CI/CD Bun, Migration 003, Hợp nhất Quản trị & Cổng Sẵn sàng Vận hành",
+      "highlights": [
+        "Đồng nhất trình quản lý gói Bun (--frozen-lockfile) và Node.js 22 LTS trên cả 3 GitHub Actions workflows (.github/workflows/ci.yml, auto-release-upgrade.yml, build-installers.yml) và vercel.json, chấm dứt lỗi thiếu package-lock.json và ngăn vòng lặp auto version bump.",
+        "Bổ sung migration tăng tiến 003_v215_composite_fk_consolidation.sql (kèm rollback SQL, không sửa 001/002) với khóa ngoại phức hợp theo tenant/company, bảng ngân sách, giao dịch nội bộ, loại trừ hợp nhất, sổ hoa hồng NEXO One và kiểm chứng sao lưu; thêm retry exponential backoff cho lỗi 40001/40P01 trên PostgreSQL.",
+        "Triển khai bộ máy Hợp nhất Quản trị số nguyên chính xác (POST /api/v2/erp-tx/consolidation/report) tính P&L, Bảng cân đối kế toán, Dòng tiền hoạt động, Ngân sách vs Thực tế, loại trừ nội bộ và drill-down từng pháp nhân (gắn nhãn rõ MANAGEMENT_AGGREGATION, không giả định chuẩn luật định).",
+        "Nâng cấp Trung tâm Thiết lập Hạ tầng lên 11 dịch vụ (bổ sung session_security), tự động che giấu thông tin nhạy cảm (redactSensitiveText), hiển thị releaseChannel, deploymentEnvironment, operationalReadiness, thời điểm kiểm tra cuối và siết chặt điều kiện mở COMMERCIAL_PRODUCTION (biến môi trường đơn thuần không đủ).",
+        "Mở rộng kiểm thử tự động lên 21 bài test và kiểm tra smoke phát hành lên 54 chốt bảo vệ; hoàn thiện trọn bộ 10 báo cáo V2.15.0 phân định trung thực PASS / FAIL / BLOCKED / NOT_EXECUTED."
+      ]
+    },
     {
       "version": "2.14.0",
       "date": "2026-12-23",

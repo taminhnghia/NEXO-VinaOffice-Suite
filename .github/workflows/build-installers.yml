@@ -142,7 +142,7 @@ jobs:
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
 
       - name: Prepare desktop assets & runtime config
         shell: pwsh
@@ -196,7 +196,7 @@ jobs:
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
 
       - name: Prepare desktop assets & runtime config
         env:
@@ -252,7 +252,7 @@ jobs:
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
 
       - name: Setup Java 17 (Temurin)
         uses: actions/setup-java@v4
@@ -375,7 +375,7 @@ jobs:
       - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
 
       - name: Generate instant-install iOS .mobileconfig profile
         working-directory: installers/mobile

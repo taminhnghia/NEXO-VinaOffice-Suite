@@ -7,13 +7,15 @@ on:
       - master
     paths-ignore:
       - 'README.md'
-      - 'docs/**'
+      - 'docs/**/*.md'
+      - 'version.json'
+      - 'public/version.json'
   workflow_dispatch:
     inputs:
       bump:
         description: 'Kiểu nâng phiên bản (auto / patch / minor / major / sync)'
         required: true
-        default: 'auto'
+        default: 'sync'
         type: choice
         options:
           - auto
@@ -41,8 +43,11 @@ concurrency:
 
 jobs:
   verify-and-upgrade-version:
-    name: Verify Build & Auto-Upgrade Version
-    if: "!contains(github.event.head_commit.message, '[skip ci]') && !startsWith(github.event.head_commit.message, 'chore(release):')"
+    name: Verify CI Gates & Sync Release Metadata
+    if: >-
+      !contains(github.event.head_commit.message, '[skip ci]') &&
+      !startsWith(github.event.head_commit.message, 'chore(release):') &&
+      github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.bump.outputs.version }}
@@ -55,25 +60,32 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22 LTS
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
+          node-version: '22'
 
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+      - name: Setup Bun (unified package manager matching bun.lock)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
 
-      - name: TypeScript type-check (npm run lint)
-        run: npm run lint
+      - name: Install dependencies (frozen bun.lock)
+        run: bun install --frozen-lockfile
 
-      - name: Verify production bundle (npm run build)
-        run: npm run build
+      - name: TypeScript type-check (lint)
+        run: bun run lint
 
-      - name: Compute & sync next version across Web / Desktop / Mobile
+      - name: Run automated test suite (release gate)
+        run: bun run test
+
+      - name: Verify production bundle (build)
+        run: bun run build
+
+      - name: Compute & sync next version with GitHub metadata
         id: bump
         env:
-          INPUT_BUMP: ${{ inputs.bump || 'auto' }}
+          INPUT_BUMP: ${{ inputs.bump || 'sync' }}
           INPUT_APP_URL: ${{ inputs.app_url || 'https://nexoerp.asia/?app=1' }}
           INPUT_BUILD_INSTALLERS: ${{ inputs.build_installers != false && 'true' || 'false' }}
           COMMIT_MSG: ${{ github.event.head_commit.message }}
@@ -88,23 +100,35 @@ jobs:
           if [ "${MODE}" = "auto" ]; then
             if [ -z "${TAG_EXISTS}" ]; then
               MODE="sync"
+            elif echo "${COMMIT_MSG}" | grep -qiE '\[major\]|BREAKING CHANGE'; then
+              MODE="major"
+            elif echo "${COMMIT_MSG}" | grep -qiE '\[minor\]|^feat(\(|:)'; then
+              MODE="minor"
             else
-              if echo "${COMMIT_MSG}" | grep -qiE '\[major\]|BREAKING CHANGE'; then
-                MODE="major"
-              elif echo "${COMMIT_MSG}" | grep -qiE '\[minor\]|^feat(\(|:)'; then
-                MODE="minor"
-              else
-                MODE="patch"
-              fi
+              MODE="patch"
             fi
           fi
 
           export NEXO_APP_URL="${INPUT_APP_URL}"
+          export NEXO_RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${CURRENT_VER}"
           export NEXO_RELEASE_TITLE="$(echo "${COMMIT_MSG}" | head -n 1 | cut -c1-120)"
           node scripts/sync-version.mjs "${MODE}"
 
           NEXT_VER="$(node -p "require('./version.json').version")"
           NEXT_TAG="v${NEXT_VER}"
+
+          # Record GitHub repo, commit SHA, and releaseUrl deterministically
+          node -e '
+            const fs = require("fs");
+            const v = JSON.parse(fs.readFileSync("version.json", "utf8"));
+            v.githubRepo = process.env.NEXO_GITHUB_REPO || v.githubRepo;
+            v.commitSha = (process.env.NEXO_COMMIT_SHA || "").slice(0, 40);
+            v.releaseUrl = `https://github.com/${process.env.NEXO_GITHUB_REPO}/releases/tag/v${v.version}`;
+            fs.writeFileSync("version.json", JSON.stringify(v, null, 2) + "\n");
+            if (fs.existsSync("public/version.json")) {
+              fs.writeFileSync("public/version.json", JSON.stringify(v, null, 2) + "\n");
+            }
+          '
 
           git config user.name "NEXO Release Bot"
           git config user.email "release-bot@nexoerp.asia"
