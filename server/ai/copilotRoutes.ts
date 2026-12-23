@@ -7,7 +7,11 @@ import {
   detectConsequentialAction,
   detectPromptInjection,
   estimateCopilotCostUsd,
+  pruneRetentionEntries,
+  resolveCopilotModel,
   resolveNaturalNavigation,
+  TRUSTED_COPILOT_TOOLS,
+  type CopilotApprovalRecord,
   type CopilotAuditEntry,
   type CopilotIntent,
 } from './copilotService.js';
@@ -17,6 +21,7 @@ export interface CopilotRoutesDeps {
   readJsonFile: <T>(filePath: string, fallback: T) => T;
   writeJsonFile: (filePath: string, value: unknown) => void;
   getAuditFilePath: () => string;
+  getApprovalsFilePath?: () => string;
   getErpPulseSnapshot: (caps: {
     canViewFinancials: boolean;
     canViewCostPrice: boolean;
@@ -67,11 +72,58 @@ function checkCopilotQuota(userId: string): { allowed: boolean; remaining: numbe
 export function registerNexoCopilotRoutes(app: express.Express, deps: CopilotRoutesDeps): void {
   const readAudit = (): CopilotAuditEntry[] => {
     const raw = deps.readJsonFile<CopilotAuditEntry[]>(deps.getAuditFilePath(), []);
-    return Array.isArray(raw) ? raw : [];
+    return Array.isArray(raw) ? pruneRetentionEntries(raw, 90) : [];
   };
   const appendAudit = (entry: CopilotAuditEntry) => {
-    deps.writeJsonFile(deps.getAuditFilePath(), [entry, ...readAudit()].slice(0, 500));
+    deps.writeJsonFile(deps.getAuditFilePath(), [entry, ...readAudit()]);
   };
+  const approvalsPath = () => deps.getApprovalsFilePath?.() || deps.getAuditFilePath().replace(/audit\.json$/i, 'approvals.json');
+  const readApprovals = (): CopilotApprovalRecord[] => {
+    const raw = deps.readJsonFile<CopilotApprovalRecord[]>(approvalsPath(), []);
+    return Array.isArray(raw) ? raw : [];
+  };
+
+  app.get('/api/v2/ai/copilot/approvals', (req, res) => {
+    const session = deps.requireMemberSession(req, res);
+    if (!session) return;
+    const all = readApprovals();
+    const visible = session.payload.isSuperAdmin
+      ? all
+      : all.filter((a) => a.requestedByUserId === session.payload.sub || session.payload.role === 'manager');
+    res.json({ ok: true, approvals: visible, trustedTools: TRUSTED_COPILOT_TOOLS });
+  });
+
+  app.post('/api/v2/ai/copilot/approvals/:id/review', (req, res) => {
+    const session = deps.requireMemberSession(req, res);
+    if (!session) return;
+    if (session.payload.role !== 'manager' && !session.payload.isSuperAdmin) {
+      sendApiError(req, res, 403, 'MANAGER_APPROVAL_REQUIRED', 'Chỉ Quản lý hoặc Quản trị viên mới có quyền duyệt đề xuất AI.');
+      return;
+    }
+    const id = sanitizeText(req.params.id, 64);
+    const decision = req.body?.decision === 'reject' ? 'rejected' : 'approved';
+    const approvals = readApprovals();
+    const idx = approvals.findIndex((a) => a.id === id);
+    if (idx === -1) {
+      sendApiError(req, res, 404, 'APPROVAL_NOT_FOUND', 'Không tìm thấy đề xuất phê duyệt AI.');
+      return;
+    }
+    if (approvals[idx].status !== 'pending') {
+      sendApiError(req, res, 409, 'APPROVAL_ALREADY_REVIEWED', 'Đề xuất này đã được xử lý trước đó.');
+      return;
+    }
+    const updated: CopilotApprovalRecord = {
+      ...approvals[idx],
+      status: decision,
+      reviewedByUserId: session.payload.sub,
+      reviewedByName: session.payload.fullName || session.payload.email || 'Manager',
+      reviewedAt: new Date().toISOString(),
+      reviewNote: sanitizeText(req.body?.note || '', 240) || undefined,
+    };
+    approvals[idx] = updated;
+    deps.writeJsonFile(approvalsPath(), approvals);
+    res.json({ ok: true, approval: updated });
+  });
 
   app.get('/api/v2/ai/copilot/usage', (req, res) => {
     const session = deps.requireMemberSession(req, res);
@@ -233,8 +285,9 @@ export function registerNexoCopilotRoutes(app: express.Express, deps: CopilotRou
         httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
       });
 
+      const modelName = resolveCopilotModel();
       const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
+        model: modelName,
         input: inputPayload,
         system_instruction: systemInstruction,
         generation_config: { thinking_level: 'low' },
@@ -250,6 +303,24 @@ export function registerNexoCopilotRoutes(app: express.Express, deps: CopilotRou
         inputPayload.length + systemInstruction.length,
         reply.length
       );
+      const usageMeta = (interaction as unknown as { usage?: Record<string, unknown> }).usage || null;
+
+      let approvalRecord: CopilotApprovalRecord | undefined;
+      if (requiresHumanApproval) {
+        approvalRecord = {
+          id: `aia_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          tenantId: null,
+          companyId: companyId || null,
+          requestedByUserId: session.payload.sub,
+          requestedByName: session.payload.fullName || session.payload.email || 'User',
+          intent,
+          tool: 'draft_approval_proposal',
+          summary: prompt.slice(0, 180),
+          status: 'pending',
+          createdAt: new Date().toISOString(),
+        };
+        deps.writeJsonFile(approvalsPath(), [approvalRecord, ...readApprovals()]);
+      }
 
       appendAudit(
         createCopilotAuditRecord({
@@ -270,14 +341,17 @@ export function registerNexoCopilotRoutes(app: express.Express, deps: CopilotRou
 
       res.json({
         ok: true,
-        model: 'gemini-helium',
+        model: modelName,
         reply,
         groundedSnapshot,
         requiresHumanApproval,
+        approvalRecord,
+        trustedTools: TRUSTED_COPILOT_TOOLS,
+        tokenUsage: usageMeta || { mode: 'estimated', inputChars: inputPayload.length, outputChars: reply.length },
         approvalNote: requiresHumanApproval
           ? lang === 'en'
-            ? 'This request references a consequential business action. Human approval is required in the target ERP module before posting.'
-            : 'Yêu cầu có liên quan đến nghiệp vụ trọng yếu. Bắt buộc xác nhận thủ công tại phân hệ ERP trước khi hạch toán/thực thi.'
+            ? 'A durable approval request was created. Human approval is required before executing consequential actions.'
+            : 'Đã ghi nhận phiếu đề xuất chờ duyệt bền vững. Bắt buộc Quản lý phê duyệt thủ công trước khi thực thi.'
           : undefined,
         proposedNavigation: navMatch,
         estimatedCostUsd: costUsd,

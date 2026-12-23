@@ -7,6 +7,7 @@ import {
   sanitizeText,
   sendApiError,
 } from '../middleware/requestContext.js';
+import { encryptTenantBackup, getBackupEncryptionSecret } from '../persistence/backupService.js';
 import {
   appendTenantAudit,
   applyScopeMaskingForBridge,
@@ -85,7 +86,9 @@ export function registerMultiCompanyRoutes(app: express.Express, deps: TenantRou
     const requestedTenantId = sanitizeText(req.query.tenantId || req.headers['x-tenant-id'] || '', 64) || undefined;
     const requestedCompanyId = sanitizeText(req.query.companyId || req.headers['x-company-id'] || '', 64) || undefined;
 
-    const access = checkCompanyAccess(store, session.payload, requestedTenantId, requestedCompanyId);
+    const access = checkCompanyAccess(store, session.payload, requestedTenantId, requestedCompanyId, {
+      allowUnscopedEmpty: !requestedTenantId && !requestedCompanyId,
+    });
     if (!access.allowed) {
       sendApiError(req, res, 403, access.code, access.reason);
       return;
@@ -473,6 +476,82 @@ export function registerMultiCompanyRoutes(app: express.Express, deps: TenantRou
     });
     saveStore(store);
     res.status(201).json({ ok: true, membership });
+  });
+
+  // Membership lifecycle: activate / suspend / revoke (blocks self-role/status tampering)
+  app.post('/api/v2/org/memberships/:id/status', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const id = sanitizeText(req.params.id, 64);
+    const nextStatus = String(req.body?.status || '') as UserCompanyMembership['status'];
+    if (!['invited', 'active', 'suspended', 'revoked'].includes(nextStatus)) {
+      sendApiError(req, res, 400, 'INVALID_MEMBERSHIP_STATUS', 'Trạng thái membership phải là invited | active | suspended | revoked.');
+      return;
+    }
+    const store = loadStore();
+    const target = store.memberships.find((m) => m.membershipId === id);
+    if (!target) {
+      sendApiError(req, res, 404, 'MEMBERSHIP_NOT_FOUND', 'Không tìm thấy membership.');
+      return;
+    }
+    if (target.userId === session.payload.sub && !session.payload.isSuperAdmin) {
+      sendApiError(req, res, 403, 'SELF_MUTATION_BLOCKED', 'Không thể tự thay đổi trạng thái quyền của chính mình.');
+      return;
+    }
+    const access = checkCompanyAccess(store, session.payload, target.tenantId, target.companyId);
+    if (!access.allowed) {
+      sendApiError(req, res, 403, access.code, access.reason);
+      return;
+    }
+    const now = new Date().toISOString();
+    target.status = nextStatus;
+    target.updatedAt = now;
+    if (nextStatus === 'active') target.activatedAt = now;
+    if (nextStatus === 'suspended') target.suspendedAt = now;
+    if (nextStatus === 'revoked') target.revokedAt = now;
+    appendTenantAudit(store, {
+      tenantId: target.tenantId,
+      companyId: target.companyId,
+      actorId: session.payload.sub,
+      actorName: session.payload.fullName || 'Manager',
+      action: `membership.${nextStatus}`,
+      targetType: 'membership',
+      targetId: target.membershipId,
+      summary: `Chuyển trạng thái quyền ${target.userName} sang ${nextStatus}`,
+    });
+    saveStore(store);
+    res.json({ ok: true, membership: target });
+  });
+
+  // Encrypted tenant-level backup export (requires BACKUP_ENCRYPTION_KEY env var)
+  app.post('/api/v2/tenants/:tenantId/backup', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const tenantId = sanitizeText(req.params.tenantId, 64);
+    const store = loadStore();
+    const access = checkCompanyAccess(store, session.payload, tenantId);
+    if (!access.allowed) {
+      sendApiError(req, res, 403, access.code, access.reason);
+      return;
+    }
+    const secret = getBackupEncryptionSecret();
+    if (!secret || secret.length < 16) {
+      sendApiError(req, res, 503, 'BACKUP_KEY_NOT_CONFIGURED', 'Chưa cấu hình BACKUP_ENCRYPTION_KEY (>= 16 ký tự) trên máy chủ.');
+      return;
+    }
+    const tenantSlice = {
+      tenant: store.tenants.find((t) => t.tenantId === tenantId) || null,
+      groups: store.groups.filter((g) => g.tenantId === tenantId),
+      companies: store.companies.filter((c) => c.tenantId === tenantId),
+      branches: store.branches.filter((b) => b.tenantId === tenantId),
+      departments: store.departments.filter((d) => d.tenantId === tenantId),
+      warehouses: store.warehouses.filter((w) => w.tenantId === tenantId),
+      memberships: store.memberships.filter((m) => m.tenantId === tenantId),
+      intercompanyTxns: store.intercompanyTxns.filter((t) => t.tenantId === tenantId),
+      eliminationEntries: store.eliminationEntries.filter((e) => e.tenantId === tenantId),
+    };
+    const envelope = encryptTenantBackup(tenantId, tenantSlice, secret, Number(req.body?.retentionDays) || 90);
+    res.json({ ok: true, envelope });
   });
 
   // Group Control Tower report (strictly scoped to authorized companies)

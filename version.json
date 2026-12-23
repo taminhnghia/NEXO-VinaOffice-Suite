@@ -1,7 +1,7 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.11.0",
-  "buildNumber": 310,
+  "version": "2.12.0",
+  "buildNumber": 320,
   "releaseDate": "2026-12-23",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
@@ -9,6 +9,19 @@
   "commitSha": "",
   "releaseUrl": "",
   "history": [
+    {
+      "version": "2.12.0",
+      "date": "2026-12-23",
+      "title": "NEXO Business OS V2.12.0: Gia cố Bảo mật, Lưu trữ Bền vững, Webhook Replay Guard & Cổng Kiểm thử CI",
+      "highlights": [
+        "Siết chặt phân quyền đa Tenant 7 lớp phía server (server/middleware/authz.ts), chuyển checkCompanyAccess sang mặc định từ chối (default-to-deny), chỉ định danh bằng userId bất biến (loại bỏ đối chiếu email), khóa tự nâng quyền/tự đổi trạng thái thành viên và thêm vòng đời mời/kích hoạt/tạm ngưng/thu hồi.",
+        "Xây dựng lớp lưu trữ bất đồng bộ thống nhất (StorageAdapter: atomic temp+rename, khóa reentrant AsyncLocalStorage, kiểm soát phiên bản đồng thời, hỗ trợ Upstash Redis/KV) kèm xuất sao lưu Tenant mã hóa AES-256-GCM và nhật ký kiểm toán append-only.",
+        "Gia cố webhook thanh toán với kiểm tra lệch thời gian (±300s), đối chiếu số tiền/tiền tệ, chặn phát lại bằng idempotencyKey (409) và tuyến hoàn tiền chỉ dành cho Super Admin (tiếp tục giữ chế độ sandbox an toàn).",
+        "Nâng cấp AI Copilot với danh sách công cụ cho phép, model cấu hình qua biến môi trường, cắt tỉa dữ liệu theo hạn lưu giữ 90 ngày, ghi nhận token sử dụng và hàng đợi phê duyệt bền vững chống duyệt trùng (409).",
+        "Tách lớp Realtime Provider tự động hạ cấp sang polling an toàn trên Vercel Serverless, xóa sạch ngữ cảnh/cache công ty khi chuyển pháp nhân hoặc đăng xuất, và bổ sung GET /api/v2/observability/status.",
+        "Thêm bộ kiểm thử HTTP tích hợp thực tế (npm test: 9/9 pass), thiết lập GitHub Actions CI (.github/workflows/ci.yml), soạn dự thảo firestore.rules V2.12.0 và hoàn thiện trọn bộ 8 báo cáo audit/bảo mật/di chuyển dữ liệu/runbook. Lưu ý: chuyển đổi toàn bộ endpoint legacy và hạ tầng Firebase Emulator/KV/cổng thanh toán thật vẫn là hạng mục lộ trình tiếp theo trước khi mở rộng đa khách hàng quy mô lớn."
+      ]
+    },
     {
       "version": "2.11.0",
       "date": "2026-12-22",

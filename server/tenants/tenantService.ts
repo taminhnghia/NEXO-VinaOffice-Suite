@@ -83,29 +83,28 @@ export function appendTenantAudit(
 }
 
 /**
- * Authoritative server-side tenant & company scope resolver.
- * Never trusts client-supplied tenantId or companyId without checking active membership
- * (except verified platform Super Admins).
+ * Authoritative server-side tenant & company scope resolver (V2.12.0 Hardened).
+ * - Matches strictly by immutable userId (session.sub) — NEVER by email!
+ * - Default-to-deny when a non-Super-Admin user has no active membership.
+ * - Enforces tenant.status !== 'suspended' and company.status === 'active'.
  */
 export function resolveAuthorizedMemberships(
   store: MultiCompanyStore,
   session: SessionIdentity
 ): UserCompanyMembership[] {
-  const emailLower = (session.email || '').trim().toLowerCase();
   const active = store.memberships.filter((m) => m.status === 'active');
   if (session.isSuperAdmin) {
     return active;
   }
-  return active.filter(
-    (m) => m.userId === session.sub || (Boolean(emailLower) && m.userEmail.toLowerCase() === emailLower)
-  );
+  return active.filter((m) => m.userId === session.sub);
 }
 
 export function checkCompanyAccess(
   store: MultiCompanyStore,
   session: SessionIdentity,
   requestedTenantId?: string,
-  requestedCompanyId?: string
+  requestedCompanyId?: string,
+  opts?: { allowUnscopedEmpty?: boolean }
 ):
   | { allowed: true; memberships: UserCompanyMembership[]; tenantIds: Set<string>; companyIds: Set<string>; activeMembership?: UserCompanyMembership }
   | { allowed: false; reason: string; code: string } {
@@ -137,6 +136,38 @@ export function checkCompanyAccess(
     };
   }
 
+  // Explicitly detect suspended or revoked memberships for informative denial
+  if (userMemberships.length === 0) {
+    if (opts?.allowUnscopedEmpty) {
+      return {
+        allowed: true,
+        memberships: [],
+        tenantIds: new Set(),
+        companyIds: new Set(),
+      };
+    }
+    const nonActive = store.memberships.find((m) => m.userId === session.sub);
+    if (nonActive?.status === 'suspended') {
+      return {
+        allowed: false,
+        code: 'MEMBERSHIP_SUSPENDED',
+        reason: 'Từ chối truy cập: Quyền thành viên của tài khoản đang bị tạm ngưng.',
+      };
+    }
+    if (nonActive?.status === 'revoked') {
+      return {
+        allowed: false,
+        code: 'MEMBERSHIP_REVOKED',
+        reason: 'Từ chối truy cập: Quyền thành viên của tài khoản đã bị thu hồi.',
+      };
+    }
+    return {
+      allowed: false,
+      code: 'MEMBERSHIP_REQUIRED',
+      reason: 'Từ chối truy cập mặc định: Tài khoản chưa có quyền thành viên hoạt động tại bất kỳ công ty nào.',
+    };
+  }
+
   const tenantIds = new Set(userMemberships.map((m) => m.tenantId));
   const companyIds = new Set(userMemberships.map((m) => m.companyId));
 
@@ -153,6 +184,27 @@ export function checkCompanyAccess(
       allowed: false,
       code: 'COMPANY_ACCESS_DENIED',
       reason: 'Từ chối truy cập: Tài khoản chưa được phân quyền vào pháp nhân/công ty này.',
+    };
+  }
+
+  const effectiveTenantId = requestedTenantId || userMemberships[0].tenantId;
+  const effectiveCompanyId = requestedCompanyId || userMemberships[0].companyId;
+
+  const tenantRec = store.tenants.find((t) => t.tenantId === effectiveTenantId);
+  if (tenantRec && tenantRec.status === 'suspended') {
+    return {
+      allowed: false,
+      code: 'TENANT_SUSPENDED',
+      reason: 'Từ chối truy cập: Không gian Tenant hiện đang bị tạm khóa.',
+    };
+  }
+
+  const companyRec = store.companies.find((c) => c.companyId === effectiveCompanyId);
+  if (companyRec && companyRec.status !== 'active') {
+    return {
+      allowed: false,
+      code: 'COMPANY_INACTIVE',
+      reason: 'Từ chối truy cập: Pháp nhân/công ty hiện đã ngừng hoạt động.',
     };
   }
 
@@ -175,9 +227,7 @@ export function checkCompanyAccess(
     memberships: userMemberships,
     tenantIds,
     companyIds,
-    activeMembership: requestedCompanyId
-      ? userMemberships.find((m) => m.companyId === requestedCompanyId)
-      : userMemberships[0],
+    activeMembership: userMemberships.find((m) => m.companyId === effectiveCompanyId) || userMemberships[0],
   };
 }
 

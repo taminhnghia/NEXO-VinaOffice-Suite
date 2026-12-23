@@ -10,7 +10,7 @@ import {
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
-import { memberAuthFetch } from '../../utils/memberAuth';
+import { memberAuthFetch, setActiveOrgContext } from '../../utils/memberAuth';
 import { safeReadApiJson } from '../../utils/safeApiJson';
 
 interface OrgContextResponse {
@@ -239,7 +239,16 @@ export const ErpGroupControlTowerPanel: React.FC = () => {
             {(org?.companies.length || 0) > 0 && (
               <select
                 value={activeCompanyId}
-                onChange={(e) => setActiveCompanyId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  const comp = org?.companies.find((c) => c.companyId === nextId);
+                  setActiveCompanyId(nextId);
+                  setReport(null);
+                  setActiveOrgContext({
+                    tenantId: comp?.tenantId,
+                    companyId: comp?.companyId,
+                  });
+                }}
                 className="h-9 rounded-lg bg-white text-[#0829BE] px-3 text-xs font-bold border border-white"
               >
                 {org?.companies.map((c) => (

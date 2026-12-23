@@ -55,6 +55,9 @@ import {
 import { registerMasterDataRoutes } from './server/masterData/masterDataRoutes.js';
 import { registerSaaSBillingRoutes } from './server/billing/billingRoutes.js';
 import { registerNexoCopilotRoutes } from './server/ai/copilotRoutes.js';
+import { createConfiguredStorageAdapter } from './server/persistence/storageAdapter.js';
+import { getBackupEncryptionSecret, RECOVERY_OBJECTIVES } from './server/persistence/backupService.js';
+import { resolveRealtimeProviderConfig } from './server/realtime/realtimeProvider.js';
 
 const __filename =
   typeof import.meta?.url === 'string' ? fileURLToPath(import.meta.url) : process.cwd();
@@ -21409,6 +21412,9 @@ const MIGRATION_BACKUPS_FILE = path.join(UPLOADS_DIR, 'migration-backups.json');
 const MASTER_DATA_STORE_FILE = path.join(UPLOADS_DIR, 'unified-master-data.json');
 const BILLING_EVENTS_FILE = path.join(UPLOADS_DIR, 'billing-events.json');
 const AI_COPILOT_AUDIT_FILE = path.join(UPLOADS_DIR, 'ai-copilot-audit.json');
+const AI_COPILOT_APPROVALS_FILE = path.join(UPLOADS_DIR, 'ai-copilot-approvals.json');
+const storageAdapter = createConfiguredStorageAdapter(UPLOADS_DIR, IS_VERCEL);
+const realtimeConfig = resolveRealtimeProviderConfig(IS_VERCEL);
 
 registerMultiCompanyRoutes(app, {
   readJsonFile,
@@ -21453,6 +21459,7 @@ registerNexoCopilotRoutes(app, {
   readJsonFile,
   writeJsonFile,
   getAuditFilePath: () => AI_COPILOT_AUDIT_FILE,
+  getApprovalsFilePath: () => AI_COPILOT_APPROVALS_FILE,
   checkCompanyScope: (session, companyId) => {
     const mc = normalizeStore(
       readJsonFile(MULTI_COMPANY_STORE_FILE, createEmptyMultiCompanyStore())
@@ -21535,6 +21542,7 @@ registerNexoCopilotRoutes(app, {
 
 app.get('/api/v2/health', (_req, res) => {
   const v = readAppVersionManifest();
+  const storageHealth = storageAdapter.health();
   res.json({
     ok: true,
     service: 'NEXO Business OS API',
@@ -21542,13 +21550,37 @@ app.get('/api/v2/health', (_req, res) => {
     buildNumber: v.buildNumber,
     runtime: IS_VERCEL ? 'vercel-serverless' : 'node-server',
     workspaceMode: getWorkspaceMode(),
-    persistence: IS_VERCEL ? 'ephemeral-tmp-warning' : 'local-disk-json',
+    persistence: storageHealth.backend,
+    persistenceDurable: storageHealth.durable,
+    realtimeMode: realtimeConfig.mode,
     features: {
       multiCompanyApi: true,
       groupControlTower: true,
       unifiedMasterData: true,
       saasEntitlements: true,
       nexoAiCopilot: Boolean(process.env.GEMINI_API_KEY),
+    },
+  });
+});
+
+app.get('/api/v2/observability/status', (req, res) => {
+  const session = requireManagerSession(req, res);
+  if (!session) return;
+  res.json({
+    ok: true,
+    uptimeSeconds: Math.round(process.uptime()),
+    memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
+    storage: storageAdapter.health(),
+    realtime: realtimeConfig,
+    recoveryObjectives: RECOVERY_OBJECTIVES,
+    dependencies: {
+      geminiApiKeyConfigured: Boolean(process.env.GEMINI_API_KEY),
+      sessionSecretExplicit: Boolean(process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 16),
+      billingWebhookConfigured: Boolean(process.env.NEXO_PAYMENT_WEBHOOK_SECRET || process.env.KOVA_WEBHOOK_SECRET),
+      backupEncryptionConfigured: getBackupEncryptionSecret().length >= 16,
+      managedKvConfigured: Boolean(
+        process.env.UPSTASH_REDIS_REST_URL || process.env.KOVA_CLOUD_KV_URL || process.env.KV_REST_API_URL
+      ),
     },
   });
 });

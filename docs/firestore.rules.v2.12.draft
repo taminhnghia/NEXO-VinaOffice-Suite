@@ -1,0 +1,80 @@
+rules_version = '2';
+
+// NEXO BUSINESS OS V2.12.0 — TENANT-SCOPED FIRESTORE RULES DRAFT
+// WARNING: DO NOT deploy directly over live firestore.rules until:
+// 1. Legacy ownerId-based collections are backfilled with tenantId & companyId
+// 2. Platform admins are provisioned in /admins/{uid} (replacing hardcoded email lists)
+// 3. Verified in Firebase Emulator Suite (Tenant A cannot read/write Tenant B)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9._\\-]+$');
+    }
+
+    function isPlatformAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isActiveTenantMember(tenantId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/tenants/$(tenantId)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/tenants/$(tenantId)/members/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function isTenantAdmin(tenantId) {
+      return isActiveTenantMember(tenantId)
+        && get(/databases/$(database)/documents/tenants/$(tenantId)/members/$(request.auth.uid)).data.role in ['group_ceo', 'company_ceo', 'system_admin'];
+    }
+
+    // Governed platform admins (managed out-of-band; never client-writable)
+    match /admins/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /tenants/{tenantId} {
+      allow get: if isValidId(tenantId) && (isPlatformAdmin() || isActiveTenantMember(tenantId));
+      allow list: if isPlatformAdmin();
+      allow create, update, delete: if isPlatformAdmin();
+
+      match /members/{memberUid} {
+        allow get: if isValidId(memberUid) && (isPlatformAdmin() || isActiveTenantMember(tenantId) || request.auth.uid == memberUid);
+        allow list: if isPlatformAdmin() || isTenantAdmin(tenantId);
+        // Prevent self-role escalation: only platform admin or tenant admin can manage roles
+        allow create, update: if isValidId(memberUid)
+          && (isPlatformAdmin() || (isTenantAdmin(tenantId) && memberUid != request.auth.uid))
+          && request.resource.data.keys().hasAll(['userId', 'role', 'status', 'companyId'])
+          && request.resource.data.userId == memberUid
+          && request.resource.data.status in ['invited', 'active', 'suspended', 'revoked'];
+        allow delete: if isPlatformAdmin();
+      }
+
+      match /companies/{companyId}/{collection}/{docId} {
+        allow get, list: if isPlatformAdmin() || isActiveTenantMember(tenantId);
+        allow create, update: if isValidId(companyId) && isValidId(docId)
+          && (isPlatformAdmin() || isActiveTenantMember(tenantId))
+          && request.resource.data.tenantId == tenantId
+          && request.resource.data.companyId == companyId;
+        allow delete: if isPlatformAdmin() || isTenantAdmin(tenantId);
+      }
+
+      match /audit_logs/{logId} {
+        allow get, list: if isPlatformAdmin() || isTenantAdmin(tenantId);
+        // Append-only audit logs: disallow client update/delete
+        allow create: if isValidId(logId) && isActiveTenantMember(tenantId)
+          && request.resource.data.actorId == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

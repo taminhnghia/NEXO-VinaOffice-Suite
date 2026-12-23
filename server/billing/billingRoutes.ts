@@ -5,7 +5,9 @@ import {
   evaluateEntitlements,
   hasFeatureEntitlement,
   PLAN_ENTITLEMENTS,
+  verifyOrderAmountCurrency,
   verifyPaymentWebhookSignature,
+  verifyWebhookTimestamp,
   type PlanId,
 } from './billingService.js';
 import type { SessionIdentity } from '../tenants/types.js';
@@ -109,7 +111,7 @@ export function registerSaaSBillingRoutes(app: express.Express, deps: BillingRou
     });
   });
 
-  // HMAC-SHA256 verified billing webhook
+  // HMAC-SHA256 verified billing webhook with timestamp skew + replay protection + amount/currency check
   app.post('/api/v2/webhooks/billing', (req, res) => {
     const secret = getWebhookSecret();
     if (!secret) {
@@ -122,14 +124,48 @@ export function registerSaaSBillingRoutes(app: express.Express, deps: BillingRou
       );
       return;
     }
+    const tsCheck = verifyWebhookTimestamp(
+      String(req.headers['x-nexo-timestamp'] || req.headers['x-timestamp'] || '')
+    );
+    if (!tsCheck.valid) {
+      sendApiError(req, res, 400, 'INVALID_WEBHOOK_TIMESTAMP', tsCheck.reason || 'Timestamp không hợp lệ.');
+      return;
+    }
     const signature = String(req.headers['x-nexo-signature'] || req.headers['x-signature'] || '');
     const rawBody = JSON.stringify(req.body ?? {});
     if (!verifyPaymentWebhookSignature(rawBody, signature, secret)) {
       sendApiError(req, res, 401, 'INVALID_WEBHOOK_SIGNATURE', 'Chữ ký webhook thanh toán không hợp lệ.');
       return;
     }
-    const evt: BillingEventRecord = {
+    const idempotencyKey = sanitizeText(req.body?.idempotencyKey || req.body?.eventId || '', 96);
+    if (!idempotencyKey) {
+      sendApiError(req, res, 400, 'MISSING_IDEMPOTENCY_KEY', 'Webhook bắt buộc phải có idempotencyKey hoặc eventId.');
+      return;
+    }
+    const amtCheck = verifyOrderAmountCurrency({
+      expectedAmountVnd: Number.isFinite(Number(req.body?.expectedAmountVnd))
+        ? Number(req.body.expectedAmountVnd)
+        : undefined,
+      receivedAmount: Number.isFinite(Number(req.body?.amountVnd))
+        ? Number(req.body.amountVnd)
+        : undefined,
+      currency: String(req.body?.currency || 'VND'),
+    });
+    if (!amtCheck.valid) {
+      sendApiError(req, res, 400, 'AMOUNT_OR_CURRENCY_MISMATCH', amtCheck.reason || 'Số tiền/tiền tệ không khớp.');
+      return;
+    }
+    const events = deps.readJsonFile<Array<BillingEventRecord & { idempotencyKey?: string }>>(
+      deps.getBillingEventsFilePath(),
+      []
+    );
+    if (events.some((e) => e.idempotencyKey === idempotencyKey || e.id === idempotencyKey)) {
+      sendApiError(req, res, 409, 'WEBHOOK_REPLAY_DETECTED', 'Sự kiện thanh toán đã được xử lý trước đó (idempotent replay guard).');
+      return;
+    }
+    const evt: BillingEventRecord & { idempotencyKey: string } = {
       id: `wh_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`,
+      idempotencyKey,
       provider: sanitizeText(req.body?.provider || 'external', 40),
       eventType: sanitizeText(req.body?.eventType || 'payment.event', 64),
       orderCode: sanitizeText(req.body?.orderCode || '', 48) || undefined,
@@ -138,8 +174,37 @@ export function registerSaaSBillingRoutes(app: express.Express, deps: BillingRou
       mode: 'sandbox',
       receivedAt: new Date().toISOString(),
     };
+    deps.writeJsonFile(deps.getBillingEventsFilePath(), [evt, ...events]);
+    res.json({ ok: true, accepted: true, eventId: evt.id, idempotencyKey });
+  });
+
+  // Refund administration record (Super Admin only, sandbox mode)
+  app.post('/api/v2/billing/refunds', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    if (!session.payload.isSuperAdmin) {
+      sendApiError(req, res, 403, 'PLATFORM_ADMIN_REQUIRED', 'Chỉ Super Admin được ghi nhận yêu cầu hoàn tiền.');
+      return;
+    }
+    const orderCode = sanitizeText(req.body?.orderCode, 48);
+    const amountVnd = Number(req.body?.amountVnd);
+    const reason = sanitizeText(req.body?.reason, 240);
+    if (!orderCode || !Number.isFinite(amountVnd) || amountVnd <= 0 || reason.length < 3) {
+      sendApiError(req, res, 400, 'INVALID_REFUND', 'Cần orderCode, amountVnd > 0 và lý do hoàn tiền.');
+      return;
+    }
     const events = deps.readJsonFile<BillingEventRecord[]>(deps.getBillingEventsFilePath(), []);
-    deps.writeJsonFile(deps.getBillingEventsFilePath(), [evt, ...events].slice(0, 100));
-    res.json({ ok: true, accepted: true, eventId: evt.id });
+    const evt: BillingEventRecord = {
+      id: `rfd_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`,
+      provider: 'sandbox_refund_admin',
+      eventType: 'refund.requested_pending_reconciliation',
+      orderCode,
+      amountVnd: Math.round(amountVnd),
+      verified: false,
+      mode: 'sandbox',
+      receivedAt: new Date().toISOString(),
+    };
+    deps.writeJsonFile(deps.getBillingEventsFilePath(), [evt, ...events]);
+    res.status(201).json({ ok: true, mode: 'sandbox', refund: evt, reason });
   });
 }

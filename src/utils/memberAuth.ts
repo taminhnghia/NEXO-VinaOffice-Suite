@@ -8,8 +8,32 @@ let memberToken: string | null = null;
 let bridgeManagerToken: string | null = null;
 let currentMemberUser: MemberSessionUser | null = null;
 let pendingBridgePromise: Promise<boolean> | null = null;
+let activeOrgScope: { tenantId?: string; companyId?: string; branchId?: string } = {};
 
 const workspaceRefreshListeners = new Set<() => void>();
+const orgContextResetListeners = new Set<() => void>();
+
+export function getActiveOrgContext() {
+  return { ...activeOrgScope };
+}
+
+export function setActiveOrgContext(next: { tenantId?: string; companyId?: string; branchId?: string }): void {
+  const changed =
+    next.tenantId !== activeOrgScope.tenantId ||
+    next.companyId !== activeOrgScope.companyId ||
+    next.branchId !== activeOrgScope.branchId;
+  activeOrgScope = { ...next };
+  if (changed) {
+    for (const fn of orgContextResetListeners) {
+      try { fn(); } catch { /* ignore listener error */ }
+    }
+  }
+}
+
+export function onOrgContextReset(listener: () => void): () => void {
+  orgContextResetListeners.add(listener);
+  return () => orgContextResetListeners.delete(listener);
+}
 
 export function getMemberToken(): string | null {
   return memberToken || bridgeManagerToken;
@@ -85,6 +109,7 @@ export async function clearMemberSession(): Promise<void> {
   memberToken = null;
   bridgeManagerToken = null;
   currentMemberUser = null;
+  setActiveOrgContext({});
   if (tokenToRevoke) {
     try {
       await fetch('/api/auth/logout', {
@@ -114,6 +139,15 @@ export async function memberAuthFetch(input: string, init: RequestInit = {}): Pr
     }
     if (isDemoMode() && !headers.has('X-Nexo-Workspace-Mode')) {
       headers.set('X-Nexo-Workspace-Mode', 'demo');
+    }
+    if (activeOrgScope.tenantId && !headers.has('X-Tenant-Id')) {
+      headers.set('X-Tenant-Id', activeOrgScope.tenantId);
+    }
+    if (activeOrgScope.companyId && !headers.has('X-Company-Id')) {
+      headers.set('X-Company-Id', activeOrgScope.companyId);
+    }
+    if (activeOrgScope.branchId && !headers.has('X-Branch-Id')) {
+      headers.set('X-Branch-Id', activeOrgScope.branchId);
     }
     if (init.body && !headers.has('Content-Type')) {
       headers.set('Content-Type', 'application/json');

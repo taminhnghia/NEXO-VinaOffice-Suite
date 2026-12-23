@@ -119,10 +119,37 @@ async function run() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ eventType: 'payment.succeeded' }),
       });
-      if (res.status !== 401 && res.status !== 503) {
-        throw new Error(`Expected 401 or 503, got ${res.status}`);
+      if (res.status !== 400 && res.status !== 401 && res.status !== 503) {
+        throw new Error(`Expected 400, 401, or 503, got ${res.status}`);
       }
       return `HTTP ${res.status} rejected`;
+    })
+  );
+
+  for (const [method, ep] of [
+    ['GET', '/api/v2/observability/status'],
+    ['GET', '/api/v2/ai/copilot/approvals'],
+    ['POST', '/api/v2/billing/refunds'],
+    ['POST', '/api/v2/org/memberships/test-id/status'],
+    ['POST', '/api/v2/tenants/tn_test/backup'],
+  ]) {
+    results.push(
+      await check(`V2.12 auth gate ${method} ${ep}`, async () => {
+        const res = await fetch(`${baseUrl}${ep}`, { method });
+        if (res.status !== 401) throw new Error(`Expected 401, got ${res.status}`);
+        return 'HTTP 401 protected';
+      })
+    );
+  }
+
+  results.push(
+    await check('V2.12 health exposes persistence & realtimeMode', async () => {
+      const res = await fetch(`${baseUrl}/api/v2/health`);
+      const json = await res.json();
+      if (!json.persistence || !json.realtimeMode) {
+        throw new Error('Missing persistence or realtimeMode fields');
+      }
+      return `persistence=${json.persistence}, realtime=${json.realtimeMode}`;
     })
   );
 

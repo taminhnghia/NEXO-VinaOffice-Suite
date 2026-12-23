@@ -97,3 +97,54 @@ export function createCopilotAuditRecord(
     timestamp: new Date().toISOString(),
   };
 }
+
+/**
+ * NOTE: Regex prompt-injection detection is ONLY an auxiliary defense layer.
+ * Authoritative security is enforced through server-side RBAC, company scoping,
+ * restricted data retrieval, tool allowlists, and durable human approval gates.
+ */
+export const TRUSTED_COPILOT_TOOLS = [
+  'read_scoped_pulse',
+  'navigate_module',
+  'draft_approval_proposal',
+] as const;
+
+export type TrustedCopilotTool = (typeof TRUSTED_COPILOT_TOOLS)[number];
+
+export interface CopilotApprovalRecord {
+  id: string;
+  tenantId: string | null;
+  companyId: string | null;
+  requestedByUserId: string;
+  requestedByName: string;
+  intent: CopilotIntent;
+  tool: TrustedCopilotTool;
+  summary: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewedByUserId?: string;
+  reviewedByName?: string;
+  reviewedAt?: string;
+  reviewNote?: string;
+  createdAt: string;
+}
+
+export function resolveCopilotModel(): string {
+  const configured = String(process.env.NEXO_AI_MODEL || '').trim();
+  const allowedModels = new Set([
+    'gemini-helium',
+    'gemini-3.5-flash-lite',
+    'gemini-4-hydrogen',
+  ]);
+  return allowedModels.has(configured) ? configured : 'gemini-helium';
+}
+
+export function pruneRetentionEntries<T extends { timestamp: string }>(
+  entries: T[],
+  maxAgeDays = 30
+): T[] {
+  const cutoff = Date.now() - Math.max(1, maxAgeDays) * 86_400_000;
+  return entries.filter((e) => {
+    const t = Date.parse(e.timestamp);
+    return Number.isFinite(t) ? t >= cutoff : true;
+  });
+}

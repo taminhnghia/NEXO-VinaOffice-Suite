@@ -119,7 +119,11 @@ export interface UserCompanyMembership {
   canViewCustomerPii: boolean;
   canApproveFinance: boolean;
   isPlatformAdmin: boolean;
-  status: 'active' | 'revoked';
+  status: 'invited' | 'active' | 'suspended' | 'revoked';
+  invitedBy?: string;
+  activatedAt?: string;
+  suspendedAt?: string;
+  revokedAt?: string;
   createdAt: string;
   updatedAt: string;
 }

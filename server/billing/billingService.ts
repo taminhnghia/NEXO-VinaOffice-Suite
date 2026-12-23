@@ -123,3 +123,51 @@ export function verifyPaymentWebhookSignature(
     return false;
   }
 }
+
+export interface PaymentProviderAdapter {
+  readonly providerId: string;
+  readonly mode: 'sandbox' | 'live';
+  createCheckoutIntent(params: { planId: PlanId; billingCycle: 'monthly' | 'annual'; amountVnd: number; currency: string }): Promise<{
+    intentId: string;
+    status: 'awaiting_verified_payment';
+  }>;
+}
+
+export function verifyWebhookTimestamp(timestampHeader: string | undefined, maxSkewSeconds = 300): {
+  valid: boolean;
+  reason?: string;
+} {
+  if (!timestampHeader) {
+    return { valid: false, reason: 'Thiếu header X-Nexo-Timestamp để chống replay attack.' };
+  }
+  const num = Number(timestampHeader);
+  const tsMs = Number.isFinite(num) ? (num < 1e12 ? num * 1000 : num) : Date.parse(timestampHeader);
+  if (!Number.isFinite(tsMs)) {
+    return { valid: false, reason: 'Định dạng X-Nexo-Timestamp không hợp lệ.' };
+  }
+  const skewSec = Math.abs(Date.now() - tsMs) / 1000;
+  if (skewSec > maxSkewSeconds) {
+    return { valid: false, reason: `Webhook timestamp lệch quá ${maxSkewSeconds}s (nghi ngờ replay attack).` };
+  }
+  return { valid: true };
+}
+
+export function verifyOrderAmountCurrency(params: {
+  expectedAmountVnd?: number;
+  receivedAmount?: number;
+  currency?: string;
+}): { valid: boolean; reason?: string } {
+  const currency = String(params.currency || 'VND').toUpperCase();
+  if (currency !== 'VND') {
+    return { valid: false, reason: `Tiền tệ không khớp (nhận ${currency}, yêu cầu VND).` };
+  }
+  if (params.expectedAmountVnd !== undefined) {
+    if (!Number.isFinite(params.receivedAmount) || Math.round(Number(params.receivedAmount)) !== Math.round(params.expectedAmountVnd)) {
+      return {
+        valid: false,
+        reason: `Số tiền thanh toán không khớp (nhận ${params.receivedAmount}, cần ${params.expectedAmountVnd}).`,
+      };
+    }
+  }
+  return { valid: true };
+}
