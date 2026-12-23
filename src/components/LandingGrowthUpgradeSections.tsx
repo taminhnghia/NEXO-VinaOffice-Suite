@@ -1200,8 +1200,8 @@ export const LandingGrowthUpgradeSections: React.FC<LandingGrowthUpgradeSections
                   </h4>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                     {isEn
-                      ? 'Ready in minutes on nexoerp.asia with zero server overhead, automatic feature releases, daily encrypted backups, and 99.9% SLA.'
-                      : 'Sẵn sàng ngay trên nexoerp.asia không cần đội IT vận hành máy chủ, tự động cập nhật tính năng, sao lưu hằng ngày và cam kết SLA 99,9%.'}
+                      ? 'Ready in minutes on nexoerp.asia with zero server overhead, automatic feature releases, daily backups, and 99.9% target SLA (Dedicated contract).'
+                      : 'Sẵn sàng ngay trên nexoerp.asia không cần đội IT vận hành máy chủ, tự động cập nhật tính năng, sao lưu định kỳ và mục tiêu SLA 99,9% (theo hợp đồng Cloud riêng).'}
                   </p>
                 </div>
                 <button
@@ -1226,8 +1226,8 @@ export const LandingGrowthUpgradeSections: React.FC<LandingGrowthUpgradeSections
                   </h4>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                     {isEn
-                      ? 'Dedicated database & compute cluster with custom domain routing, ERP/bank/logistics API connectors, and 99.95% SLA.'
-                      : 'Tách biệt hoàn toàn cơ sở dữ liệu và tài nguyên xử lý, gắn tên miền nội bộ, tích hợp API kế toán/ngân hàng/vận chuyển và SLA 99,95%.'}
+                      ? 'Dedicated database & compute cluster with custom domain routing, ERP/bank/logistics API connectors, and 99.95% target SLA (signed contract).'
+                      : 'Tách biệt hoàn toàn cơ sở dữ liệu và tài nguyên xử lý, gắn tên miền nội bộ, tích hợp API kế toán/ngân hàng/vận chuyển và mục tiêu SLA 99,95% (theo hợp đồng ký kết).'}
                   </p>
                 </div>
                 <button

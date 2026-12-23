@@ -70,6 +70,15 @@ export interface NexoErpContextBridge {
   userEmail?: string;
   isManager?: boolean;
   lang?: 'vi' | 'en';
+  /** V2.11.0 multi-tenant & permission-aware scope */
+  activeTenantId?: string;
+  activeGroupId?: string;
+  activeCompanyId?: string;
+  activeBranchId?: string;
+  roleScope?: string;
+  canViewFinancials?: boolean;
+  canViewCostPrice?: boolean;
+  canViewCustomerPii?: boolean;
   orders?: Array<{
     id?: string;
     orderNumber?: string;
@@ -108,6 +117,36 @@ export interface NexoErpContextBridge {
   }>;
   onNavigateErpSubModule?: (subModule: string) => void;
   onNavigateMainTab?: (tab: string) => void;
+}
+
+/**
+ * Masks sensitive customer PII, product cost prices, and financial values
+ * inside VinaOffice when the caller lacks explicit scoped authorization.
+ */
+export function maskNexoErpContext(ctx: NexoErpContextBridge): NexoErpContextBridge {
+  const allowFin = ctx.canViewFinancials ?? Boolean(ctx.isManager);
+  const allowCost = ctx.canViewCostPrice ?? Boolean(ctx.isManager);
+  const allowPii = ctx.canViewCustomerPii ?? Boolean(ctx.isManager);
+  const maskPhone = (p?: string) =>
+    !p ? p : p.length <= 4 ? '****' : `${'*'.repeat(Math.max(0, p.length - 3))}${p.slice(-3)}`;
+
+  return {
+    ...ctx,
+    orders: ctx.orders?.map((o) => ({
+      ...o,
+      customerPhone: allowPii ? o.customerPhone : maskPhone(o.customerPhone),
+      totalAmount: allowFin ? o.totalAmount : undefined,
+    })),
+    leads: ctx.leads?.map((l) => ({
+      ...l,
+      phone: allowPii ? l.phone : maskPhone(l.phone),
+      dealValue: allowFin ? l.dealValue : undefined,
+    })),
+    products: ctx.products?.map((p) => ({
+      ...p,
+      costPrice: allowCost ? p.costPrice : undefined,
+    })),
+  };
 }
 
 export interface VinaErpSyncLogEntry {

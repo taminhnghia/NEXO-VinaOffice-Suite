@@ -1,14 +1,27 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.10.0",
-  "buildNumber": 300,
-  "releaseDate": "2026-12-20",
+  "version": "2.11.0",
+  "buildNumber": 310,
+  "releaseDate": "2026-12-23",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "",
   "commitSha": "",
   "releaseUrl": "",
   "history": [
+    {
+      "version": "2.11.0",
+      "date": "2026-12-22",
+      "title": "NEXO Business OS V2.11.0: Đa Tenant, Đa Pháp nhân, Group Control Tower, Master Data, AI Copilot & SaaS Entitlements",
+      "highlights": [
+        "Bổ sung kiến trúc modular backend dưới server/ (requestContext với X-Request-Id, tenants/group/company/branch/department/cost-center/warehouse, masterData, billing, ai) giữ nguyên toàn bộ endpoint cũ.",
+        "Triển khai NEXO Group Control Tower: kiểm tra quyền thành viên nghiêm ngặt phía server (không tin tenantId/companyId từ client), giao dịch & loại trừ nội bộ, phân định rõ Tổng hợp Quản trị vs Báo cáo Hợp nhất luật định và công cụ migration ownerId (dry-run, backup, validation, rollback).",
+        "Ra mắt Quản trị Dữ liệu gốc Thống nhất (10 loại Master Data) hỗ trợ dùng chung tập đoàn + ghi đè theo pháp nhân, kiểm tra trùng lặp, import preview, duyệt và lịch sử thay đổi.",
+        "Hoàn thiện Ma trận 9 Quy trình E2E & 10 Không gian làm việc theo vai trò theo bảng màu phẳng chuẩn NEXO (#0829BE / #087BFA / #00CC83 / #FFFFFF).",
+        "Nâng cấp NexoErpContextBridge có kiểm soát quyền (tự che PII khách hàng, giá vốn và số liệu tài chính khi thiếu quyền) và ra mắt NEXO AI Copilot dùng @google/genai Interactions API (gemini-helium), chặn prompt injection, theo dõi chi phí/audit và bắt buộc xác nhận người dùng trước nghiệp vụ trọng yếu.",
+        "Bổ sung bộ kiểm thử tự động (npm test: 7/7 pass), mở rộng verify-release.mjs kiểm tra toàn bộ cổng V2.11.0 và xuất đầy đủ bộ báo cáo kiểm toán/bảo mật/Vercel."
+      ]
+    },
     {
       "version": "2.10.0",
       "date": "2026-12-20",

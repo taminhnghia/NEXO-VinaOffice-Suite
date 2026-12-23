@@ -45,6 +45,16 @@ import {
   registerVinaOfficeRoutes,
 } from './serverVinaOfficeRoutes.js';
 import { registerInstallersRoutes } from './serverInstallersRoutes.js';
+import { attachRequestContext } from './server/middleware/requestContext.js';
+import { registerMultiCompanyRoutes } from './server/tenants/tenantRoutes.js';
+import {
+  checkCompanyAccess,
+  createEmptyMultiCompanyStore,
+  normalizeStore,
+} from './server/tenants/tenantService.js';
+import { registerMasterDataRoutes } from './server/masterData/masterDataRoutes.js';
+import { registerSaaSBillingRoutes } from './server/billing/billingRoutes.js';
+import { registerNexoCopilotRoutes } from './server/ai/copilotRoutes.js';
 
 const __filename =
   typeof import.meta?.url === 'string' ? fileURLToPath(import.meta.url) : process.cwd();
@@ -72,6 +82,7 @@ app.use((req, res, next) => {
 // Lightweight async non-blocking gzip compression for JSON /api/* responses >= 2KB with tiny ETag cache
 const GZIP_CACHE_MAX = 24;
 const gzipEtagCache = new Map<string, Buffer>();
+app.use('/api', attachRequestContext);
 app.use('/api', (req, res, next) => {
   const acceptEnc = String(req.headers['accept-encoding'] || '');
   if (!acceptEnc.includes('gzip')) {
@@ -21393,6 +21404,155 @@ app.get('/api/erp/payroll/locks', (req, res) => {
   res.json({ ok: true, locks });
 });
 
+const MULTI_COMPANY_STORE_FILE = path.join(UPLOADS_DIR, 'multi-company-org.json');
+const MIGRATION_BACKUPS_FILE = path.join(UPLOADS_DIR, 'migration-backups.json');
+const MASTER_DATA_STORE_FILE = path.join(UPLOADS_DIR, 'unified-master-data.json');
+const BILLING_EVENTS_FILE = path.join(UPLOADS_DIR, 'billing-events.json');
+const AI_COPILOT_AUDIT_FILE = path.join(UPLOADS_DIR, 'ai-copilot-audit.json');
+
+registerMultiCompanyRoutes(app, {
+  readJsonFile,
+  writeJsonFile,
+  getStoreFilePath: () => MULTI_COMPANY_STORE_FILE,
+  getMigrationBackupsFilePath: () => MIGRATION_BACKUPS_FILE,
+  getWorkspaceCrmFilePath: () => WORKSPACE_CRM_FILE,
+  requireMemberSession,
+  requireManagerSession,
+});
+
+registerMasterDataRoutes(app, {
+  readJsonFile,
+  writeJsonFile,
+  getStoreFilePath: () => MASTER_DATA_STORE_FILE,
+  requireMemberSession,
+  requireManagerSession,
+});
+
+registerSaaSBillingRoutes(app, {
+  readJsonFile,
+  writeJsonFile,
+  getSubscriptionFilePath: () => SUBSCRIPTION_STATE_FILE,
+  getBillingEventsFilePath: () => BILLING_EVENTS_FILE,
+  getActiveMemberCount: () => readMembers().filter((m) => m.active).length,
+  getOrgCounts: () => {
+    const mc = normalizeStore(
+      readJsonFile(MULTI_COMPANY_STORE_FILE, createEmptyMultiCompanyStore())
+    );
+    const branchesState = readJsonFile<{ branches?: unknown[] }>(BRANCHES_STATE_FILE, {});
+    const legacyBranches = Array.isArray(branchesState.branches) ? branchesState.branches.length : 0;
+    return {
+      companyCount: Math.max(1, mc.companies.length),
+      branchCount: Math.max(legacyBranches, mc.branches.length),
+    };
+  },
+  requireMemberSession,
+  requireManagerSession,
+});
+
+registerNexoCopilotRoutes(app, {
+  readJsonFile,
+  writeJsonFile,
+  getAuditFilePath: () => AI_COPILOT_AUDIT_FILE,
+  checkCompanyScope: (session, companyId) => {
+    const mc = normalizeStore(
+      readJsonFile(MULTI_COMPANY_STORE_FILE, createEmptyMultiCompanyStore())
+    );
+    const access = checkCompanyAccess(mc, session, undefined, companyId);
+    if (!access.allowed) {
+      return {
+        allowed: false,
+        reason: access.reason,
+        role: 'restricted',
+        caps: { canViewFinancials: false, canViewCostPrice: false, canViewCustomerPii: false },
+      };
+    }
+    if (session.isSuperAdmin) {
+      return {
+        allowed: true,
+        role: 'system_admin',
+        caps: { canViewFinancials: true, canViewCostPrice: true, canViewCustomerPii: true },
+      };
+    }
+    const mem = access.activeMembership;
+    if (mem) {
+      return {
+        allowed: true,
+        role: mem.role,
+        caps: {
+          canViewFinancials: mem.canViewFinancials,
+          canViewCostPrice: mem.canViewCostPrice,
+          canViewCustomerPii: mem.canViewCustomerPii,
+        },
+      };
+    }
+    const isMgr = session.role === 'manager';
+    return {
+      allowed: true,
+      role: isMgr ? 'company_ceo' : 'office_staff',
+      caps: {
+        canViewFinancials: isMgr,
+        canViewCostPrice: isMgr,
+        canViewCustomerPii: isMgr,
+      },
+    };
+  },
+  getErpPulseSnapshot: (caps) => {
+    const suite = readJsonFile<Record<string, unknown>>(ERP_SUITE_STATE_FILE, {});
+    const crm = readWorkspaceCrm();
+    const mc = normalizeStore(
+      readJsonFile(MULTI_COMPANY_STORE_FILE, createEmptyMultiCompanyStore())
+    );
+    const purchaseOrders = Array.isArray(suite.purchaseOrders)
+      ? (suite.purchaseOrders as Array<Record<string, unknown>>)
+      : [];
+    const salesOrders = Array.isArray(suite.salesOrders)
+      ? (suite.salesOrders as Array<Record<string, unknown>>)
+      : [];
+    const journals = Array.isArray(suite.journalEntries)
+      ? (suite.journalEntries as Array<Record<string, unknown>>)
+      : [];
+    const lockedPayroll = Array.isArray(suite.lockedPayrollPeriods)
+      ? (suite.lockedPayrollPeriods as Array<Record<string, unknown>>)
+      : [];
+    return {
+      workspaceMode: getWorkspaceMode(),
+      companyCount: mc.companies.length,
+      branchCount: mc.branches.length,
+      openLeadsCount: crm.leads.length,
+      openTasksCount: crm.tasks.length,
+      salesOrderCount: salesOrders.length,
+      purchaseOrderCount: purchaseOrders.length,
+      lockedPayrollPeriodsCount: lockedPayroll.length,
+      journalEntryCount: caps.canViewFinancials ? journals.length : 'RESTRICTED_BY_ROLE',
+      revenueTotalsIncluded: caps.canViewFinancials,
+      costPricesIncluded: caps.canViewCostPrice,
+      customerPiiIncluded: caps.canViewCustomerPii,
+      note: 'Grounded counts from live server storage. Do not fabricate VND amounts not explicitly shown.',
+    };
+  },
+  requireMemberSession,
+});
+
+app.get('/api/v2/health', (_req, res) => {
+  const v = readAppVersionManifest();
+  res.json({
+    ok: true,
+    service: 'NEXO Business OS API',
+    version: v.version,
+    buildNumber: v.buildNumber,
+    runtime: IS_VERCEL ? 'vercel-serverless' : 'node-server',
+    workspaceMode: getWorkspaceMode(),
+    persistence: IS_VERCEL ? 'ephemeral-tmp-warning' : 'local-disk-json',
+    features: {
+      multiCompanyApi: true,
+      groupControlTower: true,
+      unifiedMasterData: true,
+      saasEntitlements: true,
+      nexoAiCopilot: Boolean(process.env.GEMINI_API_KEY),
+    },
+  });
+});
+
 // Return clean JSON 404 for unmatched /api/* endpoints instead of falling through to SPA HTML
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'API endpoint không tồn tại.' });
@@ -21477,7 +21637,7 @@ export class ErrorOverlay {}
   }
 
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`KovaCRM server running on http://0.0.0.0:${PORT}`);
+    console.log(`NEXO Business OS server running on http://0.0.0.0:${PORT}`);
   });
 
   attachMeetWebSocketServer(server, {

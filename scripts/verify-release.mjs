@@ -76,6 +76,56 @@ async function run() {
     })
   );
 
+  results.push(
+    await check('V2.11 health & X-Request-Id header', async () => {
+      const res = await fetch(`${baseUrl}/api/v2/health`);
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
+      const reqId = res.headers.get('x-request-id');
+      if (!reqId) throw new Error('Missing X-Request-Id header');
+      const json = await res.json();
+      if (!json.features?.multiCompanyApi || !json.features?.unifiedMasterData || !json.features?.saasEntitlements) {
+        throw new Error('Missing V2.11 feature flags');
+      }
+      return `runtime=${json.runtime}, reqId=${reqId.slice(0, 12)}...`;
+    })
+  );
+
+  for (const [method, ep] of [
+    ['GET', '/api/v2/org/context'],
+    ['POST', '/api/v2/tenants'],
+    ['POST', '/api/v2/org/companies'],
+    ['GET', '/api/v2/group-tower/report'],
+    ['POST', '/api/v2/bridge/sanitize-context'],
+    ['GET', '/api/v2/master-data'],
+    ['POST', '/api/v2/master-data'],
+    ['GET', '/api/v2/billing/entitlements'],
+    ['POST', '/api/v2/billing/sandbox-intent'],
+    ['POST', '/api/v2/ai/copilot'],
+    ['GET', '/api/v2/ai/copilot/usage'],
+  ]) {
+    results.push(
+      await check(`V2.11 auth gate ${method} ${ep}`, async () => {
+        const res = await fetch(`${baseUrl}${ep}`, { method });
+        if (res.status !== 401) throw new Error(`Expected 401, got ${res.status}`);
+        return 'HTTP 401 protected';
+      })
+    );
+  }
+
+  results.push(
+    await check('V2.11 billing webhook rejects unconfigured/unsigned', async () => {
+      const res = await fetch(`${baseUrl}/api/v2/webhooks/billing`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventType: 'payment.succeeded' }),
+      });
+      if (res.status !== 401 && res.status !== 503) {
+        throw new Error(`Expected 401 or 503, got ${res.status}`);
+      }
+      return `HTTP ${res.status} rejected`;
+    })
+  );
+
   const failed = results.filter((x) => !x).length;
   console.log(`\nSummary: ${results.length - failed}/${results.length} checks passed.`);
   process.exit(failed > 0 ? 1 : 0);

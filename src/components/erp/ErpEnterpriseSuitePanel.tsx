@@ -2,7 +2,10 @@ import React, { useMemo, useState } from 'react';
 import {
   Activity,
   BarChart3,
+  Bot,
+  Building2,
   Crown,
+  Database,
   GitBranch,
   Landmark,
   Lock,
@@ -21,10 +24,17 @@ import { ErpEnterpriseOpsFinanceTab } from './ErpEnterpriseOpsFinanceTab';
 import { ErpWorkflowAutomationTab } from './ErpWorkflowAutomationTab';
 import { ErpDeliveryRouteCodHub } from './ErpDeliveryRouteCodHub';
 import { ErpExceptionCockpitTab } from './ErpExceptionCockpitTab';
+import { ErpGroupControlTowerPanel } from './ErpGroupControlTowerPanel';
+import { ErpUnifiedMasterDataPanel } from './ErpUnifiedMasterDataPanel';
+import { ErpWorkflowMatrixPanel } from './ErpWorkflowMatrixPanel';
+import { ErpAiCopilotDrawer } from './ErpAiCopilotDrawer';
 import type { ErpDetailTarget } from './ErpRecordDetailDrawer';
 
 type EnterpriseTab =
   | 'exceptions_hub'
+  | 'group_tower'
+  | 'master_data'
+  | 'workflow_matrix'
   | 'delivery_cod_ops'
   | 'control_analytics'
   | 'process_flowcharts'
@@ -51,6 +61,7 @@ export const ErpEnterpriseSuitePanel: React.FC<ErpEnterpriseSuitePanelProps> = (
   onOpenDetail,
 }) => {
   const [tab, setTab] = useState<EnterpriseTab>('exceptions_hub');
+  const [copilotOpen, setCopilotOpen] = useState(false);
 
   const counts = useMemo(() => {
     const activeRebates = (state.rebatePrograms || []).filter((r) => r.status !== 'settled').length;
@@ -82,6 +93,27 @@ export const ErpEnterpriseSuitePanel: React.FC<ErpEnterpriseSuitePanelProps> = (
             shortLabel: 'Ngoại lệ/3 bên',
             icon: ShieldAlert,
             tone: 'rose',
+          },
+          {
+            id: 'group_tower',
+            label: 'Tháp điều hành Tập đoàn & Đa pháp nhân',
+            shortLabel: 'Group Tower',
+            icon: Building2,
+            tone: 'indigo',
+          },
+          {
+            id: 'master_data',
+            label: 'Dữ liệu gốc Thống nhất (Master Data)',
+            shortLabel: 'Master Data',
+            icon: Database,
+            tone: 'sky',
+          },
+          {
+            id: 'workflow_matrix',
+            label: '9 Quy trình E2E & 10 Vai trò',
+            shortLabel: '9 Quy trình',
+            icon: GitBranch,
+            tone: 'emerald',
           },
           {
             id: 'delivery_cod_ops',
@@ -169,9 +201,19 @@ export const ErpEnterpriseSuitePanel: React.FC<ErpEnterpriseSuitePanelProps> = (
           },
         ]}
         rightSlot={
-          <div className="hidden xl:flex items-center gap-1.5 text-[11px] font-medium text-indigo-700 dark:text-indigo-300">
-            <Activity className="h-3.5 w-3.5" />
-            <span>Điều hành Cấp cao</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCopilotOpen(true)}
+              className="h-8 px-3 rounded-lg bg-[#0829BE] text-white text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Bot className="w-3.5 h-3.5 text-[#00CC83]" />
+              <span>NEXO Copilot</span>
+            </button>
+            <div className="hidden xl:flex items-center gap-1.5 text-[11px] font-medium text-[#0829BE]">
+              <Activity className="h-3.5 w-3.5" />
+              <span>V2.11</span>
+            </div>
           </div>
         }
       />
@@ -180,6 +222,17 @@ export const ErpEnterpriseSuitePanel: React.FC<ErpEnterpriseSuitePanelProps> = (
         <ErpExceptionCockpitTab
           state={state}
           onNavigateModule={onNavigateModule}
+        />
+      )}
+
+      {tab === 'group_tower' && <ErpGroupControlTowerPanel />}
+
+      {tab === 'master_data' && <ErpUnifiedMasterDataPanel />}
+
+      {tab === 'workflow_matrix' && (
+        <ErpWorkflowMatrixPanel
+          onNavigateModule={onNavigateModule}
+          onSelectEnterpriseTab={(nextTab) => setTab(nextTab as EnterpriseTab)}
         />
       )}
 
@@ -237,6 +290,11 @@ export const ErpEnterpriseSuitePanel: React.FC<ErpEnterpriseSuitePanelProps> = (
           onOpenDetail={onOpenDetail}
         />
       )}
+      <ErpAiCopilotDrawer
+        open={copilotOpen}
+        onClose={() => setCopilotOpen(false)}
+        onNavigateTab={(nextTab) => setTab(nextTab as EnterpriseTab)}
+      />
     </div>
   );
 };

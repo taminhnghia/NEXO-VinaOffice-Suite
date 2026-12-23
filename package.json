@@ -1,7 +1,7 @@
 {
   "name": "nexo-erp",
   "private": true,
-  "version": "2.10.0",
+  "version": "2.11.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
+    "test": "tsx --test tests/v211-security-and-domain.test.mjs",
+    "verify:release": "node scripts/verify-release.mjs",
     "version:sync": "node scripts/sync-version.mjs sync",
     "version:bump": "node scripts/sync-version.mjs"
   },
