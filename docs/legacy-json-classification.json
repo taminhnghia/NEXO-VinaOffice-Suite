@@ -1,0 +1,210 @@
+{
+  "generatedAt": "2026-12-23T08:30:20.581Z",
+  "version": "2.14.0",
+  "summary": {
+    "authoritative_business": {
+      "fileCount": 25,
+      "readCalls": 420,
+      "writeCalls": 379
+    },
+    "config_or_fixture": {
+      "fileCount": 1,
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    "cache_or_session": {
+      "fileCount": 0,
+      "readCalls": 0,
+      "writeCalls": 0
+    },
+    "v2_adapter_or_mixed": {
+      "fileCount": 4,
+      "readCalls": 9,
+      "writeCalls": 13
+    }
+  },
+  "totalReadCalls": 429,
+  "totalWriteCalls": 393,
+  "perFile": [
+    {
+      "file": "server.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 416,
+      "writeCalls": 351
+    },
+    {
+      "file": "server/ai/copilotRoutes.ts",
+      "bucket": "v2_adapter_or_mixed",
+      "readCalls": 2,
+      "writeCalls": 3
+    },
+    {
+      "file": "server/billing/billingRoutes.ts",
+      "bucket": "v2_adapter_or_mixed",
+      "readCalls": 4,
+      "writeCalls": 5
+    },
+    {
+      "file": "server/masterData/masterDataRoutes.ts",
+      "bucket": "v2_adapter_or_mixed",
+      "readCalls": 1,
+      "writeCalls": 1
+    },
+    {
+      "file": "server/tenants/tenantRoutes.ts",
+      "bucket": "v2_adapter_or_mixed",
+      "readCalls": 2,
+      "writeCalls": 4
+    },
+    {
+      "file": "serverErpCashRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpCatalogPricingRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpChainFinanceRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpChainRetailRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpDeliveryOpsRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpDmsGovRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpEnterpriseRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpExtendedRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpHrProfileRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpIntelligenceRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 1,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpMarketingAttendanceRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpProcSalesProRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpProductivityRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 1,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpRbacDemoRoutes.ts",
+      "bucket": "config_or_fixture",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 1,
+      "writeCalls": 2
+    },
+    {
+      "file": "serverErpStoreOmniRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpSupplyChainRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverErpWmsAcctProRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverInstallersRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverNexoApexRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverNexoFrontierRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverNexoHorizonRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    {
+      "file": "serverNexoTier1Routes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 1,
+      "writeCalls": 2
+    },
+    {
+      "file": "serverPosChainProRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 2
+    },
+    {
+      "file": "serverWms3plRoutes.ts",
+      "bucket": "authoritative_business",
+      "readCalls": 0,
+      "writeCalls": 2
+    }
+  ]
+}

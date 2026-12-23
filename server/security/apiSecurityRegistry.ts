@@ -73,6 +73,7 @@ const SECURITY_RULES: SecurityRule[] = [
   // Platform administration
   { pattern: /^\/api\/v2\/(observability|platform-admin)\//, classification: 'platform_admin', module: 'platform_admin', enforceStrict: true, description: 'Platform operations console' },
   { pattern: /^\/api\/v2\/billing\/refunds/, classification: 'platform_admin', module: 'billing', enforceStrict: true, description: 'Super Admin billing refund' },
+  { pattern: /^\/api\/v2\/billing\/manual-activation/, classification: 'platform_admin', module: 'billing', enforceStrict: true, description: 'Super Admin manual pilot subscription activation' },
   { pattern: /^\/api\/v2\/tenants\/[^/]+\/backup$/, classification: 'platform_admin', module: 'multi_tenant_org', enforceStrict: true, description: 'Encrypted tenant backup export' },
   { pattern: /^\/api\/admin\//, classification: 'platform_admin', module: 'platform_admin', enforceStrict: true, description: 'Legacy platform admin route' },
 

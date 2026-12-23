@@ -209,6 +209,21 @@ async function run() {
     })
   );
 
+  for (const [method, ep] of [
+    ['GET', '/api/v2/platform-admin/infrastructure'],
+    ['POST', '/api/v2/platform-admin/infrastructure/test'],
+    ['GET', '/api/v2/platform-admin/release-mode'],
+    ['POST', '/api/v2/billing/manual-activation'],
+  ]) {
+    results.push(
+      await check(`V2.14 auth gate ${method} ${ep}`, async () => {
+        const res = await fetch(`${baseUrl}${ep}`, { method });
+        if (res.status !== 401) throw new Error(`Expected 401, got ${res.status}`);
+        return 'HTTP 401 protected';
+      })
+    );
+  }
+
   const failed = results.filter((x) => !x).length;
   console.log(`\nSummary: ${results.length - failed}/${results.length} checks passed.`);
   process.exit(failed > 0 ? 1 : 0);

@@ -1,7 +1,7 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.13.0",
-  "buildNumber": 330,
+  "version": "2.14.0",
+  "buildNumber": 340,
   "releaseDate": "2026-12-23",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
@@ -9,6 +9,18 @@
   "commitSha": "",
   "releaseUrl": "",
   "history": [
+    {
+      "version": "2.14.0",
+      "date": "2026-12-23",
+      "title": "NEXO Business OS V2.14.0: Trình điều khiển PostgreSQL thật, Trung tâm Thiết lập Hạ tầng & Kích hoạt Pilot",
+      "highlights": [
+        "Tích hợp driver PostgreSQL thật (pg), connection pooling an toàn cho Vercel Serverless, TLS, timeout, transaction SERIALIZABLE, các repository SQL tham số hóa thực thụ (Sổ cái, Tồn kho nguyên tử, Audit log bất biến, Hóa đơn thủ công) và CLI chạy migration kèm script rollback cho cả 001 và 002.",
+        "Bổ sung migration 002_v214_fx_vinaoffice_billing.sql: bảng tỷ giá đa tiền tệ NUMERIC(20,8), lưu trữ phiên bản tài liệu VinaOffice gắn pháp nhân ERP, sổ hóa đơn pilot thủ công (tuyệt đối không lưu thông tin thẻ) và bảng theo dõi điểm dừng migration.",
+        "Ra mắt Trung tâm Thiết lập Hạ tầng 10 dịch vụ trong Platform Admin (ErpPlatformAdminPanel.tsx theo bảng màu phẳng chuẩn NEXO) với nút Test kết nối trực tiếp, chỉ hiển thị trạng thái (không lộ khóa bí mật) và cổng kiểm soát 5 chế độ phát hành chặn COMMERCIAL_PRODUCTION khi thiếu điều kiện bắt buộc.",
+        "Bổ sung endpoint duyệt kích hoạt gói pilot thủ công (/api/v2/billing/manual-activation) chỉ dành cho Super Admin, chặn dữ liệu thẻ và chống trùng mã đối soát (409), cùng đặc tả OpenAPI 3.1 cho hợp đồng đối tác NEXO One (docs/openapi-nexo-one-v1.json).",
+        "Phân loại toàn bộ 429 lệnh đọc / 393 lệnh ghi JSON legacy (docs/legacy-json-classification.json), rà soát data/nexo-initial-backup.json (xác nhận không được import vào frontend src/) và mở rộng kiểm thử tự động lên 17 bài test."
+      ]
+    },
     {
       "version": "2.13.0",
       "date": "2026-12-23",

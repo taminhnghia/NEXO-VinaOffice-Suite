@@ -1,0 +1,62 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NEXO One Partner Integration API",
+    "version": "1.0.0",
+    "description": "Versioned service-to-service integration contract between NEXO One (commercial distribution) and NEXO ERP (business operating system). Exposes zero customer financial or PII records. Payouts remain disabled until external billing reconciliation is verified."
+  },
+  "servers": [
+    { "url": "https://www.nexoerp.asia", "description": "Production" },
+    { "url": "https://staging.nexoerp.asia", "description": "Staging" }
+  ],
+  "paths": {
+    "/api/v2/nexo-one/public/catalog": {
+      "get": {
+        "summary": "Public product & subscription tier catalog",
+        "responses": {
+          "200": {
+            "description": "Catalog, supported events, and payoutsEnabled=false flag"
+          }
+        }
+      }
+    },
+    "/api/v2/nexo-one/webhooks/events": {
+      "post": {
+        "summary": "Signed S2S partner event ingestion",
+        "parameters": [
+          { "name": "X-Nexo-Timestamp", "in": "header", "required": true, "schema": { "type": "string" }, "description": "Unix seconds (±300s skew)" },
+          { "name": "X-Nexo-Signature", "in": "header", "required": true, "schema": { "type": "string" }, "description": "sha256=HMAC_SHA256(timestamp + '.' + rawBody, NEXO_ONE_SERVICE_SECRET)" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["eventType", "partnerId", "idempotencyKey"],
+                "properties": {
+                  "eventType": {
+                    "type": "string",
+                    "enum": ["lead.registered", "demo.requested", "referral.tracked", "onboarding.status_updated", "subscription.activated", "subscription.renewed", "commission.eligible"]
+                  },
+                  "partnerId": { "type": "string" },
+                  "idempotencyKey": { "type": "string" },
+                  "referralCode": { "type": "string" },
+                  "tenantId": { "type": "string" },
+                  "metadata": { "type": "object", "additionalProperties": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Event accepted (commission.eligible stored as pending_review)" },
+          "400": { "description": "Invalid timestamp, missing required fields, or unsupported event type" },
+          "401": { "description": "Invalid HMAC signature" },
+          "409": { "description": "Duplicate idempotencyKey replay rejected" },
+          "503": { "description": "NEXO_ONE_SERVICE_SECRET not configured" }
+        }
+      }
+    }
+  }
+}

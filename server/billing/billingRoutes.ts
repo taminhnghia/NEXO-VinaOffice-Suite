@@ -207,4 +207,70 @@ export function registerSaaSBillingRoutes(app: express.Express, deps: BillingRou
     deps.writeJsonFile(deps.getBillingEventsFilePath(), [evt, ...events]);
     res.status(201).json({ ok: true, mode: 'sandbox', refund: evt, reason });
   });
+
+  // Admin-approved manual pilot/invoice activation (NO card storage, full audit trail)
+  app.post('/api/v2/billing/manual-activation', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    if (!session.payload.isSuperAdmin) {
+      sendApiError(req, res, 403, 'PLATFORM_ADMIN_REQUIRED', 'Chỉ Super Admin được duyệt kích hoạt gói thủ công cho khách hàng pilot.');
+      return;
+    }
+    const rawKeys = Object.keys(req.body ?? {});
+    if (rawKeys.some((k) => /card|cvv|cvc|pan|iban|routing/i.test(k))) {
+      sendApiError(req, res, 400, 'CARD_DATA_FORBIDDEN', 'Hệ thống TUYỆT ĐỐI không nhận hoặc lưu thông tin thẻ ngân hàng.');
+      return;
+    }
+    const planId = String(req.body?.planId || '') as PlanId;
+    if (!PLAN_ENTITLEMENTS[planId]) {
+      sendApiError(req, res, 400, 'INVALID_PLAN', 'Gói dịch vụ không hợp lệ.');
+      return;
+    }
+    const paymentRef = sanitizeText(req.body?.paymentRef, 120);
+    const amountVnd = Number(req.body?.amountVnd);
+    const durationDays = Math.max(1, Math.min(366, Math.round(Number(req.body?.durationDays) || 30)));
+    const note = sanitizeText(req.body?.note, 300);
+    if (!paymentRef || !Number.isFinite(amountVnd) || amountVnd < 0 || note.length < 5) {
+      sendApiError(req, res, 400, 'INVALID_ACTIVATION', 'Cần mã đối soát paymentRef, amountVnd >= 0 và ghi chú (>= 5 ký tự).');
+      return;
+    }
+    const events = deps.readJsonFile<Array<BillingEventRecord & { paymentRef?: string; approvedBy?: string }>>(
+      deps.getBillingEventsFilePath(),
+      []
+    );
+    if (events.some((e) => e.paymentRef === paymentRef)) {
+      sendApiError(req, res, 409, 'DUPLICATE_PAYMENT_REF', 'Mã đối soát paymentRef đã được sử dụng trước đó.');
+      return;
+    }
+    const renewAt = new Date(Date.now() + durationDays * 86_400_000).toISOString();
+    deps.writeJsonFile(deps.getSubscriptionFilePath(), {
+      planId,
+      status: 'active',
+      renewAt,
+      activationSource: 'manual_admin_pilot',
+      paymentRef,
+      approvedBy: session.payload.sub,
+      updatedAt: new Date().toISOString(),
+    });
+    const evt = {
+      id: `mact_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`,
+      provider: 'manual_admin_reconciliation',
+      eventType: 'subscription.manual_pilot_activated',
+      orderCode: paymentRef,
+      paymentRef,
+      approvedBy: session.payload.sub,
+      amountVnd: Math.round(amountVnd),
+      verified: true,
+      mode: 'sandbox' as const,
+      receivedAt: new Date().toISOString(),
+    };
+    deps.writeJsonFile(deps.getBillingEventsFilePath(), [evt, ...events]);
+    res.status(201).json({
+      ok: true,
+      mode: 'manual_pilot',
+      subscription: { planId, status: 'active', renewAt, durationDays },
+      auditEvent: evt,
+      note,
+    });
+  });
 }

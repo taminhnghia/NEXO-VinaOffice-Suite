@@ -14,6 +14,7 @@ import {
 } from '../security/apiSecurityRegistry.js';
 import { RECOVERY_OBJECTIVES, getBackupEncryptionSecret } from '../persistence/backupService.js';
 import type { RealtimeConfigStatus } from '../realtime/realtimeProvider.js';
+import { inspectInfrastructureReadiness, resolveCurrentReleaseMode } from './infrastructureStatus.js';
 
 export interface IncidentRecord {
   id: string;
@@ -152,5 +153,25 @@ export function registerPlatformAdminRoutes(app: express.Express, deps: Platform
     } catch (err) {
       sendApiError(req, res, 400, 'BREAK_GLASS_INVALID', err instanceof Error ? err.message : 'Invalid break-glass request.');
     }
+  });
+
+  app.get('/api/v2/platform-admin/release-mode', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    res.json({ ok: true, mode: resolveCurrentReleaseMode() });
+  });
+
+  app.get('/api/v2/platform-admin/infrastructure', async (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const report = await inspectInfrastructureReadiness({ liveProbe: false });
+    res.json({ ok: true, ...report });
+  });
+
+  app.post('/api/v2/platform-admin/infrastructure/test', async (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const report = await inspectInfrastructureReadiness({ liveProbe: true });
+    res.json({ ok: true, ...report });
   });
 }

@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-23T07:13:33.212Z",
+  "generatedAt": "2026-12-23T08:30:47.136Z",
   "version": "2.13.0",
   "summary": {
-    "serverFilesScanned": 57,
-    "totalApiRoutes": 884,
-    "inlineAuthRoutes": 427,
-    "nonPublicRoutes": 845,
+    "serverFilesScanned": 59,
+    "totalApiRoutes": 888,
+    "inlineAuthRoutes": 431,
+    "nonPublicRoutes": 849,
     "nonPublicMissingInlineAuth": 420,
     "readJsonFileCalls": 429,
-    "writeJsonFileCalls": 391,
+    "writeJsonFileCalls": 393,
     "unclassifiedRoutes": 0,
     "byClassification": {
       "public": 39,
@@ -16,14 +16,14 @@
       "signed_webhook": 15,
       "company_scoped": 353,
       "branch_scoped": 68,
-      "platform_admin": 17,
-      "tenant_scoped": 10
+      "platform_admin": 20,
+      "tenant_scoped": 11
     },
     "byRisk": {
       "low": 34,
       "medium": 652,
-      "high": 166,
-      "critical": 32
+      "high": 167,
+      "critical": 35
     },
     "byModule": {
       "crm_legacy_core": 390,
@@ -34,9 +34,9 @@
       "pos_retail": 31,
       "finance_gl": 19,
       "erp_core": 142,
-      "platform_admin": 5,
+      "platform_admin": 8,
       "ai_copilot": 4,
-      "billing": 3,
+      "billing": 4,
       "billingroutes": 1,
       "transactionalroutes": 4,
       "master_data": 5,
@@ -6825,6 +6825,21 @@
       "risk": "critical"
     },
     {
+      "method": "POST",
+      "path": "/api/v2/billing/manual-activation",
+      "file": "server/billing/billingRoutes.ts",
+      "module": "billing",
+      "classification": "tenant_scoped",
+      "authRequired": true,
+      "authorizationAction": "create",
+      "scope": "tenant",
+      "hasInlineAuth": true,
+      "persistence": "storage_adapter_v2",
+      "migrationStatus": "v2_adapter_ready",
+      "testCoverage": "smoke_or_integration",
+      "risk": "high"
+    },
+    {
       "method": "GET",
       "path": "/api/v2/erp-tx/trial-balance",
       "file": "server/erp/transactionalRoutes.ts",
@@ -7112,6 +7127,51 @@
     {
       "method": "POST",
       "path": "/api/v2/platform-admin/break-glass",
+      "file": "server/platformAdmin/platformAdminRoutes.ts",
+      "module": "platform_admin",
+      "classification": "platform_admin",
+      "authRequired": true,
+      "authorizationAction": "create",
+      "scope": "platform",
+      "hasInlineAuth": true,
+      "persistence": "storage_adapter_v2",
+      "migrationStatus": "v2_adapter_ready",
+      "testCoverage": "smoke_or_integration",
+      "risk": "critical"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/platform-admin/release-mode",
+      "file": "server/platformAdmin/platformAdminRoutes.ts",
+      "module": "platform_admin",
+      "classification": "platform_admin",
+      "authRequired": true,
+      "authorizationAction": "read",
+      "scope": "platform",
+      "hasInlineAuth": true,
+      "persistence": "storage_adapter_v2",
+      "migrationStatus": "v2_adapter_ready",
+      "testCoverage": "smoke_or_integration",
+      "risk": "critical"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/platform-admin/infrastructure",
+      "file": "server/platformAdmin/platformAdminRoutes.ts",
+      "module": "platform_admin",
+      "classification": "platform_admin",
+      "authRequired": true,
+      "authorizationAction": "read",
+      "scope": "platform",
+      "hasInlineAuth": true,
+      "persistence": "storage_adapter_v2",
+      "migrationStatus": "v2_adapter_ready",
+      "testCoverage": "smoke_or_integration",
+      "risk": "critical"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/platform-admin/infrastructure/test",
       "file": "server/platformAdmin/platformAdminRoutes.ts",
       "module": "platform_admin",
       "classification": "platform_admin",
