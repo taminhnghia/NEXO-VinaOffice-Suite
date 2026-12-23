@@ -1,32 +1,28 @@
-name: NEXO Business OS CI
+name: NEXO Business OS CI Release Gate
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
-    branches: [main, master]
+    branches: [main]
 
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: TypeScript check (lint)
+      - run: npm ci
+      - name: Generate & verify API security inventory (0 unclassified)
+        run: node scripts/generate-api-inventory.mjs
+      - name: TypeScript type check
         run: npm run lint
-
-      - name: Unit & HTTP integration tests
+      - name: Automated unit, security, concurrency & HTTP integration tests
         run: npm test
-
-      - name: Production frontend build
+      - name: Production Vite build
         run: npm run build
+      - name: Migration dry-run check (non-destructive)
+        run: node scripts/migrate-json-modules.mjs --dry-run > /tmp/migration-dryrun.json && test -s /tmp/migration-dryrun.json

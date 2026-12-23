@@ -171,3 +171,48 @@ export function verifyOrderAmountCurrency(params: {
   }
   return { valid: true };
 }
+
+export type SubscriptionLifecycleState =
+  | 'trial'
+  | 'active'
+  | 'grace_period'
+  | 'suspended'
+  | 'renewed'
+  | 'cancelled';
+
+export const ALLOWED_LIFECYCLE_TRANSITIONS: Record<SubscriptionLifecycleState, SubscriptionLifecycleState[]> = {
+  trial: ['active', 'grace_period', 'suspended', 'cancelled'],
+  active: ['grace_period', 'renewed', 'suspended', 'cancelled'],
+  grace_period: ['renewed', 'active', 'suspended', 'cancelled'],
+  suspended: ['renewed', 'active', 'cancelled'],
+  renewed: ['active', 'grace_period', 'suspended', 'cancelled'],
+  cancelled: ['renewed', 'active'],
+};
+
+export function evaluateSubscriptionLifecyclePolicy(state: SubscriptionLifecycleState): {
+  state: SubscriptionLifecycleState;
+  canWriteBusinessTransactions: boolean;
+  canExportData: true;
+  canRecoverBackups: true;
+  notice: string;
+} {
+  const canWrite = state === 'trial' || state === 'active' || state === 'grace_period' || state === 'renewed';
+  return {
+    state,
+    canWriteBusinessTransactions: canWrite,
+    // Enterprise customer data sovereignty: export & recovery ALWAYS remain available
+    canExportData: true,
+    canRecoverBackups: true,
+    notice: canWrite
+      ? 'Thuê bao đang hoạt động bình thường.'
+      : 'Thuê bao tạm khóa ghi giao dịch mới, nhưng khách hàng vẫn giữ nguyên quyền xuất dữ liệu và khôi phục sao lưu.',
+  };
+}
+
+export function canTransitionSubscriptionState(
+  from: SubscriptionLifecycleState,
+  to: SubscriptionLifecycleState
+): boolean {
+  return ALLOWED_LIFECYCLE_TRANSITIONS[from]?.includes(to) ?? false;
+}
+

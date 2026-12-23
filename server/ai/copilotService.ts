@@ -148,3 +148,47 @@ export function pruneRetentionEntries<T extends { timestamp: string }>(
     return Number.isFinite(t) ? t >= cutoff : true;
   });
 }
+
+export type CopilotPersonaId =
+  | 'ceo'
+  | 'sales'
+  | 'purchasing'
+  | 'inventory'
+  | 'finance'
+  | 'hr'
+  | 'manufacturing'
+  | 'customer_service';
+
+export interface CopilotPersonaConfig {
+  id: CopilotPersonaId;
+  labelVi: string;
+  allowedTools: TrustedCopilotTool[];
+  requiresFinancialAccess: boolean;
+  requiresCostPriceAccess: boolean;
+}
+
+export const COPILOT_PERSONAS: Record<CopilotPersonaId, CopilotPersonaConfig> = {
+  ceo: { id: 'ceo', labelVi: 'Giám đốc Điều hành (CEO)', allowedTools: ['read_scoped_pulse', 'navigate_module', 'draft_approval_proposal'], requiresFinancialAccess: true, requiresCostPriceAccess: true },
+  sales: { id: 'sales', labelVi: 'Kinh doanh (Sales)', allowedTools: ['read_scoped_pulse', 'navigate_module'], requiresFinancialAccess: false, requiresCostPriceAccess: false },
+  purchasing: { id: 'purchasing', labelVi: 'Mua hàng (Purchasing)', allowedTools: ['read_scoped_pulse', 'navigate_module', 'draft_approval_proposal'], requiresFinancialAccess: false, requiresCostPriceAccess: true },
+  inventory: { id: 'inventory', labelVi: 'Kho vận (Inventory/WMS)', allowedTools: ['read_scoped_pulse', 'navigate_module'], requiresFinancialAccess: false, requiresCostPriceAccess: false },
+  finance: { id: 'finance', labelVi: 'Tài chính - Kế toán', allowedTools: ['read_scoped_pulse', 'navigate_module', 'draft_approval_proposal'], requiresFinancialAccess: true, requiresCostPriceAccess: true },
+  hr: { id: 'hr', labelVi: 'Nhân sự (HR)', allowedTools: ['read_scoped_pulse', 'navigate_module'], requiresFinancialAccess: false, requiresCostPriceAccess: false },
+  manufacturing: { id: 'manufacturing', labelVi: 'Sản xuất (MRP/QC)', allowedTools: ['read_scoped_pulse', 'navigate_module'], requiresFinancialAccess: false, requiresCostPriceAccess: false },
+  customer_service: { id: 'customer_service', labelVi: 'Chăm sóc Khách hàng', allowedTools: ['read_scoped_pulse', 'navigate_module'], requiresFinancialAccess: false, requiresCostPriceAccess: false },
+};
+
+export function buildGroundedCitationMetadata(params: {
+  sourceModule: string;
+  companyId: string | null;
+  calculationMethod: string;
+}) {
+  return {
+    sourceModule: params.sourceModule,
+    scopedCompanyId: params.companyId,
+    dataFreshnessAt: new Date().toISOString(),
+    calculationTransparency: params.calculationMethod,
+    disclaimer: 'Gợi ý AI chỉ mang tính tham khảo quản trị; mọi bút toán, thanh toán và điều chỉnh kho đều yêu cầu người dùng duyệt.',
+  };
+}
+

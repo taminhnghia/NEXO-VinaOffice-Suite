@@ -55,9 +55,15 @@ import {
 import { registerMasterDataRoutes } from './server/masterData/masterDataRoutes.js';
 import { registerSaaSBillingRoutes } from './server/billing/billingRoutes.js';
 import { registerNexoCopilotRoutes } from './server/ai/copilotRoutes.js';
-import { createConfiguredStorageAdapter } from './server/persistence/storageAdapter.js';
+import { assertProductionStorageReady, createConfiguredStorageAdapter } from './server/persistence/storageAdapter.js';
 import { getBackupEncryptionSecret, RECOVERY_OBJECTIVES } from './server/persistence/backupService.js';
 import { resolveRealtimeProviderConfig } from './server/realtime/realtimeProvider.js';
+import { createApiSecurityMiddleware, getSecurityRegistrySummary } from './server/security/apiSecurityRegistry.js';
+import { registerErpTransactionalRoutes } from './server/erp/transactionalRoutes.js';
+import { registerOnboardingRoutes } from './server/onboarding/onboardingRoutes.js';
+import { registerNexoOneRoutes } from './server/nexoOne/nexoOneRoutes.js';
+import { PLAN_ENTITLEMENTS } from './server/billing/billingService.js';
+import { registerPlatformAdminRoutes } from './server/platformAdmin/platformAdminRoutes.js';
 
 const __filename =
   typeof import.meta?.url === 'string' ? fileURLToPath(import.meta.url) : process.cwd();
@@ -86,6 +92,7 @@ app.use((req, res, next) => {
 const GZIP_CACHE_MAX = 24;
 const gzipEtagCache = new Map<string, Buffer>();
 app.use('/api', attachRequestContext);
+app.use('/api', createApiSecurityMiddleware());
 app.use('/api', (req, res, next) => {
   const acceptEnc = String(req.headers['accept-encoding'] || '');
   if (!acceptEnc.includes('gzip')) {
@@ -21414,6 +21421,7 @@ const BILLING_EVENTS_FILE = path.join(UPLOADS_DIR, 'billing-events.json');
 const AI_COPILOT_AUDIT_FILE = path.join(UPLOADS_DIR, 'ai-copilot-audit.json');
 const AI_COPILOT_APPROVALS_FILE = path.join(UPLOADS_DIR, 'ai-copilot-approvals.json');
 const storageAdapter = createConfiguredStorageAdapter(UPLOADS_DIR, IS_VERCEL);
+assertProductionStorageReady(storageAdapter);
 const realtimeConfig = resolveRealtimeProviderConfig(IS_VERCEL);
 
 registerMultiCompanyRoutes(app, {
@@ -21540,6 +21548,29 @@ registerNexoCopilotRoutes(app, {
   requireMemberSession,
 });
 
+registerErpTransactionalRoutes(app, {
+  storageAdapter,
+  loadMultiCompanyStore: () => normalizeStore(readJsonFile(MULTI_COMPANY_STORE_FILE, createEmptyMultiCompanyStore())),
+  requireMemberSession,
+});
+
+registerOnboardingRoutes(app, {
+  storageAdapter,
+  requireMemberSession,
+});
+
+registerNexoOneRoutes(app, {
+  storageAdapter,
+  getCatalog: () => PLAN_ENTITLEMENTS,
+});
+
+registerPlatformAdminRoutes(app, {
+  storageAdapter,
+  realtimeConfig,
+  loadMultiCompanyStore: () => normalizeStore(readJsonFile(MULTI_COMPANY_STORE_FILE, createEmptyMultiCompanyStore())),
+  requireManagerSession,
+});
+
 app.get('/api/v2/health', (_req, res) => {
   const v = readAppVersionManifest();
   const storageHealth = storageAdapter.health();
@@ -21552,13 +21583,19 @@ app.get('/api/v2/health', (_req, res) => {
     workspaceMode: getWorkspaceMode(),
     persistence: storageHealth.backend,
     persistenceDurable: storageHealth.durable,
+    distributedCas: storageHealth.distributedCas,
     realtimeMode: realtimeConfig.mode,
+    securityRegistry: getSecurityRegistrySummary(),
     features: {
       multiCompanyApi: true,
       groupControlTower: true,
       unifiedMasterData: true,
       saasEntitlements: true,
       nexoAiCopilot: Boolean(process.env.GEMINI_API_KEY),
+      transactionalErpV213: true,
+      nexoOneContracts: true,
+      commercialOnboarding: true,
+      platformAdminOps: true,
     },
   });
 });

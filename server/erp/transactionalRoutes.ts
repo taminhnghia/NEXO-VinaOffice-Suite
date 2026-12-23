@@ -1,0 +1,169 @@
+import type express from 'express';
+import { sanitizeText, sendApiError } from '../middleware/requestContext.js';
+import { createAuthorizedScopeMiddleware } from '../middleware/authz.js';
+import type { MultiCompanyStore, SessionIdentity } from '../tenants/types.js';
+import type { StorageAdapter } from '../persistence/storageAdapter.js';
+import {
+  computeTrialBalance,
+  createEmptyErpTransactionStore,
+  ErpTransactionError,
+  postBalancedJournalEntry,
+  reserveOrDeductStock,
+  reverseJournalEntry,
+  validateThreeWayMatch,
+  type ErpTransactionStore,
+} from './transactionalEngine.js';
+
+export interface ErpTransactionalRoutesDeps {
+  storageAdapter: StorageAdapter;
+  loadMultiCompanyStore: () => MultiCompanyStore;
+  requireMemberSession: (req: express.Request, res: express.Response) => { payload: SessionIdentity } | null;
+}
+
+const TX_STORE_KEY = 'erp_v213_transactions';
+
+export function registerErpTransactionalRoutes(app: express.Express, deps: ErpTransactionalRoutesDeps) {
+  const authz = createAuthorizedScopeMiddleware({
+    requireMemberSession: deps.requireMemberSession,
+    loadStore: deps.loadMultiCompanyStore,
+  });
+
+  app.get('/api/v2/erp-tx/trial-balance', authz({ requiredPermission: 'view_financials' }), async (req, res) => {
+    const tenantId = req.nexoContext?.tenantId;
+    const companyId = req.nexoContext?.companyId;
+    if (!tenantId || !companyId) {
+      sendApiError(req, res, 400, 'SCOPE_REQUIRED', 'Bắt buộc cung cấp tenantId và companyId.');
+      return;
+    }
+    const env = await deps.storageAdapter.get<ErpTransactionStore>(TX_STORE_KEY, createEmptyErpTransactionStore());
+    const periodCode = sanitizeText(req.query.periodCode, 16) || undefined;
+    res.json({
+      ok: true,
+      tenantId,
+      companyId,
+      periodCode,
+      disclaimer: 'MANAGEMENT_LEDGER_NON_STATUTORY',
+      trialBalance: computeTrialBalance(env.data, tenantId, companyId, periodCode),
+    });
+  });
+
+  app.post('/api/v2/erp-tx/journals/post', authz({ requiredPermission: 'approve_finance' }), async (req, res) => {
+    const tenantId = req.nexoContext?.tenantId;
+    const companyId = req.nexoContext?.companyId;
+    const actorId = req.nexoContext?.actorId || 'unknown';
+    if (!tenantId || !companyId) {
+      sendApiError(req, res, 400, 'SCOPE_REQUIRED', 'Bắt buộc cung cấp tenantId và companyId.');
+      return;
+    }
+    try {
+      const result = await deps.storageAdapter.withLock(`${TX_STORE_KEY}:${companyId}`, async () => {
+        const env = await deps.storageAdapter.get<ErpTransactionStore>(TX_STORE_KEY, createEmptyErpTransactionStore());
+        const posted = postBalancedJournalEntry(env.data, {
+          tenantId,
+          companyId,
+          periodCode: sanitizeText(req.body?.periodCode, 16),
+          sourceModule: req.body?.sourceModule || 'finance',
+          sourceDocId: sanitizeText(req.body?.sourceDocId, 64) || undefined,
+          currency: req.body?.currency || 'VND',
+          lines: req.body?.lines || [],
+          idempotencyKey: sanitizeText(req.body?.idempotencyKey, 128),
+          actorId,
+        });
+        await deps.storageAdapter.set(TX_STORE_KEY, env.data, { updatedBy: actorId });
+        return posted;
+      });
+      res.status(201).json({ ok: true, entry: result.entry });
+    } catch (err) {
+      if (err instanceof ErpTransactionError) {
+        sendApiError(req, res, err.status, err.code, err.message);
+        return;
+      }
+      sendApiError(req, res, 500, 'JOURNAL_POST_FAILED', err instanceof Error ? err.message : 'Posting failed.');
+    }
+  });
+
+  app.post('/api/v2/erp-tx/journals/:id/reverse', authz({ requiredPermission: 'approve_finance' }), async (req, res) => {
+    const tenantId = req.nexoContext?.tenantId;
+    const companyId = req.nexoContext?.companyId;
+    const actorId = req.nexoContext?.actorId || 'unknown';
+    if (!tenantId || !companyId) {
+      sendApiError(req, res, 400, 'SCOPE_REQUIRED', 'Bắt buộc cung cấp tenantId và companyId.');
+      return;
+    }
+    try {
+      const reversal = await deps.storageAdapter.withLock(`${TX_STORE_KEY}:${companyId}`, async () => {
+        const env = await deps.storageAdapter.get<ErpTransactionStore>(TX_STORE_KEY, createEmptyErpTransactionStore());
+        const rev = reverseJournalEntry(env.data, {
+          tenantId,
+          companyId,
+          originalEntryId: sanitizeText(req.params.id, 64),
+          reversalPeriodCode: sanitizeText(req.body?.reversalPeriodCode, 16),
+          idempotencyKey: sanitizeText(req.body?.idempotencyKey, 128),
+          actorId,
+        });
+        await deps.storageAdapter.set(TX_STORE_KEY, env.data, { updatedBy: actorId });
+        return rev;
+      });
+      res.status(201).json({ ok: true, reversal });
+    } catch (err) {
+      if (err instanceof ErpTransactionError) {
+        sendApiError(req, res, err.status, err.code, err.message);
+        return;
+      }
+      sendApiError(req, res, 500, 'JOURNAL_REVERSE_FAILED', err instanceof Error ? err.message : 'Reverse failed.');
+    }
+  });
+
+  app.post('/api/v2/erp-tx/stock/mutate', authz({}), async (req, res) => {
+    const tenantId = req.nexoContext?.tenantId;
+    const companyId = req.nexoContext?.companyId;
+    const actorId = req.nexoContext?.actorId || 'unknown';
+    if (!tenantId || !companyId) {
+      sendApiError(req, res, 400, 'SCOPE_REQUIRED', 'Bắt buộc cung cấp tenantId và companyId.');
+      return;
+    }
+    const sku = sanitizeText(req.body?.sku, 80);
+    const warehouseId = sanitizeText(req.body?.warehouseId, 64);
+    try {
+      const balance = await deps.storageAdapter.withLock(`${TX_STORE_KEY}:stock:${companyId}:${warehouseId}:${sku}`, async () => {
+        const env = await deps.storageAdapter.get<ErpTransactionStore>(TX_STORE_KEY, createEmptyErpTransactionStore());
+        const nextBal = reserveOrDeductStock(env.data, {
+          tenantId,
+          companyId,
+          warehouseId,
+          sku,
+          lotCode: sanitizeText(req.body?.lotCode, 64) || undefined,
+          qty: Number(req.body?.qty),
+          mode: req.body?.mode || 'reserve',
+          refDocId: sanitizeText(req.body?.refDocId, 64) || 'manual',
+        });
+        await deps.storageAdapter.set(TX_STORE_KEY, env.data, { updatedBy: actorId });
+        return nextBal;
+      });
+      res.json({ ok: true, balance });
+    } catch (err) {
+      if (err instanceof ErpTransactionError) {
+        sendApiError(req, res, err.status, err.code, err.message);
+        return;
+      }
+      sendApiError(req, res, 500, 'STOCK_MUTATE_FAILED', err instanceof Error ? err.message : 'Stock mutation failed.');
+    }
+  });
+
+  app.post('/api/v2/erp-tx/three-way-match', authz({}), (req, res) => {
+    try {
+      const match = validateThreeWayMatch({
+        poQty: Number(req.body?.poQty),
+        grnQty: Number(req.body?.grnQty),
+        invoiceQty: Number(req.body?.invoiceQty),
+        poUnitPriceMinor: req.body?.poUnitPriceMinor,
+        invoiceUnitPriceMinor: req.body?.invoiceUnitPriceMinor,
+        currency: req.body?.currency || 'VND',
+        qtyTolerance: Number(req.body?.qtyTolerance || 0),
+      });
+      res.json({ ok: true, match });
+    } catch (err) {
+      sendApiError(req, res, 400, 'MATCH_VALIDATION_ERROR', err instanceof Error ? err.message : 'Invalid match payload.');
+    }
+  });
+}

@@ -153,6 +153,62 @@ async function run() {
     })
   );
 
+  for (const [method, ep] of [
+    ['GET', '/api/v2/platform-admin/overview'],
+    ['GET', '/api/v2/platform-admin/incidents'],
+    ['POST', '/api/v2/platform-admin/break-glass'],
+    ['GET', '/api/v2/erp-tx/trial-balance'],
+    ['POST', '/api/v2/erp-tx/journals/post'],
+    ['POST', '/api/v2/erp-tx/stock/mutate'],
+    ['GET', '/api/v2/onboarding/status'],
+  ]) {
+    results.push(
+      await check(`V2.13 auth gate ${method} ${ep}`, async () => {
+        const res = await fetch(`${baseUrl}${ep}`, { method });
+        if (res.status !== 401) throw new Error(`Expected 401, got ${res.status}`);
+        return 'HTTP 401 protected';
+      })
+    );
+  }
+
+  results.push(
+    await check('V2.13 public onboarding templates & NEXO One catalog', async () => {
+      const [onb, n1] = await Promise.all([
+        fetch(`${baseUrl}/api/v2/onboarding/templates`),
+        fetch(`${baseUrl}/api/v2/nexo-one/public/catalog`),
+      ]);
+      if (onb.status !== 200 || n1.status !== 200) throw new Error(`HTTP ${onb.status}/${n1.status}`);
+      const onbJson = await onb.json();
+      const n1Json = await n1.json();
+      if ((onbJson.templates || []).length !== 6 || n1Json.payoutsEnabled !== false) {
+        throw new Error('Unexpected templates count or payouts flag');
+      }
+      return `templates=6, nexoOnePayouts=false, class=${onb.headers.get('x-nexo-security-class')}`;
+    })
+  );
+
+  results.push(
+    await check('V2.13 NEXO One webhook rejects unsigned request', async () => {
+      const res = await fetch(`${baseUrl}/api/v2/nexo-one/webhooks/events`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventType: 'lead.registered', partnerId: 'p1', idempotencyKey: 'k1' }),
+      });
+      if (![400, 401, 503].includes(res.status)) throw new Error(`Expected 400/401/503, got ${res.status}`);
+      return `HTTP ${res.status} rejected`;
+    })
+  );
+
+  results.push(
+    await check('V2.13 scope conflict rejected with HTTP 400', async () => {
+      const res = await fetch(`${baseUrl}/api/v2/erp-tx/trial-balance?companyId=cmp_a`, {
+        headers: { 'X-Company-Id': 'cmp_b' },
+      });
+      if (res.status !== 400) throw new Error(`Expected 400 SCOPE_CONFLICT, got ${res.status}`);
+      return 'HTTP 400 SCOPE_CONFLICT';
+    })
+  );
+
   const failed = results.filter((x) => !x).length;
   console.log(`\nSummary: ${results.length - failed}/${results.length} checks passed.`);
   process.exit(failed > 0 ? 1 : 0);

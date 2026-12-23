@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { memberAuthFetch, setActiveOrgContext } from '../../utils/memberAuth';
 import { safeReadApiJson } from '../../utils/safeApiJson';
+const LazyPlatformAdminPanel = React.lazy(() => import('./ErpPlatformAdminPanel'));
 
 interface OrgContextResponse {
   [key: string]: unknown;
@@ -488,6 +489,11 @@ export const ErpGroupControlTowerPanel: React.FC = () => {
           </pre>
         )}
       </div>
+
+      {/* V2.13 Platform Operations & Zero-Trust Console */}
+      <React.Suspense fallback={<div className="text-xs text-slate-500 p-4">Đang tải bảng vận hành nền tảng...</div>}>
+        <LazyPlatformAdminPanel />
+      </React.Suspense>
     </div>
   );
 };

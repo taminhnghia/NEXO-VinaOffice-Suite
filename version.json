@@ -1,7 +1,7 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.12.0",
-  "buildNumber": 320,
+  "version": "2.13.0",
+  "buildNumber": 330,
   "releaseDate": "2026-12-23",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
@@ -9,6 +9,19 @@
   "commitSha": "",
   "releaseUrl": "",
   "history": [
+    {
+      "version": "2.13.0",
+      "date": "2026-12-23",
+      "title": "NEXO Business OS V2.13.0: Di chuyển Dữ liệu Doanh nghiệp, Bảo mật Zero-Trust, Giao dịch Nguyên tử & Hợp đồng NEXO One",
+      "highlights": [
+        "Kiểm kê lại toàn bộ 869 API route từ 50 tệp server (0 route chưa phân loại trong danh mục docs/api-security-inventory.json) và triển khai middleware API Security Registry tập trung 8 nhóm quyền, chặn xung đột phạm vi header/query/body (400 SCOPE_CONFLICT), cơ chế break-glass có kiểm toán và unified client src/utils/apiClient.ts.",
+        "Khắc phục đồng thời phân tán trên UpstashRedisKvAdapter bằng script Redis Lua Compare-And-Set (EVAL) nguyên tử, khóa phân tán NX/PX kèm compare-and-delete unlock, khóa lưu trữ chống va chạm SHA-256 và phân biệt rạch ròi bản ghi trống với lỗi hỏng dữ liệu (StorageCorruptionError).",
+        "Xây dựng kiến trúc CSDL PostgreSQL quan hệ (database/migrations/001_v213_enterprise_schema.sql) dùng số nguyên BIGINT chống sai số dấu phẩy động, giao diện repository gõ kiểu, script di chuyển 12 phân hệ kèm đối soát Nợ/Có và rollback (scripts/migrate-json-modules.mjs) và dự thảo firestore.rules.v2.13.draft.",
+        "Ra mắt lõi giao dịch kế toán kép nguyên tử (/api/v2/erp-tx/*): khóa kỳ, chống ghi trùng idempotency, đảo bút toán bất biến, giữ chỗ tồn kho cấm xuất âm và đối chiếu 3 bên PO-GRN-Hóa đơn.",
+        "Bổ sung hợp đồng tích hợp đối tác NEXO One S2S (/api/v2/nexo-one/*) xác thực HMAC-SHA256 + timestamp + chống phát lại 409 (tách hoàn toàn dữ liệu tài chính/PII khách hàng), hành trình Onboarding 6 mẫu ngành nghề, vòng đời gói cước 6 trạng thái bảo toàn quyền xuất dữ liệu và bảng Vận hành Nền tảng Zero-Trust.",
+        "Mở rộng bộ kiểm thử tự động lên 13 bài test, kiểm tra smoke phát hành V2.13.0 và hoàn thiện bộ 10 báo cáo V2.13.0. Lưu ý: việc cắt sang PostgreSQL thực tế, di chuyển 450 lệnh fetch cũ phía client, kiểm thử Firebase Emulator và cổng thanh toán thật vẫn là điều kiện tiên quyết trước khi mở rộng đa khách hàng quy mô lớn."
+      ]
+    },
     {
       "version": "2.12.0",
       "date": "2026-12-23",
