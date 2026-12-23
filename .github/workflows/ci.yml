@@ -26,16 +26,19 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Setup Bun (unified package manager matching bun.lock)
+      - name: Setup Bun 1.4.5 (pinned to match repository lockfile)
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: '1.4.5'
 
       - name: Install dependencies (frozen bun.lock)
         run: bun install --frozen-lockfile
 
       - name: Generate & verify API security inventory (0 unclassified)
         run: node scripts/generate-api-inventory.mjs
+
+      - name: Validate release metadata consistency
+        run: node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));const v=JSON.parse(fs.readFileSync('version.json','utf8'));const pv=JSON.parse(fs.readFileSync('public/version.json','utf8'));if(p.version!==v.version||v.version!==pv.version){console.error('Version mismatch:',p.version,v.version,pv.version);process.exit(1);}console.log('Version aligned:',v.version,'build #'+v.buildNumber);"
 
       - name: TypeScript type check
         run: bun run lint
@@ -51,3 +54,79 @@ jobs:
 
       - name: Verify PostgreSQL migration CLI syntax & status
         run: node scripts/run-pg-migrations.mjs --status
+
+  postgres-redis-integration:
+    name: PostgreSQL 16 & Redis 7 Migration Verification
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: nexo
+          POSTGRES_PASSWORD: nexo_ci_password
+          POSTGRES_DB: nexo_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U nexo -d nexo_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Bun 1.4.5
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+
+      - name: Install dependencies (frozen bun.lock)
+        run: bun install --frozen-lockfile
+
+      - name: Apply migrations 001 -> 002 -> 003 against CI PostgreSQL
+        env:
+          DATABASE_URL: postgresql://nexo:nexo_ci_password@127.0.0.1:5432/nexo_ci
+          PG_SSL: 'false'
+        run: |
+          node scripts/run-pg-migrations.mjs --up
+          node scripts/run-pg-migrations.mjs --status
+
+  firebase-emulator-check:
+    name: Java 17 & Firestore Rules Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 17 (required for Firebase Emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Validate Firestore rules draft presence & Java runtime
+        run: |
+          java -version
+          test -s docs/firestore.rules.v2.13.draft
+          test -s firestore.rules
+          echo "Java 17 & Firestore rules files verified."

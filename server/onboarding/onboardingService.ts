@@ -4,7 +4,8 @@ export type IndustryTemplateId =
   | 'fmcg'
   | 'manufacturing'
   | 'services'
-  | 'multi_company_group';
+  | 'multi_company_group'
+  | 'roar_coffee_fmcg';
 
 export interface IndustryTemplate {
   id: IndustryTemplateId;
@@ -13,6 +14,11 @@ export interface IndustryTemplate {
   defaultModules: string[];
   recommendedChartOfAccounts: 'TT200' | 'TT133';
   sampleSteps: string[];
+  autoSeed?: boolean;
+  containsRealFinancialData?: boolean;
+  excelImportReady?: boolean;
+  reusableForFmcg?: boolean;
+  masterDataDomains?: string[];
 }
 
 export const INDUSTRY_TEMPLATES: IndustryTemplate[] = [
@@ -63,6 +69,49 @@ export const INDUSTRY_TEMPLATES: IndustryTemplate[] = [
     defaultModules: ['group_tower', 'master_data', 'sales', 'purchasing', 'inventory', 'finance_gl', 'hrm', 'vinaoffice'],
     recommendedChartOfAccounts: 'TT200',
     sampleSteps: ['Tạo các pháp nhân & chi nhánh', 'Phân quyền userId theo công ty', 'Xuất bản Master Data tập đoàn', 'Đối chiếu giao dịch nội bộ'],
+  },
+  {
+    id: 'roar_coffee_fmcg',
+    name: 'Cà phê Rang xay & FMCG (ROAR Coffee Template)',
+    description: 'Mẫu pilot tùy chọn cho doanh nghiệp sản xuất – rang xay – đóng gói và phân phối cà phê/FMCG (không chứa số liệu tài chính mẫu, không tự động gieo vào production).',
+    defaultModules: [
+      'bom',
+      'mrp',
+      'qc',
+      'inventory_fefo',
+      'purchasing',
+      'dms',
+      'sales',
+      'delivery',
+      'finance_gl',
+      'hrm',
+      'vinaoffice',
+      'group_tower',
+    ],
+    recommendedChartOfAccounts: 'TT200',
+    autoSeed: false,
+    containsRealFinancialData: false,
+    excelImportReady: true,
+    reusableForFmcg: true,
+    masterDataDomains: [
+      'raw_green_coffee_materials',
+      'finished_roasted_products',
+      'product_variants',
+      'roasting_bom_and_yield',
+      'packaging_materials',
+      'warehouses_and_fefo_lots',
+      'wholesale_retail_price_lists',
+      'distributors_and_sales_channels',
+      'manufacturing_cost_centers',
+      'sales_marketing_budgets',
+    ],
+    sampleSteps: [
+      'Import danh mục nhân xanh, bao bì & thành phẩm từ Excel đã duyệt',
+      'Cấu hình BOM rang xay, hao hụt & kiểm tra chất lượng QC',
+      'Thiết lập kho nguyên liệu/thành phẩm FEFO & bảng giá sỉ/lẻ',
+      'Khai báo nhà phân phối, kênh bán hàng & trung tâm chi phí',
+      'Nhập số dư đầu kỳ được phê duyệt và chạy đơn thử trên tenant cô lập',
+    ],
   },
 ];
 

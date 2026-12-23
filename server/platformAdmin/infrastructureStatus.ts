@@ -16,6 +16,13 @@ export type ServiceHealthState =
   | 'degraded'
   | 'error';
 
+export type CanonicalServiceState =
+  | 'NOT_CONFIGURED'
+  | 'CONFIGURED_NOT_VERIFIED'
+  | 'CONNECTED_VERIFIED'
+  | 'DEGRADED'
+  | 'FAILED';
+
 export interface InfrastructureServiceCheck {
   id:
     | 'postgresql'
@@ -23,6 +30,7 @@ export interface InfrastructureServiceCheck {
     | 'firebase_auth'
     | 'firestore'
     | 'object_storage'
+    | 'email_provider'
     | 'backup_encryption'
     | 'session_security'
     | 'nexo_one'
@@ -32,10 +40,20 @@ export interface InfrastructureServiceCheck {
   label: string;
   requiredForCommercial: boolean;
   status: ServiceHealthState;
+  canonicalStatus: CanonicalServiceState;
   latencyMs?: number;
   lastCheckedAt: string;
   detail: string;
   setupHint: string;
+  envVars: string[];
+}
+
+function toCanonicalState(s: ServiceHealthState): CanonicalServiceState {
+  if (s === 'not_configured') return 'NOT_CONFIGURED';
+  if (s === 'configured_unverified') return 'CONFIGURED_NOT_VERIFIED';
+  if (s === 'connected_verified') return 'CONNECTED_VERIFIED';
+  if (s === 'degraded') return 'DEGRADED';
+  return 'FAILED';
 }
 
 export interface ReleaseReadinessGate {
@@ -128,7 +146,9 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
   const payOk = Boolean(process.env.NEXO_PAYMENT_WEBHOOK_SECRET || process.env.KOVA_WEBHOOK_SECRET);
   const zeroTrustAll = process.env.NEXO_ZERO_TRUST_ENFORCE_ALL === 'true';
 
-  const services: InfrastructureServiceCheck[] = [
+  const emailOk = Boolean(process.env.RESEND_API_KEY || process.env.EMAIL_PROVIDER_API_KEY || process.env.SMTP_HOST);
+
+  const rawServices: Array<Omit<InfrastructureServiceCheck, 'canonicalStatus'>> = [
     {
       id: 'postgresql',
       label: 'PostgreSQL (Dữ liệu nghiệp vụ chính)',
@@ -138,6 +158,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: pgDetail,
       setupHint: 'Thiết lập DATABASE_URL (Neon/managed Postgres) và chạy node scripts/run-pg-migrations.mjs --up.',
+      envVars: ['DATABASE_URL', 'PG_SSL', 'PG_POOL_MAX'],
     },
     {
       id: 'upstash_redis',
@@ -148,6 +169,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: redisDetail,
       setupHint: 'Thiết lập UPSTASH_REDIS_REST_URL và UPSTASH_REDIS_REST_TOKEN.',
+      envVars: ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
     },
     {
       id: 'firebase_auth',
@@ -157,6 +179,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: fbConfigured ? 'Đã khai báo Firebase project ID.' : 'Chưa khai báo FIREBASE_PROJECT_ID / VITE_FIREBASE_PROJECT_ID.',
       setupHint: 'Kiểm tra firebase-applet-config.json và Authorized Domains.',
+      envVars: ['FIREBASE_PROJECT_ID', 'VITE_FIREBASE_PROJECT_ID'],
     },
     {
       id: 'firestore',
@@ -166,6 +189,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: fbConfigured ? 'Bản dự thảo docs/firestore.rules.v2.13.draft chờ chạy Emulator (thiếu Java runtime).' : 'Chưa cấu hình Firestore.',
       setupHint: 'Chạy Firebase Emulator trên máy/CI có Java 17+ theo tests/firestore-rules-spec.md.',
+      envVars: ['FIREBASE_PROJECT_ID'],
     },
     {
       id: 'object_storage',
@@ -175,6 +199,17 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: objConfigured ? 'Đã cấu hình bucket lưu trữ đính kèm.' : 'Chưa cấu hình OBJECT_STORAGE_BUCKET.',
       setupHint: 'Thiết lập Cloudflare R2 / S3 / GCS cho tệp VinaOffice & đính kèm ERP bền vững.',
+      envVars: ['OBJECT_STORAGE_BUCKET'],
+    },
+    {
+      id: 'email_provider',
+      label: 'Email / Notification Provider',
+      requiredForCommercial: false,
+      status: emailOk ? 'configured_unverified' : 'not_configured',
+      lastCheckedAt: nowIso,
+      detail: emailOk ? 'Đã khai báo cấu hình gửi Email (chưa kiểm tra gửi thật).' : 'Chưa cấu hình RESEND_API_KEY / EMAIL_PROVIDER_API_KEY / SMTP_HOST.',
+      setupHint: 'Thiết lập dịch vụ email giao dịch cho mời thành viên, duyệt phiếu và cảnh báo.',
+      envVars: ['RESEND_API_KEY', 'EMAIL_PROVIDER_API_KEY', 'SMTP_HOST'],
     },
     {
       id: 'backup_encryption',
@@ -184,6 +219,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: backupOk ? 'BACKUP_ENCRYPTION_KEY đạt chuẩn >= 16 ký tự.' : 'Chưa cấu hình BACKUP_ENCRYPTION_KEY.',
       setupHint: 'Đặt chuỗi ngẫu nhiên >= 32 ký tự trong biến môi trường server.',
+      envVars: ['BACKUP_ENCRYPTION_KEY'],
     },
     {
       id: 'session_security',
@@ -193,6 +229,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: sessionSecretOk ? 'SESSION_SECRET đạt chuẩn >= 32 ký tự.' : 'Chưa đặt SESSION_SECRET cố định (đang dùng khóa tạm theo tiến trình).',
       setupHint: 'Tạo chuỗi hex 64 ký tự và cấu hình SESSION_SECRET trên Vercel/server.',
+      envVars: ['SESSION_SECRET'],
     },
     {
       id: 'nexo_one',
@@ -202,6 +239,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: nexoOneOk ? 'Đã cấu hình NEXO_ONE_SERVICE_SECRET.' : 'Chưa cấu hình NEXO_ONE_SERVICE_SECRET (hoa hồng tắt).',
       setupHint: 'Đồng bộ khóa HMAC với nền tảng https://nexoone.asia/.',
+      envVars: ['NEXO_ONE_SERVICE_SECRET'],
     },
     {
       id: 'ai_provider',
@@ -211,6 +249,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: aiOk ? `Model cấu hình: ${process.env.NEXO_AI_MODEL || 'gemini-helium'}.` : 'Chưa cấu hình GEMINI_API_KEY.',
       setupHint: 'Cấu hình GEMINI_API_KEY phía server (không bao giờ đưa ra trình duyệt).',
+      envVars: ['GEMINI_API_KEY', 'NEXO_AI_MODEL'],
     },
     {
       id: 'realtime_provider',
@@ -220,6 +259,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: `Chế độ hiện tại: ${rt.mode}.`,
       setupHint: 'Trên Vercel Serverless, đặt NEXO_REALTIME_WS_URL (wss://...) cho cộng tác trực tiếp.',
+      envVars: ['NEXO_REALTIME_WS_URL'],
     },
     {
       id: 'payment_gateway',
@@ -229,8 +269,13 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: payOk ? 'Webhook secret đã khai báo (chế độ sandbox vẫn giữ an toàn).' : 'Chưa kích hoạt cổng thanh toán thật — dùng duyệt hóa đơn pilot thủ công.',
       setupHint: 'Hoàn tất đối soát merchant trước khi bật thanh toán trực tuyến.',
+      envVars: ['NEXO_PAYMENT_WEBHOOK_SECRET'],
     },
   ];
+  const services: InfrastructureServiceCheck[] = rawServices.map((s) => ({
+    ...s,
+    canonicalStatus: toCanonicalState(s.status),
+  }));
 
   // Commercial production strictly requires verified live connectivity — env var presence alone is NOT enough!
   const blockers: string[] = [];

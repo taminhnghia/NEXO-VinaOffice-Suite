@@ -58,8 +58,10 @@ test('V2.15 Phase 06: Group Consolidation computes exact-integer P&L, Balance Sh
       },
     ],
     eliminations: [
-      { id: 'ic_1', fromCompanyId: 'cmp_a', toCompanyId: 'cmp_b', type: 'ic_sale', amountMinor: '200000000' },
-      { id: 'ic_2', fromCompanyId: 'cmp_a', toCompanyId: 'cmp_b', type: 'ic_receivable', amountMinor: '50000000' },
+      { id: 'ic_1s', transactionId: 'TX-200', fromCompanyId: 'cmp_a', toCompanyId: 'cmp_b', type: 'ic_sale', amountMinor: '200000000' },
+      { id: 'ic_1b', transactionId: 'TX-200', fromCompanyId: 'cmp_b', toCompanyId: 'cmp_a', type: 'ic_purchase', amountMinor: '200000000' },
+      { id: 'ic_2s', transactionId: 'AR-50', fromCompanyId: 'cmp_a', toCompanyId: 'cmp_b', type: 'ic_receivable', amountMinor: '50000000' },
+      { id: 'ic_2b', transactionId: 'AR-50', fromCompanyId: 'cmp_b', toCompanyId: 'cmp_a', type: 'ic_payable', amountMinor: '50000000' },
     ],
   });
 
@@ -134,7 +136,7 @@ test('V2.15 Phase 11: Env vars alone never unlock COMMERCIAL_PRODUCTION without 
     // Missing DB -> blocked
     delete process.env.DATABASE_URL;
     const blocked = await inspectInfrastructureReadiness({ liveProbe: false });
-    assert.equal(blocked.services.length, 11);
+    assert.equal(blocked.services.length, 12);
     assert.equal(blocked.operationalReadiness, 'blocked');
     assert.equal(blocked.commercialProductionAllowed, false);
     assert.ok(blocked.services.every((s) => Boolean(s.lastCheckedAt)));

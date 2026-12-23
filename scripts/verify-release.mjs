@@ -180,10 +180,10 @@ async function run() {
       if (onb.status !== 200 || n1.status !== 200) throw new Error(`HTTP ${onb.status}/${n1.status}`);
       const onbJson = await onb.json();
       const n1Json = await n1.json();
-      if ((onbJson.templates || []).length !== 6 || n1Json.payoutsEnabled !== false) {
+      if ((onbJson.templates || []).length !== 7 || n1Json.payoutsEnabled !== false) {
         throw new Error('Unexpected templates count or payouts flag');
       }
-      return `templates=6, nexoOnePayouts=false, class=${onb.headers.get('x-nexo-security-class')}`;
+      return `templates=7, nexoOnePayouts=false, class=${onb.headers.get('x-nexo-security-class')}`;
     })
   );
 

@@ -265,7 +265,7 @@ test('V2.13 Phase 07: Balanced GL posting, duplicate block, closed period, immut
 });
 
 test('V2.13 Phase 10/11/12: NEXO One HMAC/replay/PII stripping, onboarding templates, and billing 6-state lifecycle', async () => {
-  assert.equal(INDUSTRY_TEMPLATES.length, 6);
+  assert.equal(INDUSTRY_TEMPLATES.length, 7);
   assert.equal(ONBOARDING_JOURNEY_STAGES.length, 11);
 
   assert.equal(canTransitionSubscriptionState('trial', 'active'), true);

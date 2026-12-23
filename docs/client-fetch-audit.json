@@ -1,0 +1,73 @@
+{
+  "generatedAt": "2026-12-23T09:31:13.979Z",
+  "totalPlainFetchCalls": 479,
+  "byCategory": {
+    "authenticated_legacy": 471,
+    "public": 1,
+    "external": 7
+  },
+  "sampleByCategory": {
+    "authenticated_legacy": [
+      {
+        "file": "src/App.tsx",
+        "line": 797,
+        "snippet": "const res = await fetch('/api/media');"
+      },
+      {
+        "file": "src/App.tsx",
+        "line": 808,
+        "snippet": "const res = await fetch('/api/inventory');"
+      },
+      {
+        "file": "src/App.tsx",
+        "line": 819,
+        "snippet": "const res = await fetch('/api/targets');"
+      },
+      {
+        "file": "src/App.tsx",
+        "line": 834,
+        "snippet": "const res = await fetch('/api/targets', {"
+      },
+      {
+        "file": "src/App.tsx",
+        "line": 853,
+        "snippet": "const res = await fetch('/api/webhooks/pending');"
+      }
+    ],
+    "public": [
+      {
+        "file": "src/config/appVersion.ts",
+        "line": 90,
+        "snippet": "const res = await fetch(`/api/version?t=${Date.now()}`, { cache: 'no-store' });"
+      }
+    ],
+    "external": [
+      {
+        "file": "src/config/appVersion.ts",
+        "line": 149,
+        "snippet": "const ghRes = await fetch(`https://api.github.com/repos/${detectedRepo}/releases/latest`, {"
+      },
+      {
+        "file": "src/utils/workspaceClient.ts",
+        "line": 139,
+        "snippet": "const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {"
+      },
+      {
+        "file": "src/utils/workspaceClient.ts",
+        "line": 192,
+        "snippet": "const createRes = await fetch('https://www.googleapis.com/drive/v3/files?fields=id', {"
+      },
+      {
+        "file": "src/utils/workspaceClient.ts",
+        "line": 319,
+        "snippet": "const res = await fetch(`https://www.googleapis.com/drive/v3/files/${safeId}?alt=media`, {"
+      },
+      {
+        "file": "src/utils/workspaceClient.ts",
+        "line": 339,
+        "snippet": "const res = await fetch(`https://www.googleapis.com/drive/v3/files/${safeId}`, {"
+      }
+    ]
+  },
+  "zeroTrustReady": false
+}

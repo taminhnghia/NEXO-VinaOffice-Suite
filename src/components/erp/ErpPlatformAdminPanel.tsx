@@ -20,10 +20,12 @@ interface InfraCheck {
   label: string;
   requiredForCommercial: boolean;
   status: 'not_configured' | 'configured_unverified' | 'connected_verified' | 'degraded' | 'error';
+  canonicalStatus?: 'NOT_CONFIGURED' | 'CONFIGURED_NOT_VERIFIED' | 'CONNECTED_VERIFIED' | 'DEGRADED' | 'FAILED';
   latencyMs?: number;
   lastCheckedAt?: string;
   detail: string;
   setupHint: string;
+  envVars?: string[];
 }
 
 interface InfraReport {
@@ -85,7 +87,7 @@ export const ErpPlatformAdminPanel: React.FC = () => {
           </div>
           <div>
             <h2 className="text-lg font-bold text-[#0829BE]">Trung tâm Thiết lập Hạ tầng &amp; Vận hành Zero-Trust</h2>
-            <p className="text-xs text-slate-600">Kiểm tra kết nối thực tế 11 dịch vụ, chế độ phát hành và trạng thái an ninh (tự động che giấu khóa bí mật).</p>
+            <p className="text-xs text-slate-600">Kiểm tra kết nối thực tế 12 dịch vụ, chế độ phát hành và hướng dẫn biến môi trường Vercel (tự động che giấu khóa bí mật).</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -169,10 +171,15 @@ export const ErpPlatformAdminPanel: React.FC = () => {
                 <div key={svc.id} className="border rounded-lg p-3 bg-white space-y-1" style={{ borderColor: st.border }}>
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-xs font-bold text-[#0829BE] truncate">{svc.label}</div>
-                    <span className="text-[11px] font-bold shrink-0" style={{ color: st.color }}>{st.label}</span>
+                    <span className="text-[11px] font-bold shrink-0" style={{ color: st.color }}>
+                      {st.label}{svc.canonicalStatus ? ` (${svc.canonicalStatus})` : ''}
+                    </span>
                   </div>
                   <div className="text-[11px] text-slate-700">{svc.detail}</div>
                   <div className="text-[11px] text-slate-500">{svc.setupHint}</div>
+                  {svc.envVars && svc.envVars.length > 0 && (
+                    <div className="text-[10px] font-mono text-[#0829BE]/80">Biến môi trường Vercel: {svc.envVars.join(', ')}</div>
+                  )}
                   {svc.lastCheckedAt && (
                     <div className="text-[10px] text-slate-400">
                       Kiểm tra lúc: {new Date(svc.lastCheckedAt).toLocaleString('vi-VN')}

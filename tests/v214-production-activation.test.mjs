@@ -52,7 +52,7 @@ test('V2.14 Phase 02: Real PostgreSQL adapter fails closed without DATABASE_URL 
   }
 });
 
-test('V2.14 Phase 11/15: Infrastructure Setup Center checks 11 services, blocks COMMERCIAL_PRODUCTION without gates, and leaks zero secrets', async () => {
+test('V2.14 Phase 11/15: Infrastructure Setup Center checks 12 services, blocks COMMERCIAL_PRODUCTION without gates, and leaks zero secrets', async () => {
   const prevDb = process.env.DATABASE_URL;
   const prevZt = process.env.NEXO_ZERO_TRUST_ENFORCE_ALL;
   const prevMode = process.env.NEXO_RELEASE_MODE;
@@ -65,7 +65,7 @@ test('V2.14 Phase 11/15: Infrastructure Setup Center checks 11 services, blocks 
   try {
     assert.equal(resolveCurrentReleaseMode(), 'PILOT');
     const report = await inspectInfrastructureReadiness({ liveProbe: false });
-    assert.equal(report.services.length, 11);
+    assert.equal(report.services.length, 12);
     assert.equal(report.commercialProductionAllowed, false);
     assert.ok(report.blockers.length >= 2);
     const serialized = JSON.stringify(report);

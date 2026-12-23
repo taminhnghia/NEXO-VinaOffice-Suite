@@ -1,14 +1,26 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.15.0",
-  "buildNumber": 11,
+  "version": "2.16.0",
+  "buildNumber": 360,
   "releaseDate": "2026-12-23",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "taminhnghia/NEXO-VinaOffice-Suite",
-  "commitSha": "4fe8a205afb70bf7ce4b33bb5dc33126f75c967c",
-  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v2.15.0",
+  "commitSha": "36838c5aff04cab9a6e87d3838016a9ee2fd8803",
+  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v2.16.0",
   "history": [
+    {
+      "version": "2.16.0",
+      "date": "2026-12-23",
+      "title": "NEXO Business OS V2.16.0: Khắc phục loại trừ nội bộ trùng lặp, CI/CD ghim Bun 1.4.5, Hạ tầng 12 dịch vụ & Mẫu ROAR Coffee FMCG",
+      "highlights": [
+        "Sửa triệt để lỗi nhân đôi loại trừ giao dịch nội bộ trong Group Consolidation Engine V2: cặp bán/mua 100 triệu VNĐ khớp nhau chỉ loại trừ đúng 100 triệu VNĐ (không bao giờ thành 200 triệu), hỗ trợ đối chiếu công nợ AR/AP một phần, bỏ qua ID trùng, phát hiện giao dịch lẻ, quy đổi tỷ giá FX số nguyên 10^8, sinh bút toán loại trừ Nợ/Có và tổng hợp trực tiếp từ sổ cái server.",
+        "Nâng cấp Unified API Client V2 với timeout tự động, hủy yêu cầu AbortSignal, retry an toàn (tuyệt đối không retry ghi sổ tài chính khi thiếu Idempotency-Key) và sự kiện khôi phục phiên đăng nhập 401.",
+        "Ghim phiên bản Bun 1.4.5 trong GitHub Actions, ngăn github.run_number ghi đè lùi buildNumber ngữ nghĩa (#360), bổ sung job kiểm thử migration PostgreSQL 16 / Redis 7 và job Java 17 kiểm tra quy tắc Firestore trên CI.",
+        "Nâng cấp Trung tâm Thiết lập Hạ tầng V2 lên 12 dịch vụ (bổ sung Email Provider), chuẩn hóa 5 trạng thái NOT_CONFIGURED / CONFIGURED_NOT_VERIFIED / CONNECTED_VERIFIED / DEGRADED / FAILED kèm danh sách biến môi trường Vercel không lộ khóa bí mật.",
+        "Bổ sung mẫu ngành hàng pilot tùy chọn ROAR Coffee / FMCG (không chứa số liệu tài chính giả, không tự động gieo vào production, sẵn sàng nhập Excel), kiểm kê tự động toàn bộ lệnh fetch phía trình duyệt (docs/client-fetch-audit.json), mở rộng lên 24 bài test và 54 chốt smoke trực tiếp."
+      ]
+    },
     {
       "version": "2.15.0",
       "date": "2026-12-23",

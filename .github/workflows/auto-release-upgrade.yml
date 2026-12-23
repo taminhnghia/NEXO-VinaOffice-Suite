@@ -65,10 +65,10 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Setup Bun (unified package manager matching bun.lock)
+      - name: Setup Bun 1.4.5 (pinned to match repository lockfile)
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: '1.4.5'
 
       - name: Install dependencies (frozen bun.lock)
         run: bun install --frozen-lockfile
@@ -91,7 +91,7 @@ jobs:
           COMMIT_MSG: ${{ github.event.head_commit.message }}
           NEXO_GITHUB_REPO: ${{ github.repository }}
           NEXO_COMMIT_SHA: ${{ github.sha }}
-          NEXO_BUILD_NUMBER: ${{ github.run_number }}
+          NEXO_CI_RUN_NUMBER: ${{ github.run_number }}
         run: |
           CURRENT_VER="$(node -p "require('./version.json').version")"
           TAG_EXISTS="$(git tag -l "v${CURRENT_VER}")"

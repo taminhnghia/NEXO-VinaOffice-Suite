@@ -47,9 +47,13 @@ manifest.version = nextVersion;
 manifest.releaseDate = today;
 
 if (process.env.NEXO_BUILD_NUMBER) {
-  manifest.buildNumber = Number.parseInt(process.env.NEXO_BUILD_NUMBER, 10) || manifest.buildNumber || 1;
+  const incoming = Number.parseInt(process.env.NEXO_BUILD_NUMBER, 10) || 0;
+  manifest.buildNumber = Math.max(Number(manifest.buildNumber) || 1, incoming);
 } else if (nextVersion !== prevVersion) {
   manifest.buildNumber = (Number(manifest.buildNumber) || 270) + 1;
+}
+if (process.env.NEXO_CI_RUN_NUMBER) {
+  manifest.ciRunNumber = Number.parseInt(process.env.NEXO_CI_RUN_NUMBER, 10) || 0;
 }
 
 if (process.env.NEXO_GITHUB_REPO) {
@@ -57,7 +61,7 @@ if (process.env.NEXO_GITHUB_REPO) {
   manifest.releaseUrl = `https://github.com/${manifest.githubRepo}/releases/tag/v${nextVersion}`;
 }
 if (process.env.NEXO_COMMIT_SHA) {
-  manifest.commitSha = process.env.NEXO_COMMIT_SHA.trim().slice(0, 12);
+  manifest.commitSha = process.env.NEXO_COMMIT_SHA.trim().slice(0, 40);
 }
 if (process.env.NEXO_APP_URL) {
   manifest.appUrl = process.env.NEXO_APP_URL.trim();

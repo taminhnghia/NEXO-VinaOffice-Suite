@@ -7,13 +7,14 @@ import {
   computeTrialBalance,
   createEmptyErpTransactionStore,
   ErpTransactionError,
+  isPeriodClosed,
   postBalancedJournalEntry,
   reserveOrDeductStock,
   reverseJournalEntry,
   validateThreeWayMatch,
   type ErpTransactionStore,
 } from './transactionalEngine.js';
-import { buildManagementConsolidationReport } from './consolidationService.js';
+import { buildManagementConsolidationReport, deriveRollupsFromTransactionStore } from './consolidationService.js';
 
 export interface ErpTransactionalRoutesDeps {
   storageAdapter: StorageAdapter;
@@ -168,19 +169,43 @@ export function registerErpTransactionalRoutes(app: express.Express, deps: ErpTr
     }
   });
 
-  app.post('/api/v2/erp-tx/consolidation/report', authz({ requiredPermission: 'view_financials' }), (req, res) => {
+  app.post('/api/v2/erp-tx/consolidation/report', authz({ requiredPermission: 'view_financials' }), async (req, res) => {
     const tenantId = req.nexoContext?.tenantId;
     if (!tenantId) {
       sendApiError(req, res, 400, 'SCOPE_REQUIRED', 'Bắt buộc cung cấp tenantId.');
       return;
     }
     try {
+      const periodCode = sanitizeText(req.body?.periodCode, 16) || '2026-12';
+      const useServerLedger = Boolean(req.body?.useServerLedger);
+      const env = await deps.storageAdapter.get<ErpTransactionStore>(TX_STORE_KEY, createEmptyErpTransactionStore());
+      const mcStore = deps.loadMultiCompanyStore();
+      const tenantCompanies = mcStore.companies
+        .filter((c) => c.tenantId === tenantId)
+        .map((c) => ({
+          companyId: c.companyId,
+          companyName: c.legalName,
+          currency: (c.baseCurrency === 'USD' ? 'USD' : 'VND') as 'USD' | 'VND',
+        }));
+
+      const companies = useServerLedger
+        ? deriveRollupsFromTransactionStore(env.data, tenantId, periodCode, tenantCompanies)
+        : Array.isArray(req.body?.companies)
+          ? req.body.companies
+          : [];
+
+      const periodLocked = tenantCompanies.some((c) => isPeriodClosed(env.data, tenantId, c.companyId, periodCode));
+
       const report = buildManagementConsolidationReport({
         tenantId,
-        periodCode: sanitizeText(req.body?.periodCode, 16) || '2026-12',
+        periodCode,
         reportingCurrency: req.body?.reportingCurrency || 'VND',
-        companies: Array.isArray(req.body?.companies) ? req.body.companies : [],
+        companies,
         eliminations: Array.isArray(req.body?.eliminations) ? req.body.eliminations : [],
+        fxRates: req.body?.fxRates && typeof req.body.fxRates === 'object' ? req.body.fxRates : undefined,
+        periodLocked,
+        approvalStatus: req.body?.approvalStatus === 'pending_approval' ? 'pending_approval' : 'draft',
+        dataSource: useServerLedger ? 'server_ledger' : 'validated_rollup_input',
       });
       res.json({ ok: true, report });
     } catch (err) {
