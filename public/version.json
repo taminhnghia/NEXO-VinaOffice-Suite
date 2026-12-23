@@ -1,13 +1,13 @@
 {
   "appName": "NEXO ERP",
   "version": "2.15.0",
-  "buildNumber": 350,
+  "buildNumber": 11,
   "releaseDate": "2026-12-23",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
-  "githubRepo": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite",
-  "commitSha": "",
-  "releaseUrl": "",
+  "githubRepo": "taminhnghia/NEXO-VinaOffice-Suite",
+  "commitSha": "4fe8a205afb70bf7ce4b33bb5dc33126f75c967c",
+  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v2.15.0",
   "history": [
     {
       "version": "2.15.0",
