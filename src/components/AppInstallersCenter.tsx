@@ -439,7 +439,7 @@ export const AppInstallersCenter: React.FC<AppInstallersCenterProps> = ({
     setVerifyingKey(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/installers/access/verify', {
+      const res = await memberAuthFetch('/api/installers/access/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ licenseKey: trimmed }),

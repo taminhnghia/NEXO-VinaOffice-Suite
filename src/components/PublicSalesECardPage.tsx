@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -45,7 +46,7 @@ export const PublicSalesECardPage: React.FC<PublicSalesECardPageProps> = ({
       setLoading(true);
       setError('');
       try {
-        const res = await fetch(`/api/ecards/public/${encodeURIComponent(code)}`);
+        const res = await memberAuthFetch(`/api/ecards/public/${encodeURIComponent(code)}`);
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Không tìm thấy danh thiếp.');
         if (active) {
@@ -96,7 +97,7 @@ export const PublicSalesECardPage: React.FC<PublicSalesECardPageProps> = ({
     setSubmitting(true);
     setError('');
     try {
-      const res = await fetch(`/api/ecards/public/${encodeURIComponent(card.code)}/lead`, {
+      const res = await memberAuthFetch(`/api/ecards/public/${encodeURIComponent(card.code)}/lead`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -43,7 +44,7 @@ export const CollaboratorCommissionPanel: React.FC<CollaboratorCommissionPanelPr
   const [ordStatus, setOrdStatus] = useState<'pending' | 'eligible'>('eligible');
 
   useEffect(() => {
-    fetch('/api/collaborators')
+    memberAuthFetch('/api/collaborators')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) {
@@ -82,7 +83,7 @@ export const CollaboratorCommissionPanel: React.FC<CollaboratorCommissionPanelPr
     if (!name.trim() || !phone.trim()) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/collaborators', {
+      const res = await memberAuthFetch('/api/collaborators', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -119,7 +120,7 @@ export const CollaboratorCommissionPanel: React.FC<CollaboratorCommissionPanelPr
     setNotice('');
     setBusy(true);
     try {
-      const res = await fetch(`/api/collaborators/${selected.id}/orders`, {
+      const res = await memberAuthFetch(`/api/collaborators/${selected.id}/orders`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -152,7 +153,7 @@ export const CollaboratorCommissionPanel: React.FC<CollaboratorCommissionPanelPr
     setNotice('');
     setBusy(true);
     try {
-      const res = await fetch(`/api/collaborators/${selected.id}/settle`, {
+      const res = await memberAuthFetch(`/api/collaborators/${selected.id}/settle`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ actorName, approvePendingToo }),

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React from 'react';
 import { AlertTriangle, Check, Copy, RefreshCw } from 'lucide-react';
 import { isDynamicImportError, triggerGuardedChunkReload } from '../utils/lazyWithRetry';
@@ -45,7 +46,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
     console.error('ErrorBoundary caught:', error);
     const fallbackCode = `KV-${Date.now().toString(36).toUpperCase().slice(-6)}`;
     this.setState({ supportCode: fallbackCode });
-    fetch('/api/system/client-error', {
+    memberAuthFetch('/api/system/client-error', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -135,7 +136,7 @@ export const EcommerceShippingPanel: React.FC<EcommerceShippingPanelProps> = ({
   const loadState = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/ecommerce/state');
+      const res = await memberAuthFetch('/api/ecommerce/state');
       if (!res.ok) throw new Error('Không thể tải dữ liệu sàn TMĐT & vận chuyển.');
       const data = await res.json();
       setEnvStatus(data.envStatus || null);
@@ -163,7 +164,7 @@ export const EcommerceShippingPanel: React.FC<EcommerceShippingPanelProps> = ({
     setSyncingChannel(channel);
     setErrorMsg(null);
     try {
-      const res = await fetch('/api/ecommerce/sync', {
+      const res = await memberAuthFetch('/api/ecommerce/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ channel }),
@@ -189,7 +190,7 @@ export const EcommerceShippingPanel: React.FC<EcommerceShippingPanelProps> = ({
     setImportingId(order.id);
     setErrorMsg(null);
     try {
-      const res = await fetch(`/api/ecommerce/orders/${encodeURIComponent(order.id)}/deduct-stock`, {
+      const res = await memberAuthFetch(`/api/ecommerce/orders/${encodeURIComponent(order.id)}/deduct-stock`, {
         method: 'POST',
       });
       const data = await res.json();
@@ -239,7 +240,7 @@ export const EcommerceShippingPanel: React.FC<EcommerceShippingPanelProps> = ({
     setCalculatingFee(true);
     setErrorMsg(null);
     try {
-      const res = await fetch('/api/shipping/calculate-fee', {
+      const res = await memberAuthFetch('/api/shipping/calculate-fee', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ weightGrams, province, codAmountVnd }),
@@ -269,7 +270,7 @@ export const EcommerceShippingPanel: React.FC<EcommerceShippingPanelProps> = ({
     setErrorMsg(null);
     try {
       const pickedQuote = feeQuotes.find((q) => q.carrier === selectedCarrier);
-      const res = await fetch('/api/shipping/waybills', {
+      const res = await memberAuthFetch('/api/shipping/waybills', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -306,7 +307,7 @@ export const EcommerceShippingPanel: React.FC<EcommerceShippingPanelProps> = ({
     setUpdatingWaybillId(id);
     setErrorMsg(null);
     try {
-      const res = await fetch(`/api/shipping/waybills/${encodeURIComponent(id)}/status`, {
+      const res = await memberAuthFetch(`/api/shipping/waybills/${encodeURIComponent(id)}/status`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
@@ -349,7 +350,7 @@ export const EcommerceShippingPanel: React.FC<EcommerceShippingPanelProps> = ({
     setReconcilingCod(true);
     setErrorMsg(null);
     try {
-      const res = await fetch('/api/shipping/cod-reconcile', {
+      const res = await memberAuthFetch('/api/shipping/cod-reconcile', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ actorName, carrier: codCarrierFilter }),

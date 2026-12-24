@@ -12,9 +12,13 @@ import {
   type NexoOneStore,
 } from './nexoOneService.js';
 
+import type { SessionIdentity } from '../tenants/types.js';
+
 export interface NexoOneRoutesDeps {
   storageAdapter: StorageAdapter;
   getCatalog: () => unknown;
+  requireManagerSession?: (req: express.Request, res: express.Response) => { payload: SessionIdentity } | null;
+  getTenantCommercialStatus?: (tenantId: string) => { tenantId: string; planId: string; status: string } | null;
 }
 
 const NEXO_ONE_STORE_KEY = 'nexo_one_v213_events';
@@ -88,9 +92,56 @@ export function registerNexoOneRoutes(app: express.Express, deps: NexoOneRoutesD
         sendApiError(req, res, 409, 'WEBHOOK_REPLAY_DETECTED', `Sự kiện ${idempotencyKey} đã được xử lý trước đó.`);
         return;
       }
-      res.status(200).json({ ok: true, event: record });
+      res.status(200).json({ ok: true, event: record, payoutsEnabled: false });
     } catch (err) {
       sendApiError(req, res, 500, 'NEXO_ONE_INGEST_FAILED', err instanceof Error ? err.message : 'Failed to process partner event.');
     }
   });
+
+  // Protected reconciliation summary for platform managers (never enables automatic payouts)
+  app.get('/api/v2/nexo-one/reconciliation/summary', async (req, res) => {
+    if (deps.requireManagerSession) {
+      const session = deps.requireManagerSession(req, res);
+      if (!session) return;
+    } else {
+      sendApiError(req, res, 401, 'AUTH_REQUIRED', 'Yêu cầu xác thực quản trị.');
+      return;
+    }
+    const env = await deps.storageAdapter.get<NexoOneStore>(NEXO_ONE_STORE_KEY, createEmptyNexoOneStore());
+    const byEventType: Record<string, number> = {};
+    let pendingCommissionCount = 0;
+    for (const ev of env.data.events) {
+      byEventType[ev.eventType] = (byEventType[ev.eventType] || 0) + 1;
+      if (ev.eventType === 'commission.eligible' && ev.status === 'pending_review') pendingCommissionCount += 1;
+    }
+    res.json({
+      ok: true,
+      contractVersion: 'v1',
+      payoutsEnabled: false,
+      totalEvents: env.data.events.length,
+      uniqueIdempotencyKeys: Object.keys(env.data.processedKeys).length,
+      pendingCommissionCount,
+      byEventType,
+      notice: 'Real payouts remain locked until verified payment gateway reconciliation is active.',
+    });
+  });
+
+  // HMAC-signed S2S entitlement query (strictly non-PII, non-financial commercial plan status)
+  app.get('/api/v2/nexo-one/entitlements/:tenantId', (req, res) => {
+    const tenantId = sanitizeText(req.params.tenantId, 64);
+    const signature = String(req.headers['x-nexo-signature'] || '');
+    const timestamp = String(req.headers['x-nexo-timestamp'] || '');
+    const verified = verifyNexoOneSignature({ rawBody: tenantId, signature, timestamp });
+    if (!verified.ok) {
+      sendApiError(req, res, verified.status, verified.code, verified.reason);
+      return;
+    }
+    const status = deps.getTenantCommercialStatus?.(tenantId) || null;
+    if (!status) {
+      sendApiError(req, res, 404, 'TENANT_NOT_FOUND', 'Không tìm thấy trạng thái thương mại của tenant.');
+      return;
+    }
+    res.json({ ok: true, contractVersion: 'v1', entitlement: status, payoutsEnabled: false });
+  });
 }
+

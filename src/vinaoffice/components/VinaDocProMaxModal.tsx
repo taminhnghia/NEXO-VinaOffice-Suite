@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -232,7 +233,7 @@ export const VinaDocProMaxModal: React.FC<VinaDocProMaxModalProps> = ({
     setAiRadarBusy(true);
     setAiRadarError('');
     try {
-      const resp = await fetch('/api/ai/word-redline', {
+      const resp = await memberAuthFetch('/api/ai/word-redline', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: currentHtml, language: lang }),

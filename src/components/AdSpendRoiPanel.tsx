@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -43,7 +44,7 @@ export const AdSpendRoiPanel: React.FC<AdSpendRoiPanelProps> = ({ lang, actorNam
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
-    fetch('/api/ad-spend')
+    memberAuthFetch('/api/ad-spend')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setItems(d.items as AdSpendRecord[]);
@@ -85,7 +86,7 @@ export const AdSpendRoiPanel: React.FC<AdSpendRoiPanelProps> = ({ lang, actorNam
     if (!campaignName.trim()) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/ad-spend', {
+      const res = await memberAuthFetch('/api/ad-spend', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -116,7 +117,7 @@ export const AdSpendRoiPanel: React.FC<AdSpendRoiPanelProps> = ({ lang, actorNam
 
   const handleDelete = async (id: string) => {
     try {
-      const res = await fetch(`/api/ad-spend/${id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/ad-spend/${id}`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
       if (Array.isArray(data.items)) setItems(data.items as AdSpendRecord[]);
     } catch {

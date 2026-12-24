@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -73,7 +74,7 @@ export const ResourceDispatchPanel: React.FC<ResourceDispatchPanelProps> = () =>
   const loadSlots = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/dispatch-slots');
+      const res = await memberAuthFetch('/api/dispatch-slots');
       const data = await res.json();
       if (Array.isArray(data?.items)) setSlots(data.items as ResourceDispatchSlot[]);
     } catch {
@@ -132,7 +133,7 @@ export const ResourceDispatchPanel: React.FC<ResourceDispatchPanelProps> = () =>
     setBusyId('create');
     setErrorMsg('');
     try {
-      const res = await fetch('/api/dispatch-slots', {
+      const res = await memberAuthFetch('/api/dispatch-slots', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -170,7 +171,7 @@ export const ResourceDispatchPanel: React.FC<ResourceDispatchPanelProps> = () =>
   const handleUpdateStatus = async (slot: ResourceDispatchSlot, status: DispatchSlotStatus) => {
     setBusyId(slot.id);
     try {
-      const res = await fetch(`/api/dispatch-slots/${slot.id}`, {
+      const res = await memberAuthFetch(`/api/dispatch-slots/${slot.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
@@ -186,7 +187,7 @@ export const ResourceDispatchPanel: React.FC<ResourceDispatchPanelProps> = () =>
   const handleDelete = async (id: string) => {
     setBusyId(id);
     try {
-      const res = await fetch(`/api/dispatch-slots/${id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/dispatch-slots/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (Array.isArray(data.items)) setSlots(data.items as ResourceDispatchSlot[]);
       flash('Đã xóa khung giờ điều phối.');

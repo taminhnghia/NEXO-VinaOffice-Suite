@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import { Gift, Loader2, Percent, Plus, Power, Tag, Trash2 } from 'lucide-react';
 import { formatCurrency } from '../i18n';
@@ -26,7 +27,7 @@ export const PromotionsEnginePanel: React.FC<PromotionsEnginePanelProps> = ({ la
   const [description, setDescription] = useState('');
 
   useEffect(() => {
-    fetch('/api/promotions')
+    memberAuthFetch('/api/promotions')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setPromos(d.items as PromotionRuleRecord[]);
@@ -39,7 +40,7 @@ export const PromotionsEnginePanel: React.FC<PromotionsEnginePanelProps> = ({ la
     if (!name.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/promotions', {
+      const res = await memberAuthFetch('/api/promotions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -68,7 +69,7 @@ export const PromotionsEnginePanel: React.FC<PromotionsEnginePanelProps> = ({ la
   };
 
   const handleToggle = async (id: string, nextActive: boolean) => {
-    const res = await fetch(`/api/promotions/${id}`, {
+    const res = await memberAuthFetch(`/api/promotions/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ active: nextActive }),
@@ -78,7 +79,7 @@ export const PromotionsEnginePanel: React.FC<PromotionsEnginePanelProps> = ({ la
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/promotions/${id}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/promotions/${id}`, { method: 'DELETE' });
     const data = await res.json();
     if (res.ok && Array.isArray(data.items)) setPromos(data.items as PromotionRuleRecord[]);
   };

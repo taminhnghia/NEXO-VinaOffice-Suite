@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -85,7 +86,7 @@ export const InsideAssetPanel: React.FC<InsideAssetPanelProps> = ({
 
   const loadAll = async () => {
     try {
-      const [pRes, aRes] = await Promise.all([fetch('/api/inside-posts'), fetch('/api/assets')]);
+      const [pRes, aRes] = await Promise.all([memberAuthFetch('/api/inside-posts'), memberAuthFetch('/api/assets')]);
       if (pRes.ok) {
         const pd = await pRes.json();
         setPosts(Array.isArray(pd.items) ? (pd.items as InsidePostRecord[]) : []);
@@ -113,7 +114,7 @@ export const InsideAssetPanel: React.FC<InsideAssetPanelProps> = ({
             .map((s) => s.trim())
             .filter(Boolean)
         : undefined;
-    const res = await fetch('/api/inside-posts', {
+    const res = await memberAuthFetch('/api/inside-posts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -137,7 +138,7 @@ export const InsideAssetPanel: React.FC<InsideAssetPanelProps> = ({
   };
 
   const handleAckPost = async (id: string) => {
-    const res = await fetch(`/api/inside-posts/${id}/ack`, {
+    const res = await memberAuthFetch(`/api/inside-posts/${id}/ack`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ readerName: actorName }),
@@ -149,7 +150,7 @@ export const InsideAssetPanel: React.FC<InsideAssetPanelProps> = ({
   };
 
   const handleVotePoll = async (postId: string, optionId: string) => {
-    const res = await fetch(`/api/inside-posts/${postId}/vote`, {
+    const res = await memberAuthFetch(`/api/inside-posts/${postId}/vote`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ optionId, voterName: actorName }),
@@ -161,7 +162,7 @@ export const InsideAssetPanel: React.FC<InsideAssetPanelProps> = ({
   };
 
   const handleTogglePin = async (id: string) => {
-    const res = await fetch(`/api/inside-posts/${id}/pin`, { method: 'PATCH' });
+    const res = await memberAuthFetch(`/api/inside-posts/${id}/pin`, { method: 'PATCH' });
     if (res.ok) {
       const data = await res.json();
       setPosts(data.items || []);
@@ -171,7 +172,7 @@ export const InsideAssetPanel: React.FC<InsideAssetPanelProps> = ({
   const handleCreateAsset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!aName.trim()) return;
-    const res = await fetch('/api/assets', {
+    const res = await memberAuthFetch('/api/assets', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -196,7 +197,7 @@ export const InsideAssetPanel: React.FC<InsideAssetPanelProps> = ({
   };
 
   const handleSubmitHandover = async (assetId: string) => {
-    const res = await fetch(`/api/assets/${assetId}`, {
+    const res = await memberAuthFetch(`/api/assets/${assetId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -446,7 +447,7 @@ export const InsideAssetPanel: React.FC<InsideAssetPanelProps> = ({
                       <button
                         type="button"
                         onClick={async () => {
-                          const res = await fetch(`/api/inside-posts/${post.id}`, { method: 'DELETE' });
+                          const res = await memberAuthFetch(`/api/inside-posts/${post.id}`, { method: 'DELETE' });
                           if (res.ok) {
                             const d = await res.json();
                             setPosts(d.items || []);
@@ -718,7 +719,7 @@ export const InsideAssetPanel: React.FC<InsideAssetPanelProps> = ({
                         <button
                           type="button"
                           onClick={async () => {
-                            const res = await fetch(`/api/assets/${asset.id}`, { method: 'DELETE' });
+                            const res = await memberAuthFetch(`/api/assets/${asset.id}`, { method: 'DELETE' });
                             if (res.ok) {
                               const d = await res.json();
                               setAssets(d.items || []);

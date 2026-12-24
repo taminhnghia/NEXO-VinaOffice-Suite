@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookmarkCheck,
@@ -48,7 +49,7 @@ export const DepositOrdersPanel: React.FC<Props> = ({ actorName }) => {
   const loadDeposits = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/deposits');
+      const res = await memberAuthFetch('/api/deposits');
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data?.items)) setItems(data.items);
@@ -109,7 +110,7 @@ export const DepositOrdersPanel: React.FC<Props> = ({ actorName }) => {
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/deposits', {
+      const res = await memberAuthFetch('/api/deposits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -154,7 +155,7 @@ export const DepositOrdersPanel: React.FC<Props> = ({ actorName }) => {
     const amt = markComplete ? remaining : Number(payAmount) || 0;
 
     try {
-      const res = await fetch(`/api/deposits/${rec.id}`, {
+      const res = await memberAuthFetch(`/api/deposits/${rec.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -190,7 +191,7 @@ export const DepositOrdersPanel: React.FC<Props> = ({ actorName }) => {
   const handleCancel = async (rec: DepositOrderRecord, refundDeposit: boolean) => {
     setFeedback(null);
     try {
-      const res = await fetch(`/api/deposits/${rec.id}`, {
+      const res = await memberAuthFetch(`/api/deposits/${rec.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -217,7 +218,7 @@ export const DepositOrdersPanel: React.FC<Props> = ({ actorName }) => {
 
   const handleDelete = async (id: string) => {
     try {
-      const res = await fetch(`/api/deposits/${id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/deposits/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (res.ok && Array.isArray(data?.items)) setItems(data.items);
     } catch {

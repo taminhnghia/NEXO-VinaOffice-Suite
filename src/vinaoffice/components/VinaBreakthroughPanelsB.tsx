@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Building2,
@@ -390,7 +391,7 @@ export const VietnamTaxLookupPanel: React.FC<{
     try {
       let data: Record<string, unknown> | null = null;
       try {
-        const res = await fetch(`/api/vn/tax-lookup?mst=${encodeURIComponent(code)}`);
+        const res = await memberAuthFetch(`/api/vn/tax-lookup?mst=${encodeURIComponent(code)}`);
         const ct = res.headers.get('content-type') || '';
         if (ct.includes('application/json')) {
           const parsed = (await res.json()) as Record<string, unknown>;

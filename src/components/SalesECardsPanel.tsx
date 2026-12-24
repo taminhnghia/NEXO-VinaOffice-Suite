@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
@@ -68,7 +69,7 @@ export const SalesECardsPanel: React.FC<SalesECardsPanelProps> = ({
   const loadCards = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/ecards');
+      const res = await memberAuthFetch('/api/ecards');
       if (res.ok) {
         const data = await res.json();
         const list = Array.isArray(data.items) ? (data.items as SalesECardRecord[]) : [];
@@ -113,7 +114,7 @@ export const SalesECardsPanel: React.FC<SalesECardsPanelProps> = ({
     setSaving(true);
     setFormError('');
     try {
-      const res = await fetch('/api/ecards', {
+      const res = await memberAuthFetch('/api/ecards', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -150,7 +151,7 @@ export const SalesECardsPanel: React.FC<SalesECardsPanelProps> = ({
 
   const handleDelete = async (id: string) => {
     try {
-      const res = await fetch(`/api/ecards/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/ecards/${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (res.ok) {
         const data = await res.json();
         const next = Array.isArray(data.items) ? data.items : [];

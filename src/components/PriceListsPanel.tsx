@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -76,7 +77,7 @@ export const PriceListsPanel: React.FC<PriceListsPanelProps> = ({
   const [calcQty, setCalcQty] = useState(20);
 
   useEffect(() => {
-    fetch('/api/pricelists')
+    memberAuthFetch('/api/pricelists')
       .then((r) => r.json())
       .then((data) => {
         if (data.config) setConfig(data.config);
@@ -94,7 +95,7 @@ export const PriceListsPanel: React.FC<PriceListsPanelProps> = ({
     if (!config) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/pricelists', {
+      const res = await memberAuthFetch('/api/pricelists', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(config),

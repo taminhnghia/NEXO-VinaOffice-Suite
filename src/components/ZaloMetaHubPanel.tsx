@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ArrowDownLeft,
@@ -53,7 +54,7 @@ export const ZaloMetaHubPanel: React.FC<ZaloMetaHubPanelProps> = ({
   const loadState = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/integrations/zalo-meta/state');
+      const res = await memberAuthFetch('/api/integrations/zalo-meta/state');
       if (!res.ok) return;
       const data = await res.json();
       setEnvStatus(data.envStatus || null);
@@ -116,7 +117,7 @@ export const ZaloMetaHubPanel: React.FC<ZaloMetaHubPanelProps> = ({
     setSending(true);
     try {
       const tpl = templates.find((t) => t.id === selectedTemplateId);
-      const res = await fetch('/api/integrations/zalo-meta/send', {
+      const res = await memberAuthFetch('/api/integrations/zalo-meta/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

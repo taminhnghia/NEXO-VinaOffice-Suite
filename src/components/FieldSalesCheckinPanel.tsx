@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   MapPin,
@@ -112,7 +113,7 @@ export const FieldSalesCheckinPanel: React.FC<FieldSalesCheckinPanelProps> = ({
   const loadVisits = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/field-visits');
+      const res = await memberAuthFetch('/api/field-visits');
       if (res.ok) {
         const d = await res.json();
         setVisits(Array.isArray(d.items) ? d.items : []);
@@ -186,7 +187,7 @@ export const FieldSalesCheckinPanel: React.FC<FieldSalesCheckinPanelProps> = ({
     }
     setAuditingShelf(true);
     try {
-      const res = await fetch('/api/ai/shelf-audit', {
+      const res = await memberAuthFetch('/api/ai/shelf-audit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -279,7 +280,7 @@ export const FieldSalesCheckinPanel: React.FC<FieldSalesCheckinPanelProps> = ({
         queueOfflineVisit();
         return;
       }
-      const res = await fetch('/api/field-visits', {
+      const res = await memberAuthFetch('/api/field-visits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -311,7 +312,7 @@ export const FieldSalesCheckinPanel: React.FC<FieldSalesCheckinPanelProps> = ({
 
   const handleDeleteVisit = async (id: string) => {
     try {
-      const res = await fetch(`/api/field-visits/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/field-visits/${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (res.ok) {
         const d = await res.json();
         setVisits(d.items || []);

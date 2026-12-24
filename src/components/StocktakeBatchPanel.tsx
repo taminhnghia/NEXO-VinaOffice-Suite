@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -107,14 +108,14 @@ export const StocktakeBatchPanel: React.FC<StocktakeBatchPanelProps> = ({
   }, [products]);
 
   useEffect(() => {
-    fetch('/api/inventory/batches')
+    memberAuthFetch('/api/inventory/batches')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setBatches(d.items as InventoryBatch[]);
       })
       .catch(() => {});
 
-    fetch('/api/inventory/stocktakes')
+    memberAuthFetch('/api/inventory/stocktakes')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setSessions(d.items as StocktakeSession[]);
@@ -195,7 +196,7 @@ export const StocktakeBatchPanel: React.FC<StocktakeBatchPanelProps> = ({
     if (stocktakeLines.length === 0) return;
     setSubmittingAudit(true);
     try {
-      const res = await fetch('/api/inventory/stocktakes', {
+      const res = await memberAuthFetch('/api/inventory/stocktakes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -254,7 +255,7 @@ export const StocktakeBatchPanel: React.FC<StocktakeBatchPanelProps> = ({
     if (!prod || !batchCode.trim()) return;
     setSavingBatch(true);
     try {
-      const res = await fetch('/api/inventory/batches', {
+      const res = await memberAuthFetch('/api/inventory/batches', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -285,7 +286,7 @@ export const StocktakeBatchPanel: React.FC<StocktakeBatchPanelProps> = ({
   };
 
   const handleDeleteBatch = async (id: string) => {
-    const res = await fetch(`/api/inventory/batches/${id}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/inventory/batches/${id}`, { method: 'DELETE' });
     const data = await res.json();
     if (res.ok && Array.isArray(data.items)) {
       setBatches(data.items as InventoryBatch[]);

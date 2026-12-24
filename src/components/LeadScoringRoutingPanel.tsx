@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -78,21 +79,21 @@ export const LeadScoringRoutingPanel: React.FC<LeadScoringRoutingPanelProps> = (
   const salesTeam = useMemo(() => loadSalesTeam(), []);
 
   useEffect(() => {
-    fetch('/api/lead-scoring')
+    memberAuthFetch('/api/lead-scoring')
       .then((r) => r.json())
       .then((d) => {
         if (d?.config) setConfig(d.config as LeadScoringConfig);
       })
       .catch(() => {});
 
-    fetch('/api/staff/shifts')
+    memberAuthFetch('/api/staff/shifts')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setShifts(d.items as ShiftAttendanceRecord[]);
       })
       .catch(() => {});
 
-    fetch('/api/bookings')
+    memberAuthFetch('/api/bookings')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setBookings(d.items as BookingRecord[]);
@@ -207,7 +208,7 @@ export const LeadScoringRoutingPanel: React.FC<LeadScoringRoutingPanelProps> = (
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch('/api/lead-scoring', {
+      const res = await memberAuthFetch('/api/lead-scoring', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(config),
@@ -280,7 +281,7 @@ export const LeadScoringRoutingPanel: React.FC<LeadScoringRoutingPanelProps> = (
         assignedCount += 1;
       }
 
-      await fetch('/api/lead-scoring', {
+      await memberAuthFetch('/api/lead-scoring', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...config, lastRoundRobinIndex: cursor }),

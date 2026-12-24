@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -50,7 +51,7 @@ export const SupplierPayablesPanel: React.FC<Props> = ({ actorName }) => {
   const loadPayables = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/supplier-payables');
+      const res = await memberAuthFetch('/api/supplier-payables');
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data?.items)) setItems(data.items);
@@ -116,7 +117,7 @@ export const SupplierPayablesPanel: React.FC<Props> = ({ actorName }) => {
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/supplier-payables', {
+      const res = await memberAuthFetch('/api/supplier-payables', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -165,7 +166,7 @@ export const SupplierPayablesPanel: React.FC<Props> = ({ actorName }) => {
     }
 
     try {
-      const res = await fetch(`/api/supplier-payables/${rec.id}/pay`, {
+      const res = await memberAuthFetch(`/api/supplier-payables/${rec.id}/pay`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -197,7 +198,7 @@ export const SupplierPayablesPanel: React.FC<Props> = ({ actorName }) => {
 
   const handleDelete = async (id: string) => {
     try {
-      const res = await fetch(`/api/supplier-payables/${id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/supplier-payables/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (res.ok && Array.isArray(data?.items)) setItems(data.items);
     } catch {

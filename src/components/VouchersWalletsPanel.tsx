@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
@@ -47,8 +48,8 @@ export const VouchersWalletsPanel: React.FC<VouchersWalletsPanelProps> = ({ lang
 
   useEffect(() => {
     Promise.all([
-      fetch('/api/vouchers').then((r) => r.json()).catch(() => ({ items: [] })),
-      fetch('/api/prepaid-wallets').then((r) => r.json()).catch(() => ({ items: [] })),
+      memberAuthFetch('/api/vouchers').then((r) => r.json()).catch(() => ({ items: [] })),
+      memberAuthFetch('/api/prepaid-wallets').then((r) => r.json()).catch(() => ({ items: [] })),
     ]).then(([vData, wData]) => {
       if (Array.isArray(vData?.items)) setVouchers(vData.items as GiftVoucherRecord[]);
       if (Array.isArray(wData?.items)) setWallets(wData.items as PrepaidWalletRecord[]);
@@ -64,7 +65,7 @@ export const VouchersWalletsPanel: React.FC<VouchersWalletsPanelProps> = ({ lang
     setSaving(true);
     setNotice('');
     try {
-      const res = await fetch('/api/vouchers', {
+      const res = await memberAuthFetch('/api/vouchers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -95,7 +96,7 @@ export const VouchersWalletsPanel: React.FC<VouchersWalletsPanelProps> = ({ lang
     setSaving(true);
     setNotice('');
     try {
-      const res = await fetch('/api/prepaid-wallets/topup', {
+      const res = await memberAuthFetch('/api/prepaid-wallets/topup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -403,7 +404,7 @@ export const VouchersWalletsPanel: React.FC<VouchersWalletsPanelProps> = ({ lang
                     <button
                       type="button"
                       onClick={async () => {
-                        const r = await fetch(`/api/vouchers/${v.id}`, {
+                        const r = await memberAuthFetch(`/api/vouchers/${v.id}`, {
                           method: 'PATCH',
                           headers: { 'Content-Type': 'application/json' },
                           body: JSON.stringify({ active: !v.active }),
@@ -418,7 +419,7 @@ export const VouchersWalletsPanel: React.FC<VouchersWalletsPanelProps> = ({ lang
                     <button
                       type="button"
                       onClick={async () => {
-                        const r = await fetch(`/api/vouchers/${v.id}`, { method: 'DELETE' });
+                        const r = await memberAuthFetch(`/api/vouchers/${v.id}`, { method: 'DELETE' });
                         const d = await r.json();
                         if (Array.isArray(d?.items)) setVouchers(d.items as GiftVoucherRecord[]);
                       }}

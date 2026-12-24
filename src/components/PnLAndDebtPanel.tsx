@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
@@ -104,9 +105,9 @@ export const PnLAndDebtPanel: React.FC<PnLAndDebtPanelProps> = ({
     setLoading(true);
     try {
       const [expRes, b2bRes, supRes] = await Promise.all([
-        fetch('/api/expenses').catch(() => null),
-        fetch('/api/b2b-partners').catch(() => null),
-        fetch('/api/supplier-payables').catch(() => null),
+        memberAuthFetch('/api/expenses').catch(() => null),
+        memberAuthFetch('/api/b2b-partners').catch(() => null),
+        memberAuthFetch('/api/supplier-payables').catch(() => null),
       ]);
 
       if (expRes?.ok) {

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -55,7 +56,7 @@ export const DailyClosingBriefModal: React.FC<Props> = ({
   useEffect(() => {
     if (!isOpen) return;
     setCopied(false);
-    fetch('/api/pos/receipts')
+    memberAuthFetch('/api/pos/receipts')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (Array.isArray(d?.items)) setPosReceipts(d.items);

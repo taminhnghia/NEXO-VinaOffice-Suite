@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CalendarRange,
@@ -165,7 +166,7 @@ export const WeeklyToMonthlyReportModal: React.FC<{
     setAiLoading(true);
     setAiError('');
     try {
-      const res = await fetch('/api/ai/weekly-to-monthly', {
+      const res = await memberAuthFetch('/api/ai/weekly-to-monthly', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ monthLabel, author, department, entries, lang }),

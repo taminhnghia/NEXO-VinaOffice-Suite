@@ -1,44 +1,96 @@
 {
-  "generatedAt": "2026-12-24T15:22:21.340Z",
-  "totalPlainFetchCalls": 479,
+  "generatedAt": "2026-12-24T15:43:30.143Z",
+  "version": "2.18.0",
+  "totalPlainFetchCalls": 62,
   "byCategory": {
-    "authenticated_legacy": 471,
-    "public": 1,
-    "external": 7
+    "authenticated_legacy": 1,
+    "auth_flow": 4,
+    "public": 29,
+    "dynamic_or_local": 16,
+    "external": 12
   },
   "sampleByCategory": {
     "authenticated_legacy": [
       {
-        "file": "src/App.tsx",
-        "line": 797,
-        "snippet": "const res = await fetch('/api/media');"
+        "file": "src/components/AppInstallersCenter.tsx",
+        "line": 502,
+        "snippet": "const res = await fetch('/api/installers/access/request', {"
+      }
+    ],
+    "auth_flow": [
+      {
+        "file": "src/components/AuthGate.tsx",
+        "line": 102,
+        "snippet": "fetch('/api/auth/status')"
       },
       {
-        "file": "src/App.tsx",
-        "line": 808,
-        "snippet": "const res = await fetch('/api/inventory');"
+        "file": "src/components/AuthGate.tsx",
+        "line": 194,
+        "snippet": "const res = await fetch('/api/auth/bootstrap', {"
       },
       {
-        "file": "src/App.tsx",
-        "line": 819,
-        "snippet": "const res = await fetch('/api/targets');"
+        "file": "src/components/AuthGate.tsx",
+        "line": 233,
+        "snippet": "const res = await fetch('/api/auth/login', {"
       },
       {
-        "file": "src/App.tsx",
-        "line": 834,
-        "snippet": "const res = await fetch('/api/targets', {"
-      },
-      {
-        "file": "src/App.tsx",
-        "line": 853,
-        "snippet": "const res = await fetch('/api/webhooks/pending');"
+        "file": "src/components/AuthGate.tsx",
+        "line": 269,
+        "snippet": "const res = await fetch('/api/auth/register', {"
       }
     ],
     "public": [
       {
+        "file": "src/components/AutomationHubView.tsx",
+        "line": 182,
+        "snippet": "fetch('/api/public/catalog')"
+      },
+      {
+        "file": "src/components/AutomationHubView.tsx",
+        "line": 387,
+        "snippet": "const res = await fetch('/api/public/catalog', {"
+      },
+      {
+        "file": "src/components/KovaProductLandingPage.tsx",
+        "line": 695,
+        "snippet": "const res = await fetch('/api/public/trial-requests', {"
+      },
+      {
+        "file": "src/components/LandingGrowthUpgradeSections.tsx",
+        "line": 655,
+        "snippet": "const res = await fetch('/api/public/trial-requests', {"
+      },
+      {
+        "file": "src/components/PublicBookingPage.tsx",
+        "line": 50,
+        "snippet": "fetch('/api/public/booking-info')"
+      }
+    ],
+    "dynamic_or_local": [
+      {
+        "file": "src/components/SalesDocsHubPanel.tsx",
+        "line": 136,
+        "snippet": "const res = await fetch(endpoint, {"
+      },
+      {
+        "file": "src/components/SalesSquadsPanel.tsx",
+        "line": 305,
+        "snippet": "const res = await fetch(url, {"
+      },
+      {
+        "file": "src/components/ZaloMetaHubPanel.tsx",
+        "line": 165,
+        "snippet": "const res = await fetch(endpoint, {"
+      },
+      {
         "file": "src/config/appVersion.ts",
-        "line": 90,
-        "snippet": "const res = await fetch(`/api/version?t=${Date.now()}`, { cache: 'no-store' });"
+        "line": 119,
+        "snippet": "const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });"
+      },
+      {
+        "file": "src/services/erpGoogleDriveBackup.ts",
+        "line": 22,
+        "snippet": "const res = await fetch(url, {"
       }
     ],
     "external": [
@@ -49,23 +101,23 @@
       },
       {
         "file": "src/utils/workspaceClient.ts",
+        "line": 73,
+        "snippet": "const res = await fetch("
+      },
+      {
+        "file": "src/utils/workspaceClient.ts",
         "line": 139,
         "snippet": "const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {"
       },
       {
         "file": "src/utils/workspaceClient.ts",
+        "line": 175,
+        "snippet": "const searchRes = await fetch("
+      },
+      {
+        "file": "src/utils/workspaceClient.ts",
         "line": 192,
         "snippet": "const createRes = await fetch('https://www.googleapis.com/drive/v3/files?fields=id', {"
-      },
-      {
-        "file": "src/utils/workspaceClient.ts",
-        "line": 319,
-        "snippet": "const res = await fetch(`https://www.googleapis.com/drive/v3/files/${safeId}?alt=media`, {"
-      },
-      {
-        "file": "src/utils/workspaceClient.ts",
-        "line": 339,
-        "snippet": "const res = await fetch(`https://www.googleapis.com/drive/v3/files/${safeId}`, {"
       }
     ]
   },

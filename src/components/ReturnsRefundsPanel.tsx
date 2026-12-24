@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -57,8 +58,8 @@ export const ReturnsRefundsPanel: React.FC<ReturnsRefundsPanelProps> = ({
 
   useEffect(() => {
     Promise.all([
-      fetch('/api/returns').then((r) => r.json()).catch(() => ({ items: [] })),
-      fetch('/api/pos/receipts').then((r) => r.json()).catch(() => ({ items: [] })),
+      memberAuthFetch('/api/returns').then((r) => r.json()).catch(() => ({ items: [] })),
+      memberAuthFetch('/api/pos/receipts').then((r) => r.json()).catch(() => ({ items: [] })),
     ]).then(([retData, posData]) => {
       if (Array.isArray(retData?.items)) setReturnsList(retData.items as SalesReturnRecord[]);
       if (Array.isArray(posData?.items)) setPosReceipts(posData.items as PosReceiptRecord[]);
@@ -154,7 +155,7 @@ export const ReturnsRefundsPanel: React.FC<ReturnsRefundsPanelProps> = ({
     }
     setSubmitting(true);
     try {
-      const res = await fetch('/api/returns', {
+      const res = await memberAuthFetch('/api/returns', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

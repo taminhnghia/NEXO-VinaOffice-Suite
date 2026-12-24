@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useMemo, useState } from 'react';
 import {
   Bar,
@@ -173,7 +174,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     setPriorityLoading(true);
     setPriorityError('');
     try {
-      const res = await fetch('/api/ai/lead-priority', {
+      const res = await memberAuthFetch('/api/ai/lead-priority', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import {
   Briefcase,
@@ -73,7 +74,7 @@ export const DealRoomsPanel: React.FC<DealRoomsPanelProps> = ({
   const loadRooms = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/deal-rooms');
+      const res = await memberAuthFetch('/api/deal-rooms');
       if (res.ok) {
         const d = await res.json();
         const list: DealRoomRecord[] = Array.isArray(d.items) ? d.items : [];
@@ -98,7 +99,7 @@ export const DealRoomsPanel: React.FC<DealRoomsPanelProps> = ({
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/deal-rooms', {
+      const res = await memberAuthFetch('/api/deal-rooms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -133,7 +134,7 @@ export const DealRoomsPanel: React.FC<DealRoomsPanelProps> = ({
 
   const patchRoom = async (roomId: string, payload: Record<string, unknown>) => {
     try {
-      const res = await fetch(`/api/deal-rooms/${encodeURIComponent(roomId)}`, {
+      const res = await memberAuthFetch(`/api/deal-rooms/${encodeURIComponent(roomId)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -149,7 +150,7 @@ export const DealRoomsPanel: React.FC<DealRoomsPanelProps> = ({
 
   const handleDeleteRoom = async (roomId: string) => {
     try {
-      const res = await fetch(`/api/deal-rooms/${encodeURIComponent(roomId)}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/deal-rooms/${encodeURIComponent(roomId)}`, { method: 'DELETE' });
       if (res.ok) {
         const data = await res.json();
         const nextList: DealRoomRecord[] = data.items || [];

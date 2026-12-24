@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -81,7 +82,7 @@ export const ChurnWinBackRadarPanel: React.FC<ChurnWinBackRadarPanelProps> = ({
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/api/winback-actions');
+        const res = await memberAuthFetch('/api/winback-actions');
         if (res.ok) {
           const data = await res.json();
           setActions(Array.isArray(data.items) ? data.items : []);
@@ -266,7 +267,7 @@ export const ChurnWinBackRadarPanel: React.FC<ChurnWinBackRadarPanelProps> = ({
       });
 
       // 3. Log win-back action to backend store
-      const res = await fetch('/api/winback-actions', {
+      const res = await memberAuthFetch('/api/winback-actions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

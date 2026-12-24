@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -72,7 +73,7 @@ export const SerialNumberTrackerPanel: React.FC<SerialNumberTrackerPanelProps> =
   const loadSerials = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/inventory/serials');
+      const res = await memberAuthFetch('/api/inventory/serials');
       const data = await res.json();
       if (Array.isArray(data.items)) setItems(data.items as SerialNumberRecord[]);
     } finally {
@@ -119,7 +120,7 @@ export const SerialNumberTrackerPanel: React.FC<SerialNumberTrackerPanelProps> =
       setError('Vui lòng chọn sản phẩm hoặc nhập tên sản phẩm.');
       return;
     }
-    const res = await fetch('/api/inventory/serials', {
+    const res = await memberAuthFetch('/api/inventory/serials', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -157,7 +158,7 @@ export const SerialNumberTrackerPanel: React.FC<SerialNumberTrackerPanelProps> =
   };
 
   const handleSaveEdit = async (id: string) => {
-    const res = await fetch(`/api/inventory/serials/${encodeURIComponent(id)}`, {
+    const res = await memberAuthFetch(`/api/inventory/serials/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -177,7 +178,7 @@ export const SerialNumberTrackerPanel: React.FC<SerialNumberTrackerPanelProps> =
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/inventory/serials/${encodeURIComponent(id)}`, {
+    const res = await memberAuthFetch(`/api/inventory/serials/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
     const data = await res.json();

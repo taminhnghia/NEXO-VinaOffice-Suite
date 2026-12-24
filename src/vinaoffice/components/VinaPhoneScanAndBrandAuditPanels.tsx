@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
@@ -146,7 +147,7 @@ export const VinaPhoneScanPanel: React.FC<VinaPhoneScanPanelProps> = ({
     setErrorMsg('');
     try {
       const { dataUrl, mimeType } = await fileToCompressedJpeg(file);
-      const resp = await fetch('/api/ai/phone-scan', {
+      const resp = await memberAuthFetch('/api/ai/phone-scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

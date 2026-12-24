@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
@@ -256,7 +257,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
   }, []);
 
   useEffect(() => {
-    fetch('/api/shipments')
+    memberAuthFetch('/api/shipments')
       .then((r) => r.json())
       .then((d) => {
         if (d?.shipments && typeof d.shipments === 'object') {
@@ -265,14 +266,14 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
       })
       .catch(() => {});
 
-    fetch('/api/credit-limits')
+    memberAuthFetch('/api/credit-limits')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (Array.isArray(d?.items)) setCreditLimits(d.items as B2BCreditLimitRecord[]);
       })
       .catch(() => {});
 
-    fetch('/api/approvals')
+    memberAuthFetch('/api/approvals')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) {
@@ -402,7 +403,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
       });
       if (selectedProductId) {
         const picked = products.find((p) => p.id === selectedProductId);
-        await fetch('/api/inventory/deduct', {
+        await memberAuthFetch('/api/inventory/deduct', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ productId: selectedProductId, quantity: productQty }),

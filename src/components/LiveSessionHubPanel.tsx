@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -50,7 +51,7 @@ export const LiveSessionHubPanel: React.FC<LiveSessionHubPanelProps> = ({
   const [newItemQty, setNewItemQty] = useState('25');
 
   useEffect(() => {
-    fetch('/api/live-sessions')
+    memberAuthFetch('/api/live-sessions')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) {
@@ -103,7 +104,7 @@ export const LiveSessionHubPanel: React.FC<LiveSessionHubPanelProps> = ({
     if (!newTitle.trim()) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/live-sessions', {
+      const res = await memberAuthFetch('/api/live-sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -148,7 +149,7 @@ export const LiveSessionHubPanel: React.FC<LiveSessionHubPanelProps> = ({
     setNotice('');
     setBusy(true);
     try {
-      const res = await fetch(`/api/live-sessions/${activeSession.id}/claims`, {
+      const res = await memberAuthFetch(`/api/live-sessions/${activeSession.id}/claims`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -181,7 +182,7 @@ export const LiveSessionHubPanel: React.FC<LiveSessionHubPanelProps> = ({
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(`/api/live-sessions/${activeSession.id}/claims/${claimId}/status`, {
+      const res = await memberAuthFetch(`/api/live-sessions/${activeSession.id}/claims/${claimId}/status`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status, actorName }),
@@ -206,7 +207,7 @@ export const LiveSessionHubPanel: React.FC<LiveSessionHubPanelProps> = ({
     if (!activeSession) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/live-sessions/${activeSession.id}/release-expired`, {
+      const res = await memberAuthFetch(`/api/live-sessions/${activeSession.id}/release-expired`, {
         method: 'POST',
       });
       const data = await res.json().catch(() => ({}));

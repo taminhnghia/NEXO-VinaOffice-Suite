@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import {
   Building2,
@@ -43,7 +44,7 @@ export const WholesalePartnersPanel: React.FC<WholesalePartnersPanelProps> = ({
   const loadPartners = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/b2b-partners');
+      const res = await memberAuthFetch('/api/b2b-partners');
       if (res.ok) {
         const data = await res.json();
         setPartners(Array.isArray(data.items) ? data.items : []);
@@ -80,7 +81,7 @@ export const WholesalePartnersPanel: React.FC<WholesalePartnersPanelProps> = ({
     setSaving(true);
     setError('');
     try {
-      const res = await fetch('/api/b2b-partners', {
+      const res = await memberAuthFetch('/api/b2b-partners', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -115,7 +116,7 @@ export const WholesalePartnersPanel: React.FC<WholesalePartnersPanelProps> = ({
 
   const handleDelete = async (id: string) => {
     try {
-      const res = await fetch(`/api/b2b-partners/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/b2b-partners/${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (res.ok) {
         const data = await res.json();
         setPartners(Array.isArray(data.items) ? data.items : []);

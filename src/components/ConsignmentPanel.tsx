@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
@@ -67,7 +68,7 @@ export const ConsignmentPanel: React.FC<ConsignmentPanelProps> = ({
   const [settleInputs, setSettleInputs] = useState<Record<string, { sold: number; returned: number }>>({});
 
   useEffect(() => {
-    fetch('/api/consignments')
+    memberAuthFetch('/api/consignments')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setList(d.items as ConsignmentRecord[]);
@@ -119,7 +120,7 @@ export const ConsignmentPanel: React.FC<ConsignmentPanelProps> = ({
 
     setBusy(true);
     try {
-      const res = await fetch('/api/consignments', {
+      const res = await memberAuthFetch('/api/consignments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -174,7 +175,7 @@ export const ConsignmentPanel: React.FC<ConsignmentPanelProps> = ({
         addSoldQty: Math.max(0, Number(val.sold) || 0),
         addReturnedQty: Math.max(0, Number(val.returned) || 0),
       }));
-      const res = await fetch(`/api/consignments/${settling.id}/settle`, {
+      const res = await memberAuthFetch(`/api/consignments/${settling.id}/settle`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ updates, actorName }),

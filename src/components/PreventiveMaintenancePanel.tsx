@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -54,7 +55,7 @@ export const PreventiveMaintenancePanel: React.FC<PreventiveMaintenancePanelProp
   const loadCycles = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/maintenance-cycles');
+      const res = await memberAuthFetch('/api/maintenance-cycles');
       const data = await res.json();
       if (Array.isArray(data?.items)) setItems(data.items as MaintenanceCycleRecord[]);
     } catch {
@@ -114,7 +115,7 @@ export const PreventiveMaintenancePanel: React.FC<PreventiveMaintenancePanelProp
     setBusyId('create');
     setErrorMsg('');
     try {
-      const res = await fetch('/api/maintenance-cycles', {
+      const res = await memberAuthFetch('/api/maintenance-cycles', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -150,7 +151,7 @@ export const PreventiveMaintenancePanel: React.FC<PreventiveMaintenancePanelProp
   const handleCompleteCycle = async (item: MaintenanceCycleRecord) => {
     setBusyId(item.id);
     try {
-      const res = await fetch(`/api/maintenance-cycles/${item.id}/complete`, {
+      const res = await memberAuthFetch(`/api/maintenance-cycles/${item.id}/complete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -192,7 +193,7 @@ export const PreventiveMaintenancePanel: React.FC<PreventiveMaintenancePanelProp
   const handleDelete = async (id: string) => {
     setBusyId(id);
     try {
-      const res = await fetch(`/api/maintenance-cycles/${id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/maintenance-cycles/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (Array.isArray(data.items)) setItems(data.items as MaintenanceCycleRecord[]);
       flash('Đã xóa lịch bảo dưỡng.');

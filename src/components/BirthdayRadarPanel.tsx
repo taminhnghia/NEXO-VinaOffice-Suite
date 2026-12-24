@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BellRing,
@@ -75,7 +76,7 @@ export const BirthdayRadarPanel: React.FC<BirthdayRadarPanelProps> = ({
   const loadMilestones = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/milestones');
+      const res = await memberAuthFetch('/api/milestones');
       const data = await res.json();
       if (Array.isArray(data.items)) setMilestones(data.items);
     } catch {
@@ -115,7 +116,7 @@ export const BirthdayRadarPanel: React.FC<BirthdayRadarPanelProps> = ({
 
     setSaving(true);
     try {
-      const res = await fetch('/api/milestones', {
+      const res = await memberAuthFetch('/api/milestones', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -197,7 +198,7 @@ export const BirthdayRadarPanel: React.FC<BirthdayRadarPanelProps> = ({
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     try {
-      const res = await fetch(`/api/milestones/${deleteTarget.id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/milestones/${deleteTarget.id}`, { method: 'DELETE' });
       const data = await res.json();
       if (res.ok && Array.isArray(data.items)) setMilestones(data.items);
     } finally {

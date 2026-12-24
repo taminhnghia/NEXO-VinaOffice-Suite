@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Building2,
@@ -66,8 +67,8 @@ export const SuppliersPoPanel: React.FC<SuppliersPoPanelProps> = ({
     setLoading(true);
     try {
       const [supRes, poRes] = await Promise.all([
-        fetch('/api/suppliers'),
-        fetch('/api/purchase-orders'),
+        memberAuthFetch('/api/suppliers'),
+        memberAuthFetch('/api/purchase-orders'),
       ]);
       const supData = await supRes.json();
       const poData = await poRes.json();
@@ -93,7 +94,7 @@ export const SuppliersPoPanel: React.FC<SuppliersPoPanelProps> = ({
     if (!supName.trim()) return;
     setSavingSup(true);
     try {
-      const res = await fetch('/api/suppliers', {
+      const res = await memberAuthFetch('/api/suppliers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -178,7 +179,7 @@ export const SuppliersPoPanel: React.FC<SuppliersPoPanelProps> = ({
     }
     setSavingPo(true);
     try {
-      const res = await fetch('/api/purchase-orders', {
+      const res = await memberAuthFetch('/api/purchase-orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -213,7 +214,7 @@ export const SuppliersPoPanel: React.FC<SuppliersPoPanelProps> = ({
   ) => {
     setUpdatingPoId(po.id);
     try {
-      const res = await fetch(`/api/purchase-orders/${po.id}`, {
+      const res = await memberAuthFetch(`/api/purchase-orders/${po.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(patch),
@@ -240,11 +241,11 @@ export const SuppliersPoPanel: React.FC<SuppliersPoPanelProps> = ({
     if (!deleteTarget) return;
     try {
       if (deleteTarget.kind === 'sup') {
-        const res = await fetch(`/api/suppliers/${deleteTarget.id}`, { method: 'DELETE' });
+        const res = await memberAuthFetch(`/api/suppliers/${deleteTarget.id}`, { method: 'DELETE' });
         const data = await res.json();
         if (res.ok && Array.isArray(data.items)) setSuppliers(data.items);
       } else {
-        const res = await fetch(`/api/purchase-orders/${deleteTarget.id}`, { method: 'DELETE' });
+        const res = await memberAuthFetch(`/api/purchase-orders/${deleteTarget.id}`, { method: 'DELETE' });
         const data = await res.json();
         if (res.ok && Array.isArray(data.items)) setPos(data.items);
       }

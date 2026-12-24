@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useMemo, useRef, useState } from 'react';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import {
@@ -220,7 +221,7 @@ export const BilingualContractModal: React.FC<{
         bilingual?: { leftTitle: string; rightTitle: string; clauses: BilingualClauseRow[] };
       } = {};
       try {
-        res = await fetch('/api/ai/bilingual-contract', {
+        res = await memberAuthFetch('/api/ai/bilingual-contract', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ title, content, sourceLang, targetLang }),

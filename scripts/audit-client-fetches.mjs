@@ -16,16 +16,18 @@ function walk(dir, out = []) {
   return out;
 }
 
-function classifyLine(line) {
-  if (/https?:\/\//i.test(line) && !/nexoerp\.asia/i.test(line)) return 'external';
-  if (/\/api\/v2\/platform-admin/.test(line)) return 'platform_admin';
-  if (/\/api\/v2\/(tenants|group-tower)/.test(line)) return 'tenant_scoped';
-  if (/\/api\/v2\/(erp-tx|org|master-data|bridge)/.test(line)) return 'company_scoped';
-  if (/\/api\/(health|v2\/health|installers\/manifest|v2\/onboarding\/templates|v2\/nexo-one\/public|version)/.test(line)) {
+function classifySnippet(snippet) {
+  if (/https?:\/\//i.test(snippet) && !/nexoerp\.asia/i.test(snippet)) return 'external';
+  if (/\/api\/auth\//.test(snippet)) return 'auth_flow';
+  if (/\/api\/v2\/platform-admin/.test(snippet)) return 'platform_admin';
+  if (/\/api\/v2\/(tenants|group-tower)/.test(snippet)) return 'tenant_scoped';
+  if (/\/api\/v2\/(erp-tx|org|master-data|bridge)/.test(snippet)) return 'company_scoped';
+  if (/\/api\/(health|v2\/health|installers\/manifest|v2\/onboarding\/templates|v2\/nexo-one\/public|version|public\/|portal\/public)/.test(snippet)) {
     return 'public';
   }
-  if (/memberAuthFetch|apiClient/.test(line)) return 'authenticated_unified';
-  return 'authenticated_legacy';
+  if (/memberAuthFetch|apiClient/.test(snippet)) return 'authenticated_unified';
+  if (/\/api\//.test(snippet)) return 'authenticated_legacy';
+  return 'dynamic_or_local';
 }
 
 const files = walk(path.resolve('src'));
@@ -36,21 +38,26 @@ let total = 0;
 for (const file of files) {
   const rel = path.relative(process.cwd(), file);
   if (rel.endsWith('apiClient.ts') || rel.endsWith('memberAuth.ts')) continue;
-  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
-  lines.forEach((line, idx) => {
-    if (!/\bfetch\s*\(/.test(line)) return;
+  const content = fs.readFileSync(file, 'utf8');
+  const lines = content.split(/\r?\n/);
+  const re = /\bfetch\s*\(/g;
+  let m;
+  while ((m = re.exec(content)) !== null) {
     total += 1;
-    const cat = classifyLine(line);
+    const snippet = content.slice(m.index, Math.min(content.length, m.index + 200));
+    const lineIdx = content.slice(0, m.index).split(/\r?\n/).length - 1;
+    const cat = classifySnippet(snippet);
     byCategory[cat] = (byCategory[cat] || 0) + 1;
     if (!sampleByCategory[cat]) sampleByCategory[cat] = [];
     if (sampleByCategory[cat].length < 5) {
-      sampleByCategory[cat].push({ file: rel, line: idx + 1, snippet: line.trim().slice(0, 120) });
+      sampleByCategory[cat].push({ file: rel, line: lineIdx + 1, snippet: (lines[lineIdx] || '').trim().slice(0, 120) });
     }
-  });
+  }
 }
 
 const report = {
   generatedAt: new Date().toISOString(),
+  version: '2.18.0',
   totalPlainFetchCalls: total,
   byCategory,
   sampleByCategory,
@@ -60,3 +67,4 @@ const report = {
 fs.mkdirSync(path.resolve('docs'), { recursive: true });
 fs.writeFileSync(path.resolve('docs/client-fetch-audit.json'), JSON.stringify(report, null, 2) + '\n', 'utf8');
 console.log(JSON.stringify({ totalPlainFetchCalls: total, byCategory, zeroTrustReady: report.zeroTrustReady }));
+

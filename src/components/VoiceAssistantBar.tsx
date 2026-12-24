@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useRef, useState } from 'react';
 import { Loader2, Mic, MicOff, Send, Volume2, VolumeX } from 'lucide-react';
 import type {
@@ -114,7 +115,7 @@ export const VoiceAssistantBar: React.FC<VoiceAssistantBarProps> = ({
     setBusy(true);
     setStatusMsg('');
     try {
-      const res = await fetch('/api/ai/voice-command', {
+      const res = await memberAuthFetch('/api/ai/voice-command', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ transcript: clean, language: effectiveLang }),

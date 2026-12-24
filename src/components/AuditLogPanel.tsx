@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import { History, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { AuditLogEntry, Language } from '../types';
@@ -56,7 +57,7 @@ export const AuditLogPanel: React.FC<AuditLogPanelProps> = ({ lang }) => {
   const loadLogs = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/audit-logs');
+      const res = await memberAuthFetch('/api/audit-logs');
       if (res.ok) {
         const data = await res.json();
         setLogs(Array.isArray(data.logs) ? (data.logs as AuditLogEntry[]) : []);

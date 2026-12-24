@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import {
@@ -112,7 +113,7 @@ export const ServiceRepairPanel: React.FC<ServiceRepairPanelProps> = ({
   const loadTickets = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/repairs');
+      const res = await memberAuthFetch('/api/repairs');
       if (res.ok) {
         const d = await res.json();
         setItems(Array.isArray(d.items) ? (d.items as RepairTicketRecord[]) : []);
@@ -158,7 +159,7 @@ export const ServiceRepairPanel: React.FC<ServiceRepairPanelProps> = ({
     if (!customerName.trim() || !deviceName.trim()) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/repairs', {
+      const res = await memberAuthFetch('/api/repairs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -200,7 +201,7 @@ export const ServiceRepairPanel: React.FC<ServiceRepairPanelProps> = ({
   const handleQuickStatus = async (ticket: RepairTicketRecord, nextStatus: RepairTicketStatus) => {
     setBusy(true);
     try {
-      const res = await fetch(`/api/repairs/${encodeURIComponent(ticket.id)}`, {
+      const res = await memberAuthFetch(`/api/repairs/${encodeURIComponent(ticket.id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -229,7 +230,7 @@ export const ServiceRepairPanel: React.FC<ServiceRepairPanelProps> = ({
     if (!editingTicket) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/repairs/${encodeURIComponent(editingTicket.id)}`, {
+      const res = await memberAuthFetch(`/api/repairs/${encodeURIComponent(editingTicket.id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -254,7 +255,7 @@ export const ServiceRepairPanel: React.FC<ServiceRepairPanelProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/repairs/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/repairs/${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (res.ok) {
       const d = await res.json();
       if (Array.isArray(d.items)) setItems(d.items as RepairTicketRecord[]);

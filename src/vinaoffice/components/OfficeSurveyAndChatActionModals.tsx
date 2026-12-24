@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
@@ -634,7 +635,7 @@ export const ChatToActionBriefModal: React.FC<{
     setLoadingAi(true);
     setError(null);
     try {
-      const resp = await fetch('/api/ai/chat-to-action', {
+      const resp = await memberAuthFetch('/api/ai/chat-to-action', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: rawChat, contextTitle, lang }),

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -70,7 +71,7 @@ export const ProposalsPanel: React.FC<ProposalsPanelProps> = ({
   const loadQuotes = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/quotes');
+      const res = await memberAuthFetch('/api/quotes');
       const data = await res.json();
       if (Array.isArray(data.items)) setQuotes(data.items);
     } catch {
@@ -137,7 +138,7 @@ export const ProposalsPanel: React.FC<ProposalsPanelProps> = ({
 
     setSaving(true);
     try {
-      const res = await fetch('/api/quotes', {
+      const res = await memberAuthFetch('/api/quotes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -200,7 +201,7 @@ export const ProposalsPanel: React.FC<ProposalsPanelProps> = ({
         bankCode: 'VCB',
         assignedTo: actorName,
       });
-      const res = await fetch(`/api/quotes/${quote.id}/converted`, { method: 'PATCH' });
+      const res = await memberAuthFetch(`/api/quotes/${quote.id}/converted`, { method: 'PATCH' });
       const data = await res.json();
       if (res.ok && Array.isArray(data.items)) {
         setQuotes(data.items);
@@ -219,7 +220,7 @@ export const ProposalsPanel: React.FC<ProposalsPanelProps> = ({
   const handleDeleteQuote = async () => {
     if (!deleteTarget) return;
     try {
-      const res = await fetch(`/api/quotes/${deleteTarget.id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/quotes/${deleteTarget.id}`, { method: 'DELETE' });
       const data = await res.json();
       if (res.ok && Array.isArray(data.items)) setQuotes(data.items);
     } finally {

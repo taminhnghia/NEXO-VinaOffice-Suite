@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import {
   Check,
@@ -72,7 +73,7 @@ export const OptInDripPanel: React.FC<OptInDripPanelProps> = ({
 
   const loadAll = async () => {
     try {
-      const [fRes, jRes] = await Promise.all([fetch('/api/optin-forms'), fetch('/api/drip-journeys')]);
+      const [fRes, jRes] = await Promise.all([memberAuthFetch('/api/optin-forms'), memberAuthFetch('/api/drip-journeys')]);
       if (fRes.ok) {
         const fd = await fRes.json();
         setForms(Array.isArray(fd.items) ? (fd.items as OptInFormRecord[]) : []);
@@ -107,7 +108,7 @@ export const OptInDripPanel: React.FC<OptInDripPanelProps> = ({
       .split('\n')
       .map((s) => s.trim())
       .filter(Boolean);
-    const res = await fetch('/api/optin-forms', {
+    const res = await memberAuthFetch('/api/optin-forms', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -146,7 +147,7 @@ export const OptInDripPanel: React.FC<OptInDripPanelProps> = ({
           messageTemplate: msgStr || titleStr || 'Chào {{name}}, em gửi thông tin chăm sóc ạ!',
         };
       });
-    const res = await fetch('/api/drip-journeys', {
+    const res = await memberAuthFetch('/api/drip-journeys', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: jName.trim(), trigger: jTrigger, steps }),
@@ -162,7 +163,7 @@ export const OptInDripPanel: React.FC<OptInDripPanelProps> = ({
   const handleEnrollLead = async (journeyId: string) => {
     const selectedLead = leads.find((l) => l.id === enrollLeadId[journeyId]);
     if (!selectedLead) return;
-    const res = await fetch(`/api/drip-journeys/${journeyId}/enroll`, {
+    const res = await memberAuthFetch(`/api/drip-journeys/${journeyId}/enroll`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ leadName: selectedLead.fullName, leadPhone: selectedLead.phone }),
@@ -193,7 +194,7 @@ export const OptInDripPanel: React.FC<OptInDripPanelProps> = ({
     } catch {
       // ignore
     }
-    const res = await fetch(`/api/drip-journeys/${journeyId}/enrollments/${enrId}/complete-step`, {
+    const res = await memberAuthFetch(`/api/drip-journeys/${journeyId}/enrollments/${enrId}/complete-step`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ stepId }),
@@ -433,7 +434,7 @@ export const OptInDripPanel: React.FC<OptInDripPanelProps> = ({
                       <button
                         type="button"
                         onClick={async () => {
-                          const res = await fetch(`/api/optin-forms/${f.id}`, { method: 'DELETE' });
+                          const res = await memberAuthFetch(`/api/optin-forms/${f.id}`, { method: 'DELETE' });
                           if (res.ok) {
                             const d = await res.json();
                             setForms(d.items || []);

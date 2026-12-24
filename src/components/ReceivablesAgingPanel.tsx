@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Check, CheckCircle2, Clock, Plus, QrCode, Send, ShieldAlert, Trash2 } from 'lucide-react';
 import { formatCurrency } from '../i18n';
@@ -41,7 +42,7 @@ export const ReceivablesAgingPanel: React.FC<ReceivablesAgingPanelProps> = ({
   const [savingLimit, setSavingLimit] = useState(false);
 
   useEffect(() => {
-    fetch('/api/credit-limits')
+    memberAuthFetch('/api/credit-limits')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (Array.isArray(d?.items)) setCreditLimits(d.items as B2BCreditLimitRecord[]);
@@ -67,7 +68,7 @@ export const ReceivablesAgingPanel: React.FC<ReceivablesAgingPanelProps> = ({
     if (!clName.trim() || !clPhone.trim()) return;
     setSavingLimit(true);
     try {
-      const res = await fetch('/api/credit-limits', {
+      const res = await memberAuthFetch('/api/credit-limits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -93,7 +94,7 @@ export const ReceivablesAgingPanel: React.FC<ReceivablesAgingPanelProps> = ({
   };
 
   const handleDeleteCreditLimit = async (id: string) => {
-    const res = await fetch(`/api/credit-limits/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/credit-limits/${encodeURIComponent(id)}`, { method: 'DELETE' });
     const data = await res.json();
     if (res.ok && Array.isArray(data.items)) setCreditLimits(data.items);
   };
@@ -173,7 +174,7 @@ export const ReceivablesAgingPanel: React.FC<ReceivablesAgingPanelProps> = ({
       orderStatus: order.orderStatus === 'pending' ? 'confirmed' : order.orderStatus,
     });
     if (order.currency === 'VND' && order.amount > 0) {
-      await fetch('/api/cashflow', {
+      await memberAuthFetch('/api/cashflow', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

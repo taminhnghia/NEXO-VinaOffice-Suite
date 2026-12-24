@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Camera,
@@ -108,7 +109,7 @@ export const VisionFieldScannerPanel: React.FC<VisionFieldScannerPanelProps> = (
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/api/vision-scans');
+        const res = await memberAuthFetch('/api/vision-scans');
         if (res.ok) {
           const data = await res.json();
           setHistory(Array.isArray(data.items) ? data.items : []);
@@ -131,7 +132,7 @@ export const VisionFieldScannerPanel: React.FC<VisionFieldScannerPanelProps> = (
       const compressed = await compressImageToJpegBase64(file, 1024);
       setPreviewUrl(compressed);
 
-      const res = await fetch('/api/ai/vision-field-scan', {
+      const res = await memberAuthFetch('/api/ai/vision-field-scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -228,7 +229,7 @@ export const VisionFieldScannerPanel: React.FC<VisionFieldScannerPanelProps> = (
     setActionBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/field-visits', {
+      const res = await memberAuthFetch('/api/field-visits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -259,7 +260,7 @@ export const VisionFieldScannerPanel: React.FC<VisionFieldScannerPanelProps> = (
 
   const handleDeleteScan = async (id: string) => {
     try {
-      const res = await fetch(`/api/vision-scans/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/vision-scans/${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (res.ok) {
         const data = await res.json();
         setHistory(Array.isArray(data.items) ? data.items : []);

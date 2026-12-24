@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
@@ -45,7 +46,7 @@ export const PosExchangeModal: React.FC<Props> = ({
 
   const loadHistory = async () => {
     try {
-      const res = await fetch('/api/pos/exchanges');
+      const res = await memberAuthFetch('/api/pos/exchanges');
       if (!res.ok) return;
       const data = await res.json();
       if (Array.isArray(data?.items)) setHistory(data.items);
@@ -125,7 +126,7 @@ export const PosExchangeModal: React.FC<Props> = ({
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/pos/exchanges', {
+      const res = await memberAuthFetch('/api/pos/exchanges', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

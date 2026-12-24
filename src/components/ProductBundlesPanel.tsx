@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -48,7 +49,7 @@ export const ProductBundlesPanel: React.FC<ProductBundlesPanelProps> = ({
   const [pickQty, setPickQty] = useState('1');
 
   useEffect(() => {
-    fetch('/api/bundles')
+    memberAuthFetch('/api/bundles')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setBundles(d.items as ProductBundleRecord[]);
@@ -108,7 +109,7 @@ export const ProductBundlesPanel: React.FC<ProductBundlesPanelProps> = ({
     }
     setBusy(true);
     try {
-      const res = await fetch('/api/bundles', {
+      const res = await memberAuthFetch('/api/bundles', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -140,7 +141,7 @@ export const ProductBundlesPanel: React.FC<ProductBundlesPanelProps> = ({
     setNotice('');
     setBusy(true);
     try {
-      const res = await fetch(`/api/bundles/${b.id}/sell`, {
+      const res = await memberAuthFetch(`/api/bundles/${b.id}/sell`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ qty: 1, actorName }),
@@ -163,7 +164,7 @@ export const ProductBundlesPanel: React.FC<ProductBundlesPanelProps> = ({
 
   const handleDeleteBundle = async (id: string) => {
     try {
-      const res = await fetch(`/api/bundles/${id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/bundles/${id}`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
       if (Array.isArray(data.items)) setBundles(data.items as ProductBundleRecord[]);
     } catch {

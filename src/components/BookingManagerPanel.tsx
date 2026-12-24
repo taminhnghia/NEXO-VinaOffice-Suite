@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import {
   BellRing,
@@ -49,8 +50,8 @@ export const BookingManagerPanel: React.FC<BookingManagerPanelProps> = ({
     setLoading(true);
     try {
       const [cfgRes, bkRes] = await Promise.all([
-        fetch('/api/bookings/config'),
-        fetch('/api/bookings'),
+        memberAuthFetch('/api/bookings/config'),
+        memberAuthFetch('/api/bookings'),
       ]);
       const cfgData = await cfgRes.json();
       const bkData = await bkRes.json();
@@ -93,7 +94,7 @@ export const BookingManagerPanel: React.FC<BookingManagerPanelProps> = ({
         .split(/\r?\n/)
         .map((s) => s.trim())
         .filter(Boolean);
-      const res = await fetch('/api/bookings/config', {
+      const res = await memberAuthFetch('/api/bookings/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...config, services }),
@@ -110,7 +111,7 @@ export const BookingManagerPanel: React.FC<BookingManagerPanelProps> = ({
   };
 
   const handleStatusChange = async (id: string, status: BookingStatus) => {
-    const res = await fetch(`/api/bookings/${id}`, {
+    const res = await memberAuthFetch(`/api/bookings/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
@@ -138,7 +139,7 @@ export const BookingManagerPanel: React.FC<BookingManagerPanelProps> = ({
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
-      const res = await fetch(`/api/bookings/${deleteTarget.id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/bookings/${deleteTarget.id}`, { method: 'DELETE' });
       const data = await res.json();
       if (res.ok && Array.isArray(data.items)) setBookings(data.items);
     } finally {

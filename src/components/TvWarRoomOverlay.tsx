@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
@@ -66,7 +67,7 @@ export const TvWarRoomOverlay: React.FC<TvWarRoomOverlayProps> = ({
       const sq = await fetchSalesSquads();
       if (active) setSquads(sq);
       try {
-        const res = await fetch('/api/targets');
+        const res = await memberAuthFetch('/api/targets');
         if (res.ok && active) {
           const data = await res.json();
           const t = Number(data?.config?.monthlyRevenueTarget || data?.monthlyRevenueTarget);

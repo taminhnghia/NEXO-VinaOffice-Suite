@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Link2, Plus, Send, Share2, Trash2, Users } from 'lucide-react';
 import { formatCurrency } from '../i18n';
@@ -25,7 +26,7 @@ export const AffiliateTrackerPanel: React.FC<AffiliateTrackerPanelProps> = ({
 
   const loadPartners = async () => {
     try {
-      const res = await fetch('/api/affiliates');
+      const res = await memberAuthFetch('/api/affiliates');
       if (!res.ok) return;
       const data = await res.json();
       if (Array.isArray(data.items)) setPartners(data.items as AffiliatePartner[]);
@@ -42,7 +43,7 @@ export const AffiliateTrackerPanel: React.FC<AffiliateTrackerPanelProps> = ({
     e.preventDefault();
     setError('');
     if (!name.trim()) return;
-    const res = await fetch('/api/affiliates', {
+    const res = await memberAuthFetch('/api/affiliates', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -66,7 +67,7 @@ export const AffiliateTrackerPanel: React.FC<AffiliateTrackerPanelProps> = ({
   const handleRecordManual = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!manualOrderCode || Number(manualAmount) <= 0) return;
-    const res = await fetch('/api/affiliates/record', {
+    const res = await memberAuthFetch('/api/affiliates/record', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -82,7 +83,7 @@ export const AffiliateTrackerPanel: React.FC<AffiliateTrackerPanelProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/affiliates/${id}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/affiliates/${id}`, { method: 'DELETE' });
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.items)) setPartners(data.items as AffiliatePartner[]);

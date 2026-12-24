@@ -1,3 +1,4 @@
+import { memberAuthFetch } from './memberAuth';
 import type { Language } from '../types';
 
 export type StudioVoiceName = 'Kore' | 'Aoede' | 'Puck' | 'Fenrir' | 'Zephyr' | 'Charon';
@@ -334,7 +335,7 @@ async function fetchStudioAudioWithRetry(
   let lastReason = 'Không kết nối được dịch vụ giọng nói Studio.';
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const res = await fetch('/api/ai/tts', {
+      const res = await memberAuthFetch('/api/ai/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

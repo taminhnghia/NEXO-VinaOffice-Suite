@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRightLeft,
@@ -330,7 +331,7 @@ export const SalesSquadsPanel: React.FC<SalesSquadsPanelProps> = ({
   const handleDeleteSquad = async (sq: SalesSquadRecord) => {
     setBusy(true);
     try {
-      const res = await fetch(`/api/sales-squads/${sq.id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/sales-squads/${sq.id}`, { method: 'DELETE' });
       if (res.ok) {
         const d = await res.json();
         const items = Array.isArray(d.items) ? (d.items as SalesSquadRecord[]) : [];
@@ -349,7 +350,7 @@ export const SalesSquadsPanel: React.FC<SalesSquadsPanelProps> = ({
   const handleCycleIsolation = async (sq: SalesSquadRecord, nextMode: SquadIsolationMode) => {
     setBusy(true);
     try {
-      const res = await fetch(`/api/sales-squads/${sq.id}`, {
+      const res = await memberAuthFetch(`/api/sales-squads/${sq.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ dataIsolation: nextMode }),
@@ -387,7 +388,7 @@ export const SalesSquadsPanel: React.FC<SalesSquadsPanelProps> = ({
         monthlyTargetVnd: Number(memTarget) || 50_000_000,
         active: true,
       };
-      const res = await fetch(`/api/sales-squads/${sq.id}`, {
+      const res = await memberAuthFetch(`/api/sales-squads/${sq.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -419,7 +420,7 @@ export const SalesSquadsPanel: React.FC<SalesSquadsPanelProps> = ({
     setBusy(true);
     try {
       const nextMembers = sq.members.filter((m) => m.id !== memberId);
-      const res = await fetch(`/api/sales-squads/${sq.id}`, {
+      const res = await memberAuthFetch(`/api/sales-squads/${sq.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ members: nextMembers }),
@@ -443,7 +444,7 @@ export const SalesSquadsPanel: React.FC<SalesSquadsPanelProps> = ({
     if (!toSquadId || fromSquadId === toSquadId) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/sales-squads/${fromSquadId}/transfer-member`, {
+      const res = await memberAuthFetch(`/api/sales-squads/${fromSquadId}/transfer-member`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ memberId, toSquadId }),

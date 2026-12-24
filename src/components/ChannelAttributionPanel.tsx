@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bar,
@@ -78,8 +79,8 @@ export const ChannelAttributionPanel: React.FC<ChannelAttributionPanelProps> = (
   useEffect(() => {
     let active = true;
     Promise.all([
-      fetch('/api/affiliates').then((r) => (r.ok ? r.json() : { items: [] })),
-      fetch('/api/expenses').then((r) => (r.ok ? r.json() : { items: [] })),
+      memberAuthFetch('/api/affiliates').then((r) => (r.ok ? r.json() : { items: [] })),
+      memberAuthFetch('/api/expenses').then((r) => (r.ok ? r.json() : { items: [] })),
     ])
       .then(([affData, expData]) => {
         if (!active) return;

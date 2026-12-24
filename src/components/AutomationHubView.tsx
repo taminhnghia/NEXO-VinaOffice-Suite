@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
@@ -173,7 +174,7 @@ export const AutomationHubView: React.FC<AutomationHubViewProps> = ({
   const [whBusy, setWhBusy] = useState(false);
 
   useEffect(() => {
-    fetch('/api/webhooks/config')
+    memberAuthFetch('/api/webhooks/config')
       .then((r) => r.json())
       .then((data) => setWhConfig(data as WebhookConfig))
       .catch(() => {});
@@ -434,7 +435,7 @@ export const AutomationHubView: React.FC<AutomationHubViewProps> = ({
     setMediaMsg('');
     try {
       const compressedDataUrl = await compressImageToDataUrl(file, 1280, 0.84);
-      const res = await fetch('/api/media/upload', {
+      const res = await memberAuthFetch('/api/media/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -463,7 +464,7 @@ export const AutomationHubView: React.FC<AutomationHubViewProps> = ({
   };
 
   const handleDeleteMedia = async (id: string) => {
-    await fetch(`/api/media/${id}`, { method: 'DELETE' });
+    await memberAuthFetch(`/api/media/${id}`, { method: 'DELETE' });
     await onRefreshMedia();
   };
 
@@ -495,7 +496,7 @@ export const AutomationHubView: React.FC<AutomationHubViewProps> = ({
     setWhTestMsg('');
     try {
       const randSuffix = Math.floor(100000 + Math.random() * 899999);
-      const res = await fetch('/api/webhooks/lead', {
+      const res = await memberAuthFetch('/api/webhooks/lead', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -538,7 +539,7 @@ export const AutomationHubView: React.FC<AutomationHubViewProps> = ({
     setWhBusy(true);
     setWhTestMsg('');
     try {
-      const res = await fetch('/api/webhooks/payment', {
+      const res = await memberAuthFetch('/api/webhooks/payment', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

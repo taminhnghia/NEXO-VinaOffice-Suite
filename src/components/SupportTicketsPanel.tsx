@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -93,7 +94,7 @@ export const SupportTicketsPanel: React.FC<SupportTicketsPanelProps> = ({
   const loadTickets = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/tickets');
+      const res = await memberAuthFetch('/api/tickets');
       const data = await res.json();
       if (Array.isArray(data.items)) {
         setTickets(data.items);
@@ -132,7 +133,7 @@ export const SupportTicketsPanel: React.FC<SupportTicketsPanelProps> = ({
     }
     setSaving(true);
     try {
-      const res = await fetch('/api/tickets', {
+      const res = await memberAuthFetch('/api/tickets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -169,7 +170,7 @@ export const SupportTicketsPanel: React.FC<SupportTicketsPanelProps> = ({
   ) => {
     setUpdatingId(ticket.id);
     try {
-      const res = await fetch(`/api/tickets/${ticket.id}`, {
+      const res = await memberAuthFetch(`/api/tickets/${ticket.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(patch),
@@ -187,7 +188,7 @@ export const SupportTicketsPanel: React.FC<SupportTicketsPanelProps> = ({
     if (!deleteTarget) return;
     setUpdatingId(deleteTarget.id);
     try {
-      const res = await fetch(`/api/tickets/${deleteTarget.id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/tickets/${deleteTarget.id}`, { method: 'DELETE' });
       const data = await res.json();
       if (res.ok && Array.isArray(data.items)) {
         setTickets(data.items);

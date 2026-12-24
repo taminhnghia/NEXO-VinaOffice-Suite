@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
@@ -91,7 +92,7 @@ export const PettyCashApprovalPanel: React.FC<PettyCashApprovalPanelProps> = ({
   const loadClaims = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/expense-claims');
+      const res = await memberAuthFetch('/api/expense-claims');
       const data = await res.json();
       if (Array.isArray(data?.items)) setItems(data.items as ExpenseClaimRecord[]);
     } catch {
@@ -155,7 +156,7 @@ export const PettyCashApprovalPanel: React.FC<PettyCashApprovalPanelProps> = ({
     setBusyId('create');
     setErrorMsg('');
     try {
-      const res = await fetch('/api/expense-claims', {
+      const res = await memberAuthFetch('/api/expense-claims', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -189,7 +190,7 @@ export const PettyCashApprovalPanel: React.FC<PettyCashApprovalPanelProps> = ({
     setBusyId(claim.id);
     setErrorMsg('');
     try {
-      const res = await fetch(`/api/expense-claims/${claim.id}/review`, {
+      const res = await memberAuthFetch(`/api/expense-claims/${claim.id}/review`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -216,7 +217,7 @@ export const PettyCashApprovalPanel: React.FC<PettyCashApprovalPanelProps> = ({
   const handleDelete = async (id: string) => {
     setBusyId(id);
     try {
-      const res = await fetch(`/api/expense-claims/${id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/expense-claims/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (Array.isArray(data.items)) setItems(data.items as ExpenseClaimRecord[]);
       flash('Đã xóa phiếu đề nghị chi.');

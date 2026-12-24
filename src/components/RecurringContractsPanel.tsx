@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -91,7 +92,7 @@ export const RecurringContractsPanel: React.FC<RecurringContractsPanelProps> = (
   const loadContracts = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/contracts');
+      const res = await memberAuthFetch('/api/contracts');
       const data = await res.json();
       if (Array.isArray(data.items)) setContracts(data.items);
     } catch {
@@ -118,7 +119,7 @@ export const RecurringContractsPanel: React.FC<RecurringContractsPanelProps> = (
     }
     setSaving(true);
     try {
-      const res = await fetch('/api/contracts', {
+      const res = await memberAuthFetch('/api/contracts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -164,7 +165,7 @@ export const RecurringContractsPanel: React.FC<RecurringContractsPanelProps> = (
       });
 
       const nextCycleDate = advanceDateByCycle(c.nextBillingDate, c.cycle);
-      const res = await fetch(`/api/contracts/${c.id}`, {
+      const res = await memberAuthFetch(`/api/contracts/${c.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nextBillingDate: nextCycleDate, incrementOrders: true }),
@@ -191,7 +192,7 @@ export const RecurringContractsPanel: React.FC<RecurringContractsPanelProps> = (
   };
 
   const handleStatusToggle = async (c: RecurringContract, nextStatus: ContractStatus) => {
-    const res = await fetch(`/api/contracts/${c.id}`, {
+    const res = await memberAuthFetch(`/api/contracts/${c.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: nextStatus }),
@@ -217,7 +218,7 @@ export const RecurringContractsPanel: React.FC<RecurringContractsPanelProps> = (
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
-      const res = await fetch(`/api/contracts/${deleteTarget.id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/contracts/${deleteTarget.id}`, { method: 'DELETE' });
       const data = await res.json();
       if (res.ok && Array.isArray(data.items)) setContracts(data.items);
     } finally {

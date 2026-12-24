@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 export type SpeechLangCode =
   | 'vi-VN'
   | 'en-US'
@@ -456,7 +457,7 @@ export async function downloadSpeechAudioMp3(
       lang: chunkLang,
       voice: safeVoice,
     });
-    const res = await fetch(`/api/vinaoffice/ai/tts-stream?${params.toString()}`);
+    const res = await memberAuthFetch(`/api/vinaoffice/ai/tts-stream?${params.toString()}`);
     if (!res.ok) continue;
     const buf = await res.arrayBuffer();
     if (buf.byteLength > 200) parts.push(buf);
@@ -642,7 +643,7 @@ export class SmartSpeechPlayer {
       try {
         const meta = getSpeechLangMeta(langCode);
         const styleObj = STUDIO_STYLE_OPTIONS.find((s) => s.id === studioStyle) || STUDIO_STYLE_OPTIONS[0];
-        const postRes = await fetch('/api/vinaoffice/ai/tts', {
+        const postRes = await memberAuthFetch('/api/vinaoffice/ai/tts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: reqCtrl.signal,

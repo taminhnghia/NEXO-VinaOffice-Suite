@@ -25,16 +25,28 @@ interface InfraCheck {
   lastCheckedAt?: string;
   detail: string;
   setupHint: string;
+  remediationVi?: string;
+  configUrl?: string;
+  serverlessCompatible?: boolean;
   envVars?: string[];
 }
 
 interface InfraReport {
+  version?: string;
   mode: string;
   releaseChannel?: string;
   deploymentEnvironment?: string;
   operationalReadiness?: string;
   commercialProductionAllowed: boolean;
   diagnosticOnly?: boolean;
+  secretNeverExposed?: boolean;
+  vercelServerlessChecklist?: {
+    isVercelRuntime: boolean;
+    usesLocalDiskWarning: boolean;
+    externalPostgresConfigured: boolean;
+    externalRedisConfigured: boolean;
+    externalRealtimeConfigured: boolean;
+  };
   summary?: {
     totalServices: number;
     configuredCount: number;
@@ -93,8 +105,8 @@ export const ErpPlatformAdminPanel: React.FC = () => {
             <Server className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-[#0829BE]">Trung tâm Thiết lập Hạ tầng &amp; Vận hành Zero-Trust</h2>
-            <p className="text-xs text-slate-600">Kiểm tra kết nối thực tế 12 dịch vụ, chế độ phát hành và hướng dẫn biến môi trường Vercel (tự động che giấu khóa bí mật).</p>
+            <h2 className="text-lg font-bold text-[#0829BE]">Trung tâm Thiết lập Hạ tầng V4 &amp; Vận hành Zero-Trust</h2>
+            <p className="text-xs text-slate-600">Kiểm tra kết nối trực tiếp 12 dịch vụ, tương thích Vercel Serverless, hướng dẫn khắc phục tiếng Việt và tuyệt đối không lộ khóa bí mật.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -183,6 +195,12 @@ export const ErpPlatformAdminPanel: React.FC = () => {
             </div>
           )}
 
+          {infra.vercelServerlessChecklist?.usesLocalDiskWarning && (
+            <div className="border border-blue-200 bg-blue-50 rounded-lg p-3 text-xs text-[#0829BE]">
+              <strong>Lưu ý Vercel Serverless:</strong> Không dùng ổ đĩa cục bộ hoặc bộ nhớ RAM cho dữ liệu production. Hãy kết nối PostgreSQL &amp; Object Storage bền vững trước khi kích hoạt thương mại.
+            </div>
+          )}
+
           {infra.blockers.length > 0 && (
             <div className="border border-amber-300 bg-amber-50 rounded-lg p-3 text-xs text-amber-900 space-y-1">
               <div className="font-bold">Chốt chặn trước khi mở thương mại đa khách hàng:</div>
@@ -204,14 +222,27 @@ export const ErpPlatformAdminPanel: React.FC = () => {
                     </span>
                   </div>
                   <div className="text-[11px] text-slate-700">{svc.detail}</div>
-                  <div className="text-[11px] text-slate-500">{svc.setupHint}</div>
-                  {svc.envVars && svc.envVars.length > 0 && (
-                    <div className="text-[10px] font-mono text-[#0829BE]/80">Biến môi trường Vercel: {svc.envVars.join(', ')}</div>
-                  )}
+                  <div className="text-[11px] text-slate-500">{svc.remediationVi || svc.setupHint}</div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    {svc.envVars && svc.envVars.length > 0 && (
+                      <div className="text-[10px] font-mono text-[#0829BE]/80">Biến Vercel: {svc.envVars.join(', ')}</div>
+                    )}
+                    {svc.configUrl && /^https:\/\//.test(svc.configUrl) && (
+                      <a
+                        href={svc.configUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[10px] font-semibold text-[#087BFA] hover:underline"
+                      >
+                        Mở trang cấu hình ↗
+                      </a>
+                    )}
+                  </div>
                   {svc.lastCheckedAt && (
                     <div className="text-[10px] text-slate-400">
                       Kiểm tra lúc: {new Date(svc.lastCheckedAt).toLocaleString('vi-VN')}
                       {typeof svc.latencyMs === 'number' ? ` · ${svc.latencyMs}ms` : ''}
+                      {typeof svc.serverlessCompatible === 'boolean' ? ` · Serverless: ${svc.serverlessCompatible ? 'Có' : 'Cần WS ngoài'}` : ''}
                     </div>
                   )}
                 </div>

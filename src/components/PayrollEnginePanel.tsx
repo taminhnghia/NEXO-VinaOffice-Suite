@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
@@ -64,11 +65,11 @@ export const PayrollEnginePanel: React.FC<PayrollEnginePanelProps> = ({
       setLoading(true);
       try {
         const [cfgRes, runsRes, shiftsRes, reqRes, commRes] = await Promise.all([
-          fetch('/api/payroll/config'),
-          fetch('/api/payroll/runs'),
-          fetch('/api/staff/shifts'),
-          fetch('/api/internal-requests'),
-          fetch('/api/commission-config'),
+          memberAuthFetch('/api/payroll/config'),
+          memberAuthFetch('/api/payroll/runs'),
+          memberAuthFetch('/api/staff/shifts'),
+          memberAuthFetch('/api/internal-requests'),
+          memberAuthFetch('/api/commission-config'),
         ]);
         if (!active) return;
         if (cfgRes.ok) {
@@ -206,7 +207,7 @@ export const PayrollEnginePanel: React.FC<PayrollEnginePanelProps> = ({
   const handleSaveConfig = async () => {
     setSaving(true);
     try {
-      const res = await fetch('/api/payroll/config', {
+      const res = await memberAuthFetch('/api/payroll/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rules }),
@@ -229,7 +230,7 @@ export const PayrollEnginePanel: React.FC<PayrollEnginePanelProps> = ({
   const handleSaveRun = async (status: 'draft' | 'finalized' | 'paid') => {
     setSaving(true);
     try {
-      const res = await fetch('/api/payroll/runs', {
+      const res = await memberAuthFetch('/api/payroll/runs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

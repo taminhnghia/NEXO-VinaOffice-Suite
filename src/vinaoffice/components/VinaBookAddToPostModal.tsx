@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -188,7 +189,7 @@ export const VinaBookAddToPostModal: React.FC<VinaBookAddToPostModalProps> = ({
             reader.onerror = () => reject(new Error('Không thể đọc video vừa quay.'));
             reader.readAsDataURL(blob);
           });
-          const resp = await fetch('/api/social/upload-media', {
+          const resp = await memberAuthFetch('/api/social/upload-media', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ dataUrl, mimeType: 'video/webm', filename: `live-${Date.now()}.webm` }),

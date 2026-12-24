@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CalendarClock,
@@ -30,7 +31,7 @@ export const ReorderRemindersPanel: React.FC<ReorderRemindersPanelProps> = ({ la
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
-    fetch('/api/reorder-reminders')
+    memberAuthFetch('/api/reorder-reminders')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setItems(d.items as ReorderReminderRecord[]);
@@ -62,7 +63,7 @@ export const ReorderRemindersPanel: React.FC<ReorderRemindersPanelProps> = ({ la
     if (!customerName.trim() || !customerPhone.trim() || !productName.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/reorder-reminders', {
+      const res = await memberAuthFetch('/api/reorder-reminders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -88,13 +89,13 @@ export const ReorderRemindersPanel: React.FC<ReorderRemindersPanelProps> = ({ la
   };
 
   const handleMarkReordered = async (id: string) => {
-    const res = await fetch(`/api/reorder-reminders/${id}/reordered`, { method: 'PATCH' });
+    const res = await memberAuthFetch(`/api/reorder-reminders/${id}/reordered`, { method: 'PATCH' });
     const data = await res.json();
     if (res.ok && Array.isArray(data.items)) setItems(data.items as ReorderReminderRecord[]);
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/reorder-reminders/${id}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/reorder-reminders/${id}`, { method: 'DELETE' });
     const data = await res.json();
     if (res.ok && Array.isArray(data.items)) setItems(data.items as ReorderReminderRecord[]);
   };

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -54,7 +55,7 @@ export const ServicePackagesPanel: React.FC<ServicePackagesPanelProps> = ({
   const loadPackages = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/service-packages');
+      const res = await memberAuthFetch('/api/service-packages');
       const data = await res.json();
       if (Array.isArray(data?.items)) setItems(data.items as ServicePackageRecord[]);
     } catch {
@@ -111,7 +112,7 @@ export const ServicePackagesPanel: React.FC<ServicePackagesPanelProps> = ({
     setBusyId('create');
     setErrorMsg('');
     try {
-      const res = await fetch('/api/service-packages', {
+      const res = await memberAuthFetch('/api/service-packages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -146,7 +147,7 @@ export const ServicePackagesPanel: React.FC<ServicePackagesPanelProps> = ({
     setBusyId(redeemTarget.id);
     setErrorMsg('');
     try {
-      const res = await fetch(`/api/service-packages/${redeemTarget.id}/redeem`, {
+      const res = await memberAuthFetch(`/api/service-packages/${redeemTarget.id}/redeem`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -175,7 +176,7 @@ export const ServicePackagesPanel: React.FC<ServicePackagesPanelProps> = ({
     setBusyId(topupTarget.id);
     setErrorMsg('');
     try {
-      const res = await fetch(`/api/service-packages/${topupTarget.id}/topup`, {
+      const res = await memberAuthFetch(`/api/service-packages/${topupTarget.id}/topup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -199,7 +200,7 @@ export const ServicePackagesPanel: React.FC<ServicePackagesPanelProps> = ({
   const handleDelete = async (id: string) => {
     setBusyId(id);
     try {
-      const res = await fetch(`/api/service-packages/${id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/service-packages/${id}`, { method: 'DELETE' });
       const data = await res.json();
       if (Array.isArray(data.items)) setItems(data.items as ServicePackageRecord[]);
       flash('Đã xóa thẻ gói dịch vụ.');

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BellRing,
@@ -115,7 +116,7 @@ export const OmnichannelInboxView: React.FC<OmnichannelInboxViewProps> = ({
 
   const fetchThreads = async () => {
     try {
-      const res = await fetch('/api/inbox');
+      const res = await memberAuthFetch('/api/inbox');
       const data = await res.json();
       const list = Array.isArray(data.items) ? (data.items as InboxThread[]) : [];
       setThreads(list);
@@ -194,7 +195,7 @@ export const OmnichannelInboxView: React.FC<OmnichannelInboxViewProps> = ({
     setAiError('');
     if (th.unreadCount > 0) {
       try {
-        const res = await fetch(`/api/inbox/${th.id}`, {
+        const res = await memberAuthFetch(`/api/inbox/${th.id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ unreadCount: 0 }),
@@ -214,7 +215,7 @@ export const OmnichannelInboxView: React.FC<OmnichannelInboxViewProps> = ({
     if (!activeThread || !replyText.trim()) return;
     setSending(true);
     try {
-      const res = await fetch(`/api/inbox/${activeThread.id}/messages`, {
+      const res = await memberAuthFetch(`/api/inbox/${activeThread.id}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -240,7 +241,7 @@ export const OmnichannelInboxView: React.FC<OmnichannelInboxViewProps> = ({
     setAiError('');
     setAiHint(null);
     try {
-      const res = await fetch('/api/ai/inbox-reply', {
+      const res = await memberAuthFetch('/api/ai/inbox-reply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -276,7 +277,7 @@ export const OmnichannelInboxView: React.FC<OmnichannelInboxViewProps> = ({
     threadId: string,
     patch: Partial<Pick<InboxThread, 'status' | 'assignedTo' | 'tags'>>
   ) => {
-    const res = await fetch(`/api/inbox/${threadId}`, {
+    const res = await memberAuthFetch(`/api/inbox/${threadId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -301,7 +302,7 @@ export const OmnichannelInboxView: React.FC<OmnichannelInboxViewProps> = ({
     if (!newName.trim() || !newMessage.trim()) return;
     setCreating(true);
     try {
-      const res = await fetch('/api/inbox', {
+      const res = await memberAuthFetch('/api/inbox', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -326,7 +327,7 @@ export const OmnichannelInboxView: React.FC<OmnichannelInboxViewProps> = ({
   };
 
   const handleDeleteThread = async (id: string) => {
-    const res = await fetch(`/api/inbox/${id}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/inbox/${id}`, { method: 'DELETE' });
     const data = await res.json();
     if (res.ok && Array.isArray(data.items)) {
       const nextList = data.items as InboxThread[];

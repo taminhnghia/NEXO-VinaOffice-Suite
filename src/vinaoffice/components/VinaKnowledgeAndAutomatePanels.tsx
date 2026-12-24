@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -213,7 +214,7 @@ export const VinaKnowledgePanel: React.FC<VinaKnowledgePanelProps> = ({
     const topChunks = rankChunksLocally(allChunks, q);
 
     try {
-      const resp = await fetch('/api/ai/knowledge', {
+      const resp = await memberAuthFetch('/api/ai/knowledge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: q, chunks: topChunks, lang }),

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -52,7 +53,7 @@ export const BatchExpiryPanel: React.FC<BatchExpiryPanelProps> = ({ lang, produc
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
-    fetch('/api/lot-expiry')
+    memberAuthFetch('/api/lot-expiry')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setLots(d.items as LotExpiryRecord[]);
@@ -116,7 +117,7 @@ export const BatchExpiryPanel: React.FC<BatchExpiryPanelProps> = ({ lang, produc
     }
     setBusy(true);
     try {
-      const res = await fetch('/api/lot-expiry', {
+      const res = await memberAuthFetch('/api/lot-expiry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -150,7 +151,7 @@ export const BatchExpiryPanel: React.FC<BatchExpiryPanelProps> = ({ lang, produc
   const handleDeductLot = async (lot: LotExpiryRecord, qty: number) => {
     setBusy(true);
     try {
-      const res = await fetch(`/api/lot-expiry/${lot.id}/deduct`, {
+      const res = await memberAuthFetch(`/api/lot-expiry/${lot.id}/deduct`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ qty }),
@@ -165,7 +166,7 @@ export const BatchExpiryPanel: React.FC<BatchExpiryPanelProps> = ({ lang, produc
 
   const handleDeleteLot = async (id: string) => {
     try {
-      const res = await fetch(`/api/lot-expiry/${id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/lot-expiry/${id}`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
       if (Array.isArray(data.items)) setLots(data.items as LotExpiryRecord[]);
     } catch {

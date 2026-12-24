@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -767,7 +768,7 @@ export const VoiceDictationBar: React.FC<VoiceDictationBarProps> = ({
     const currentLang = dictLangRef.current;
     const languageParam = currentLang === 'auto' ? 'auto' : currentLang === 'en-US' ? 'en' : 'vi';
 
-    const res = await fetch('/api/ai/transcribe', {
+    const res = await memberAuthFetch('/api/ai/transcribe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

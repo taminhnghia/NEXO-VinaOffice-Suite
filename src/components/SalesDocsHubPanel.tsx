@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
@@ -53,7 +54,7 @@ export const SalesDocsHubPanel: React.FC<SalesDocsHubPanelProps> = ({
 
   const loadDocs = async () => {
     try {
-      const res = await fetch('/api/sales-docs');
+      const res = await memberAuthFetch('/api/sales-docs');
       const data = await res.json();
       if (Array.isArray(data.items)) setDocs(data.items as SalesDocItem[]);
     } catch {
@@ -161,7 +162,7 @@ export const SalesDocsHubPanel: React.FC<SalesDocsHubPanelProps> = ({
   };
 
   const handleDeleteDoc = async (id: string) => {
-    const res = await fetch(`/api/sales-docs/${id}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/sales-docs/${id}`, { method: 'DELETE' });
     const data = await res.json();
     if (res.ok && Array.isArray(data.items)) {
       setDocs(data.items as SalesDocItem[]);

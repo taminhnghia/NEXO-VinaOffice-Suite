@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -59,7 +60,7 @@ export const FixedAssetsPanel: React.FC<FixedAssetsPanelProps> = ({ lang, actorN
   );
 
   useEffect(() => {
-    fetch('/api/fixed-assets')
+    memberAuthFetch('/api/fixed-assets')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) {
@@ -98,7 +99,7 @@ export const FixedAssetsPanel: React.FC<FixedAssetsPanelProps> = ({ lang, actorN
     if (!name.trim()) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/fixed-assets', {
+      const res = await memberAuthFetch('/api/fixed-assets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -136,7 +137,7 @@ export const FixedAssetsPanel: React.FC<FixedAssetsPanelProps> = ({ lang, actorN
     setNotice('');
     setBusy(true);
     try {
-      const res = await fetch(`/api/fixed-assets/${selected.id}/maintenance`, {
+      const res = await memberAuthFetch(`/api/fixed-assets/${selected.id}/maintenance`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -166,7 +167,7 @@ export const FixedAssetsPanel: React.FC<FixedAssetsPanelProps> = ({ lang, actorN
 
   const handleDelete = async (id: string) => {
     try {
-      const res = await fetch(`/api/fixed-assets/${id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/fixed-assets/${id}`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
       if (Array.isArray(data.items)) setAssets(data.items as FixedAssetRecord[]);
     } catch {

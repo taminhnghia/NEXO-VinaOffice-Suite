@@ -237,16 +237,47 @@ async function run() {
   );
 
   results.push(
-    await check('V2.17 ROAR Coffee import schema (8 sheets, no financial data)', async () => {
+    await check('V2.18 ROAR Coffee import schema (10 sheets, no financial data)', async () => {
       const res = await fetch(`${baseUrl}/api/v2/onboarding/templates/roar_coffee_fmcg/import-schema`);
       if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
-      if (!json.ok || json.containsFinancialData !== false || json.autoSeed !== false || (json.sheets || []).length !== 8) {
-        throw new Error('Unexpected ROAR Coffee import schema payload');
+      if (!json.ok || json.containsFinancialData !== false || json.autoSeed !== false || (json.sheets || []).length !== 10) {
+        throw new Error(`Unexpected ROAR Coffee import schema payload: sheets=${(json.sheets || []).length}`);
       }
-      return `sheets=8, containsFinancialData=false, autoSeed=false`;
+      return `sheets=10, channels=${(json.channels || []).length}, containsFinancialData=false, autoSeed=false`;
     })
   );
+
+  results.push(
+    await check('V2.18 ROAR Coffee XLSX template download (empty schema workbook)', async () => {
+      const res = await fetch(`${baseUrl}/api/v2/onboarding/templates/roar_coffee_fmcg/import-template.xlsx`);
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
+      const buf = await res.arrayBuffer();
+      if (buf.byteLength < 500 || res.headers.get('x-nexo-contains-financial-data') !== 'false') {
+        throw new Error('Invalid XLSX response or missing safety header');
+      }
+      return `bytes=${buf.byteLength}, X-Nexo-Contains-Financial-Data=false`;
+    })
+  );
+
+  for (const [method, ep] of [
+    ['GET', '/api/v2/erp-tx/reconciliation/check'],
+    ['POST', '/api/v2/platform-admin/dr-verify'],
+    ['GET', '/api/v2/vinaoffice/collaboration/status'],
+    ['GET', '/api/v2/nexo-one/reconciliation/summary'],
+    ['GET', '/api/v2/billing/commercial-readiness'],
+    ['POST', '/api/v2/billing/support-ticket'],
+    ['POST', '/api/v2/onboarding/templates/roar_coffee_fmcg/validate-import'],
+    ['POST', '/api/v2/onboarding/templates/roar_coffee_fmcg/simulate-e2e'],
+  ]) {
+    results.push(
+      await check(`V2.18 auth gate ${method} ${ep}`, async () => {
+        const res = await fetch(`${baseUrl}${ep}`, { method });
+        if (res.status !== 401) throw new Error(`Expected 401, got ${res.status}`);
+        return 'HTTP 401 protected';
+      })
+    );
+  }
 
   const failed = results.filter((x) => !x).length;
   console.log(`\nSummary: ${results.length - failed}/${results.length} checks passed.`);

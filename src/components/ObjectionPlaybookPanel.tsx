@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
@@ -46,7 +47,7 @@ export const ObjectionPlaybookPanel: React.FC<ObjectionPlaybookPanelProps> = ({
   const [followUp, setFollowUp] = useState('');
 
   useEffect(() => {
-    fetch('/api/playbooks/objections')
+    memberAuthFetch('/api/playbooks/objections')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setItems(d.items as ObjectionScriptRecord[]);
@@ -70,7 +71,7 @@ export const ObjectionPlaybookPanel: React.FC<ObjectionPlaybookPanelProps> = ({
 
   const handleTrack = async (id: string, outcome: 'used' | 'won') => {
     try {
-      const res = await fetch(`/api/playbooks/objections/${id}/track`, {
+      const res = await memberAuthFetch(`/api/playbooks/objections/${id}/track`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ outcome }),
@@ -99,7 +100,7 @@ export const ObjectionPlaybookPanel: React.FC<ObjectionPlaybookPanelProps> = ({
     if (!title.trim() || !reply.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/playbooks/objections', {
+      const res = await memberAuthFetch('/api/playbooks/objections', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -126,7 +127,7 @@ export const ObjectionPlaybookPanel: React.FC<ObjectionPlaybookPanelProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/playbooks/objections/${id}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/playbooks/objections/${id}`, { method: 'DELETE' });
     const data = await res.json().catch(() => ({}));
     if (res.ok && Array.isArray(data.items)) setItems(data.items as ObjectionScriptRecord[]);
   };

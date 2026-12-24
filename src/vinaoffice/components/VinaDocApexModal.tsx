@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -855,7 +856,7 @@ export const VinaDocApexModal: React.FC<VinaDocApexModalProps> = ({
     setQaLoading(true);
     setQaError('');
     try {
-      const resp = await fetch('/api/ai/apex/doc-qa', {
+      const resp = await memberAuthFetch('/api/ai/apex/doc-qa', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ docText: plainText, question: q, lang }),
@@ -890,7 +891,7 @@ export const VinaDocApexModal: React.FC<VinaDocApexModalProps> = ({
     setTranslating(true);
     setTranslateError('');
     try {
-      const resp = await fetch('/api/ai/apex/translate', {
+      const resp = await memberAuthFetch('/api/ai/apex/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

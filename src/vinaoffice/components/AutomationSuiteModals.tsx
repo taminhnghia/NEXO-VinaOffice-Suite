@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Building2,
@@ -197,7 +198,7 @@ export const MeetingMinutesModal: React.FC<{
     setLoading(true);
     setStatusNote('');
     try {
-      const res = await fetch('/api/ai/meeting-minutes', {
+      const res = await memberAuthFetch('/api/ai/meeting-minutes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -578,7 +579,7 @@ export const BatchInvoiceOcrModal: React.FC<{
     setLoading(true);
     setStatusMsg(lang === 'vi' ? `Đang bóc tách ${files.length} hóa đơn...` : `Scanning ${files.length} invoices...`);
     try {
-      const res = await fetch('/api/ai/batch-invoice-ocr', {
+      const res = await memberAuthFetch('/api/ai/batch-invoice-ocr', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ images: files }),

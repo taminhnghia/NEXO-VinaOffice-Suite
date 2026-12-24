@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -50,7 +51,7 @@ export const DeliveryRoutePanel: React.FC<DeliveryRoutePanelProps> = ({
   const [copiedRoute, setCopiedRoute] = useState(false);
 
   useEffect(() => {
-    fetch('/api/routes/addresses')
+    memberAuthFetch('/api/routes/addresses')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.addresses) setAddresses(data.addresses);
@@ -116,7 +117,7 @@ export const DeliveryRoutePanel: React.FC<DeliveryRoutePanelProps> = ({
     const current = getAddressForOrder(order);
     setSavingId(order.id);
     try {
-      const res = await fetch('/api/routes/addresses', {
+      const res = await memberAuthFetch('/api/routes/addresses', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

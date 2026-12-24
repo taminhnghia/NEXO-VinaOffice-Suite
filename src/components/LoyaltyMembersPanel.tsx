@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
@@ -66,7 +67,7 @@ export const LoyaltyMembersPanel: React.FC<LoyaltyMembersPanelProps> = ({ lang, 
   const [error, setError] = useState('');
 
   const loadMembers = () => {
-    fetch('/api/loyalty/members')
+    memberAuthFetch('/api/loyalty/members')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) {
@@ -112,7 +113,7 @@ export const LoyaltyMembersPanel: React.FC<LoyaltyMembersPanelProps> = ({ lang, 
     if (!phone.trim()) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/loyalty/earn', {
+      const res = await memberAuthFetch('/api/loyalty/earn', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -152,7 +153,7 @@ export const LoyaltyMembersPanel: React.FC<LoyaltyMembersPanelProps> = ({ lang, 
     const pts = Math.max(1, Math.round(Number(redeemPoints) || 0));
     setBusy(true);
     try {
-      const res = await fetch('/api/loyalty/redeem', {
+      const res = await memberAuthFetch('/api/loyalty/redeem', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

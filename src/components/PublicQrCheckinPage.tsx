@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useState } from 'react';
 import { ArrowLeft, CheckCircle2, QrCode } from 'lucide-react';
 
@@ -29,7 +30,7 @@ export const PublicQrCheckinPage: React.FC<PublicQrCheckinPageProps> = ({ token,
       // ignore
     }
     try {
-      const res = await fetch('/api/attendance/qr-checkin', {
+      const res = await memberAuthFetch('/api/attendance/qr-checkin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -36,7 +37,7 @@ export const CsatFeedbackPanel: React.FC<CsatFeedbackPanelProps> = ({
   const loadSurveys = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/csat');
+      const res = await memberAuthFetch('/api/csat');
       const data = await res.json();
       if (Array.isArray(data.items)) setSurveys(data.items);
     } finally {
@@ -98,7 +99,7 @@ export const CsatFeedbackPanel: React.FC<CsatFeedbackPanelProps> = ({
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
-      const res = await fetch(`/api/csat/${deleteTarget.id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/csat/${deleteTarget.id}`, { method: 'DELETE' });
       const data = await res.json();
       if (res.ok && Array.isArray(data.items)) setSurveys(data.items);
     } finally {

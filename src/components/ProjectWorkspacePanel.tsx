@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -84,7 +85,7 @@ export const ProjectWorkspacePanel: React.FC<ProjectWorkspacePanelProps> = ({
 
   const loadProjects = async () => {
     try {
-      const res = await fetch('/api/projects');
+      const res = await memberAuthFetch('/api/projects');
       if (!res.ok) return;
       const data = await res.json();
       const list = Array.isArray(data.items) ? (data.items as ProjectRecord[]) : [];
@@ -139,7 +140,7 @@ export const ProjectWorkspacePanel: React.FC<ProjectWorkspacePanelProps> = ({
     setBusy(true);
     setErrorMsg('');
     try {
-      const res = await fetch('/api/projects', {
+      const res = await memberAuthFetch('/api/projects', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -179,7 +180,7 @@ export const ProjectWorkspacePanel: React.FC<ProjectWorkspacePanelProps> = ({
         .split('\n')
         .map((s) => s.trim())
         .filter(Boolean);
-      const res = await fetch(`/api/projects/${activeProject.id}/tasks`, {
+      const res = await memberAuthFetch(`/api/projects/${activeProject.id}/tasks`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -211,7 +212,7 @@ export const ProjectWorkspacePanel: React.FC<ProjectWorkspacePanelProps> = ({
     patch: Partial<{ status: ProjectTaskStatus; subtasks: ProjectTaskItem['subtasks'] }>
   ) => {
     if (!activeProject) return;
-    const res = await fetch(`/api/projects/${activeProject.id}/tasks/${task.id}`, {
+    const res = await memberAuthFetch(`/api/projects/${activeProject.id}/tasks/${task.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -224,7 +225,7 @@ export const ProjectWorkspacePanel: React.FC<ProjectWorkspacePanelProps> = ({
 
   const handleDeleteTask = async (taskId: string) => {
     if (!activeProject) return;
-    const res = await fetch(`/api/projects/${activeProject.id}/tasks/${taskId}`, {
+    const res = await memberAuthFetch(`/api/projects/${activeProject.id}/tasks/${taskId}`, {
       method: 'DELETE',
     });
     if (res.ok) {
@@ -234,7 +235,7 @@ export const ProjectWorkspacePanel: React.FC<ProjectWorkspacePanelProps> = ({
   };
 
   const handleDeleteProject = async (id: string) => {
-    const res = await fetch(`/api/projects/${id}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/projects/${id}`, { method: 'DELETE' });
     if (res.ok) {
       const data = await res.json();
       const next = (data.items || []) as ProjectRecord[];

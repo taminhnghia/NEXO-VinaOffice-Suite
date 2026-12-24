@@ -132,7 +132,7 @@ export const TodayCommandCockpit: React.FC<TodayCommandCockpitProps> = ({
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/vn/vcb-rates')
+    memberAuthFetch('/api/vn/vcb-rates')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (cancelled || !data) return;

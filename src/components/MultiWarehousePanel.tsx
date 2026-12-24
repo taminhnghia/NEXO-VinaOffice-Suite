@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Warehouse,
@@ -63,8 +64,8 @@ export const MultiWarehousePanel: React.FC<MultiWarehousePanelProps> = ({
     setLoading(true);
     try {
       const [whRes, trfRes] = await Promise.all([
-        fetch('/api/warehouses'),
-        fetch('/api/stock-transfers'),
+        memberAuthFetch('/api/warehouses'),
+        memberAuthFetch('/api/stock-transfers'),
       ]);
       if (whRes.ok) {
         const d = await whRes.json();
@@ -124,7 +125,7 @@ export const MultiWarehousePanel: React.FC<MultiWarehousePanelProps> = ({
   const handleAddWarehouse = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/warehouses', {
+      const res = await memberAuthFetch('/api/warehouses', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -155,7 +156,7 @@ export const MultiWarehousePanel: React.FC<MultiWarehousePanelProps> = ({
   const handleSaveCellStock = async (whId: string, sku: string) => {
     const qty = Math.max(0, Math.round(Number(editQtyVal) || 0));
     try {
-      const res = await fetch(`/api/warehouses/${encodeURIComponent(whId)}`, {
+      const res = await memberAuthFetch(`/api/warehouses/${encodeURIComponent(whId)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sku, qty }),
@@ -175,7 +176,7 @@ export const MultiWarehousePanel: React.FC<MultiWarehousePanelProps> = ({
     const productMatch = skuCatalog.find((s) => s.sku === selectedSku);
     const qty = Math.max(1, Math.round(Number(transferQty) || 1));
     try {
-      const res = await fetch('/api/stock-transfers', {
+      const res = await memberAuthFetch('/api/stock-transfers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -207,7 +208,7 @@ export const MultiWarehousePanel: React.FC<MultiWarehousePanelProps> = ({
 
   const handleTransferStatus = async (id: string, status: 'received' | 'cancelled') => {
     try {
-      const res = await fetch(`/api/stock-transfers/${encodeURIComponent(id)}`, {
+      const res = await memberAuthFetch(`/api/stock-transfers/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status, receivedBy: currentUserName }),
@@ -238,7 +239,7 @@ export const MultiWarehousePanel: React.FC<MultiWarehousePanelProps> = ({
 
   const handleDeleteWarehouse = async (id: string) => {
     try {
-      const res = await fetch(`/api/warehouses/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/warehouses/${encodeURIComponent(id)}`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok) {
         flash('err', data.error || 'Không thể xóa kho.');

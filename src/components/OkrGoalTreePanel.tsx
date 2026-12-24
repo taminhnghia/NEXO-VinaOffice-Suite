@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -85,7 +86,7 @@ export const OkrGoalTreePanel: React.FC<OkrGoalTreePanelProps> = ({
 
   const loadData = async () => {
     try {
-      const res = await fetch('/api/okrs');
+      const res = await memberAuthFetch('/api/okrs');
       if (!res.ok) return;
       const data = await res.json();
       setItems(Array.isArray(data.items) ? (data.items as OkrObjective[]) : []);
@@ -110,7 +111,7 @@ export const OkrGoalTreePanel: React.FC<OkrGoalTreePanelProps> = ({
   const handleSyncCrm = async () => {
     setSyncing(true);
     try {
-      const res = await fetch('/api/okrs/sync-crm', {
+      const res = await memberAuthFetch('/api/okrs/sync-crm', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(liveCrmMetrics),
@@ -133,7 +134,7 @@ export const OkrGoalTreePanel: React.FC<OkrGoalTreePanelProps> = ({
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !krTitle.trim()) return;
-    const res = await fetch('/api/okrs', {
+    const res = await memberAuthFetch('/api/okrs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -167,7 +168,7 @@ export const OkrGoalTreePanel: React.FC<OkrGoalTreePanelProps> = ({
   const handleSubmitCheckIn = async (objId: string, krId: string) => {
     const num = Number(ciValue);
     if (!Number.isFinite(num)) return;
-    const res = await fetch(`/api/okrs/${objId}/key-results/${krId}/checkin`, {
+    const res = await memberAuthFetch(`/api/okrs/${objId}/key-results/${krId}/checkin`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -186,7 +187,7 @@ export const OkrGoalTreePanel: React.FC<OkrGoalTreePanelProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/okrs/${id}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/okrs/${id}`, { method: 'DELETE' });
     if (res.ok) {
       const data = await res.json();
       setItems(data.items || []);

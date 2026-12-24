@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useState } from 'react';
 import {
   Check,
@@ -52,7 +53,7 @@ export const MeetingToTasksPanel: React.FC<MeetingToTasksPanelProps> = ({ uid, l
 
     setExtracting(true);
     try {
-      const res = await fetch('/api/ai/meeting-to-tasks', {
+      const res = await memberAuthFetch('/api/ai/meeting-to-tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ transcript }),

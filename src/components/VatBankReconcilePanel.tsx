@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
@@ -100,8 +101,8 @@ export const VatBankReconcilePanel: React.FC<VatBankReconcilePanelProps> = ({
     setLoading(true);
     try {
       const [invRes, vqrRes] = await Promise.all([
-        fetch('/api/vat-invoices'),
-        fetch('/api/bank/vietqr-logs'),
+        memberAuthFetch('/api/vat-invoices'),
+        memberAuthFetch('/api/bank/vietqr-logs'),
       ]);
       if (invRes.ok) {
         const data = await invRes.json();
@@ -161,7 +162,7 @@ export const VatBankReconcilePanel: React.FC<VatBankReconcilePanelProps> = ({
         orders.find((o) => o.id === vqrOrderId) ||
         orders.find((o) => o.orderCode && upperMemo.includes(o.orderCode.toUpperCase()));
 
-      const res = await fetch('/api/bank/vietqr-webhook', {
+      const res = await memberAuthFetch('/api/bank/vietqr-webhook', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -221,7 +222,7 @@ export const VatBankReconcilePanel: React.FC<VatBankReconcilePanelProps> = ({
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch('/api/vat-invoices', {
+      const res = await memberAuthFetch('/api/vat-invoices', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -261,7 +262,7 @@ export const VatBankReconcilePanel: React.FC<VatBankReconcilePanelProps> = ({
 
   const handleUpdateVatStatus = async (inv: VatInvoiceRecord, status: VatInvoiceStatus) => {
     try {
-      const res = await fetch(`/api/vat-invoices/${encodeURIComponent(inv.id)}`, {
+      const res = await memberAuthFetch(`/api/vat-invoices/${encodeURIComponent(inv.id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
@@ -287,7 +288,7 @@ export const VatBankReconcilePanel: React.FC<VatBankReconcilePanelProps> = ({
 
   const handleDeleteVat = async (id: string) => {
     try {
-      const res = await fetch(`/api/vat-invoices/${encodeURIComponent(id)}`, {
+      const res = await memberAuthFetch(`/api/vat-invoices/${encodeURIComponent(id)}`, {
         method: 'DELETE',
       });
       if (res.ok) {

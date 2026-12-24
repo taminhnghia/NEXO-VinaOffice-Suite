@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import {
@@ -81,7 +82,7 @@ export const WarrantyManagerPanel: React.FC<WarrantyManagerPanelProps> = ({
 
   const loadWarranties = async () => {
     try {
-      const res = await fetch('/api/warranties');
+      const res = await memberAuthFetch('/api/warranties');
       const data = await res.json();
       if (Array.isArray(data?.items)) setWarranties(data.items as WarrantyRecord[]);
     } catch {
@@ -115,7 +116,7 @@ export const WarrantyManagerPanel: React.FC<WarrantyManagerPanelProps> = ({
     if (!productName.trim() || !customerName.trim()) return;
     setCreating(true);
     try {
-      const res = await fetch('/api/warranties', {
+      const res = await memberAuthFetch('/api/warranties', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -151,7 +152,7 @@ export const WarrantyManagerPanel: React.FC<WarrantyManagerPanelProps> = ({
     if (!claimTarget) return;
     setSavingClaim(true);
     try {
-      const res = await fetch(`/api/warranties/${encodeURIComponent(claimTarget.id)}/claim`, {
+      const res = await memberAuthFetch(`/api/warranties/${encodeURIComponent(claimTarget.id)}/claim`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -174,7 +175,7 @@ export const WarrantyManagerPanel: React.FC<WarrantyManagerPanelProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/warranties/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/warranties/${encodeURIComponent(id)}`, { method: 'DELETE' });
     const data = await res.json();
     if (Array.isArray(data?.items)) setWarranties(data.items as WarrantyRecord[]);
   };

@@ -794,7 +794,7 @@ function KovaCRMWorkspace() {
 
   const refreshMedia = async () => {
     try {
-      const res = await fetch('/api/media');
+      const res = await memberAuthFetch('/api/media');
       if (!res.ok) return;
       const data = await res.json();
       setMediaAssets(Array.isArray(data.items) ? (data.items as MediaAsset[]) : []);
@@ -805,7 +805,7 @@ function KovaCRMWorkspace() {
 
   const refreshProducts = async () => {
     try {
-      const res = await fetch('/api/inventory');
+      const res = await memberAuthFetch('/api/inventory');
       if (!res.ok) return;
       const data = await res.json();
       setProducts(Array.isArray(data.items) ? (data.items as ProductItem[]) : []);
@@ -816,7 +816,7 @@ function KovaCRMWorkspace() {
 
   const refreshTargets = async () => {
     try {
-      const res = await fetch('/api/targets');
+      const res = await memberAuthFetch('/api/targets');
       if (!res.ok) return;
       const data = await res.json();
       const loaded = data.config ?? data.targets;
@@ -831,7 +831,7 @@ function KovaCRMWorkspace() {
   const saveTargets = async (next: MonthlyTargetConfig) => {
     setTargetConfig(next);
     try {
-      const res = await fetch('/api/targets', {
+      const res = await memberAuthFetch('/api/targets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(next),
@@ -850,7 +850,7 @@ function KovaCRMWorkspace() {
     if (!activeUid || !twoFactorVerified || webhookSyncLock.current) return 0;
     webhookSyncLock.current = true;
     try {
-      const res = await fetch('/api/webhooks/pending');
+      const res = await memberAuthFetch('/api/webhooks/pending');
       if (!res.ok) return 0;
       const data = await res.json();
       const events = Array.isArray(data.events) ? data.events : [];
@@ -958,7 +958,7 @@ function KovaCRMWorkspace() {
       }
 
       if (ackIds.length > 0) {
-        await fetch('/api/webhooks/ack', {
+        await memberAuthFetch('/api/webhooks/ack', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ids: ackIds }),
@@ -1184,7 +1184,7 @@ function KovaCRMWorkspace() {
     if (leads.length === 0 && orders.length === 0) return;
     const profiles = buildCustomerPortalProfiles(leads, orders);
     if (profiles.length === 0) return;
-    fetch('/api/portal/sync', {
+    memberAuthFetch('/api/portal/sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ profiles }),

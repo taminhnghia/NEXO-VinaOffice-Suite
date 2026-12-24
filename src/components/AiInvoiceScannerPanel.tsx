@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useState } from 'react';
 import {
   AlertTriangle,
@@ -57,7 +58,7 @@ export const AiInvoiceScannerPanel: React.FC<AiInvoiceScannerPanelProps> = ({
     setScanning(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/ai/scan-purchase-invoice', {
+      const res = await memberAuthFetch('/api/ai/scan-purchase-invoice', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ imageDataUrl: imagePreview }),
@@ -146,7 +147,7 @@ export const AiInvoiceScannerPanel: React.FC<AiInvoiceScannerPanelProps> = ({
     setImporting(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/inventory/import-from-scan', {
+      const res = await memberAuthFetch('/api/inventory/import-from-scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

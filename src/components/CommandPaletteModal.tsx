@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -90,7 +91,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       setQuery('');
       setActiveIndex(0);
       setTimeout(() => inputRef.current?.focus(), 30);
-      fetch('/api/warranties')
+      memberAuthFetch('/api/warranties')
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (Array.isArray(d?.items)) setWarranties(d.items);

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
@@ -219,7 +220,7 @@ export const VinaMeetNotesModal: React.FC<VinaMeetNotesModalProps> = ({
     setPushedCount(0);
 
     try {
-      const res = await fetch('/api/ai/meeting-minutes', {
+      const res = await memberAuthFetch('/api/ai/meeting-minutes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

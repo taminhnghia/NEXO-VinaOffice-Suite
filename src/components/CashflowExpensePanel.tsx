@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Plus, Trash2, Wallet } from 'lucide-react';
 import { formatCurrency } from '../i18n';
@@ -34,7 +35,7 @@ export const CashflowExpensePanel: React.FC<CashflowExpensePanelProps> = ({
 
   const loadExpenses = async () => {
     try {
-      const res = await fetch('/api/expenses');
+      const res = await memberAuthFetch('/api/expenses');
       if (!res.ok) return;
       const data = await res.json();
       if (Array.isArray(data.items)) setExpenses(data.items as ExpenseItem[]);
@@ -52,7 +53,7 @@ export const CashflowExpensePanel: React.FC<CashflowExpensePanelProps> = ({
     if (!description.trim() || Number(amountVnd) <= 0) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/expenses', {
+      const res = await memberAuthFetch('/api/expenses', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -74,7 +75,7 @@ export const CashflowExpensePanel: React.FC<CashflowExpensePanelProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/expenses/${id}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/expenses/${id}`, { method: 'DELETE' });
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data.items)) setExpenses(data.items as ExpenseItem[]);

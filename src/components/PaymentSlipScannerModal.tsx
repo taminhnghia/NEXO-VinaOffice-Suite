@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -56,7 +57,7 @@ export const PaymentSlipScannerModal: React.FC<PaymentSlipScannerModalProps> = (
       const mimeMatch = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,/);
       const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
 
-      const res = await fetch('/api/ai/scan-payment-slip', {
+      const res = await memberAuthFetch('/api/ai/scan-payment-slip', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

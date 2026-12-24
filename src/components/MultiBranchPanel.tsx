@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -76,7 +77,7 @@ export const MultiBranchPanel: React.FC<MultiBranchPanelProps> = ({
   const loadOverview = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/branches/overview');
+      const res = await memberAuthFetch('/api/branches/overview');
       const data = (await res.json()) as BranchOverviewResponse;
       applyOverview(data);
     } catch {
@@ -134,7 +135,7 @@ export const MultiBranchPanel: React.FC<MultiBranchPanelProps> = ({
     setBusyId('branch');
     setErrorMsg('');
     try {
-      const res = await fetch('/api/branches', {
+      const res = await memberAuthFetch('/api/branches', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -173,7 +174,7 @@ export const MultiBranchPanel: React.FC<MultiBranchPanelProps> = ({
     setBusyId('transfer');
     setErrorMsg('');
     try {
-      const res = await fetch('/api/branches/transfers', {
+      const res = await memberAuthFetch('/api/branches/transfers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -206,7 +207,7 @@ export const MultiBranchPanel: React.FC<MultiBranchPanelProps> = ({
     setBusyId(trf.id);
     setErrorMsg('');
     try {
-      const res = await fetch(`/api/branches/transfers/${trf.id}`, {
+      const res = await memberAuthFetch(`/api/branches/transfers/${trf.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status, actorName }),

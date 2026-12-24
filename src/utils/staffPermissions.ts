@@ -1,3 +1,4 @@
+import { memberAuthFetch } from './memberAuth';
 import { useEffect, useState } from 'react';
 import type { AdminPolicyConfig, StaffPermissionConfig, UserRole } from '../types';
 
@@ -46,7 +47,7 @@ export function useAdminPolicy(): AdminPolicyConfig {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/admin/policy')
+    memberAuthFetch('/api/admin/policy')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (active && d?.policy) {
@@ -76,7 +77,7 @@ export function useStaffPermissions(effectiveRole: UserRole) {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/staff/permissions')
+    memberAuthFetch('/api/staff/permissions')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (active && d?.config) {

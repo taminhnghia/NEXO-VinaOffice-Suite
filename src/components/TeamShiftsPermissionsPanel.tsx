@@ -68,9 +68,9 @@ export const TeamShiftsPermissionsPanel: React.FC<TeamShiftsPermissionsPanelProp
 
   useEffect(() => {
     Promise.all([
-      fetch('/api/staff/permissions').then((r) => r.json()),
-      fetch('/api/staff/shifts').then((r) => r.json()),
-      fetch('/api/admin/policy').then((r) => r.json()).catch(() => ({})),
+      memberAuthFetch('/api/staff/permissions').then((r) => r.json()),
+      memberAuthFetch('/api/staff/shifts').then((r) => r.json()),
+      memberAuthFetch('/api/admin/policy').then((r) => r.json()).catch(() => ({})),
       auth.currentUser ? fetchCloudAdminPolicy().catch(() => null) : Promise.resolve(null),
     ])
       .then(([permData, shiftData, policyData, cloudPolicy]) => {
@@ -120,7 +120,7 @@ export const TeamShiftsPermissionsPanel: React.FC<TeamShiftsPermissionsPanelProp
   const handleClockIn = async () => {
     setShiftBusy(true);
     try {
-      const res = await fetch('/api/staff/shifts/clock-in', {
+      const res = await memberAuthFetch('/api/staff/shifts/clock-in', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -145,7 +145,7 @@ export const TeamShiftsPermissionsPanel: React.FC<TeamShiftsPermissionsPanelProp
     if (!activeShift) return;
     setShiftBusy(true);
     try {
-      const res = await fetch('/api/staff/shifts/clock-out', {
+      const res = await memberAuthFetch('/api/staff/shifts/clock-out', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -164,7 +164,7 @@ export const TeamShiftsPermissionsPanel: React.FC<TeamShiftsPermissionsPanelProp
   };
 
   const handleDeleteShift = async (id: string) => {
-    const res = await fetch(`/api/staff/shifts/${id}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/staff/shifts/${id}`, { method: 'DELETE' });
     const data = await res.json();
     if (res.ok && Array.isArray(data.items)) setShifts(data.items);
   };

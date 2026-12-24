@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
@@ -295,7 +296,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     setDigestLoading(true);
     setDigestError('');
     try {
-      const res = await fetch('/api/ai/weekly-summary', {
+      const res = await memberAuthFetch('/api/ai/weekly-summary', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

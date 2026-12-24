@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
@@ -858,7 +859,7 @@ export const SpeakerDiarizationPanel: React.FC<{
     setError('');
     setLoading(true);
     try {
-      const res = await fetch('/api/ai/meeting-diarize', {
+      const res = await memberAuthFetch('/api/ai/meeting-diarize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

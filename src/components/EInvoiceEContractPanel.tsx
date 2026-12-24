@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import {
   Check,
@@ -92,7 +93,7 @@ export const EInvoiceEContractPanel: React.FC<EInvoiceEContractPanelProps> = ({
   const loadState = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/einvoice-econtract/state');
+      const res = await memberAuthFetch('/api/einvoice-econtract/state');
       if (!res.ok) throw new Error('Không thể tải dữ liệu HĐĐT & Hợp đồng ký số.');
       const data = await res.json();
       setEnvStatus(data.envStatus || null);
@@ -131,7 +132,7 @@ export const EInvoiceEContractPanel: React.FC<EInvoiceEContractPanelProps> = ({
     setLookingUpTax(true);
     setErrorMsg(null);
     try {
-      const res = await fetch(`/api/einvoice/lookup-tax/${encodeURIComponent(clean)}`);
+      const res = await memberAuthFetch(`/api/einvoice/lookup-tax/${encodeURIComponent(clean)}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'MST không hợp lệ.');
       setBuyerCompany(data.companyName || buyerCompany);
@@ -161,7 +162,7 @@ export const EInvoiceEContractPanel: React.FC<EInvoiceEContractPanelProps> = ({
     setIssuingInvoice(true);
     setErrorMsg(null);
     try {
-      const res = await fetch('/api/einvoice/issue', {
+      const res = await memberAuthFetch('/api/einvoice/issue', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -259,7 +260,7 @@ export const EInvoiceEContractPanel: React.FC<EInvoiceEContractPanelProps> = ({
     setCreatingContract(true);
     setErrorMsg(null);
     try {
-      const res = await fetch('/api/econtracts', {
+      const res = await memberAuthFetch('/api/econtracts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -301,7 +302,7 @@ export const EInvoiceEContractPanel: React.FC<EInvoiceEContractPanelProps> = ({
 
   const handleDeleteContract = async (id: string) => {
     try {
-      await fetch(`/api/econtracts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await memberAuthFetch(`/api/econtracts/${encodeURIComponent(id)}`, { method: 'DELETE' });
       setEcontracts((prev) => prev.filter((c) => c.id !== id));
     } catch {
       // ignore

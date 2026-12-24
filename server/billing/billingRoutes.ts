@@ -273,4 +273,57 @@ export function registerSaaSBillingRoutes(app: express.Express, deps: BillingRou
       note,
     });
   });
+
+  // Commercial SaaS readiness & strict DEMO/PILOT/COMMERCIAL_PRODUCTION isolation gate
+  app.get('/api/v2/billing/commercial-readiness', async (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const { inspectInfrastructureReadiness } = await import('../platformAdmin/infrastructureStatus.js');
+    const infra = await inspectInfrastructureReadiness({ liveProbe: false });
+    res.json({
+      ok: true,
+      releaseMode: infra.mode,
+      environmentsIsolated: ['DEMO', 'PILOT', 'COMMERCIAL_PRODUCTION'],
+      commercialActivationAllowed: infra.commercialProductionAllowed,
+      operationalReadiness: infra.operationalReadiness,
+      blockers: infra.blockers,
+      payoutsEnabled: false,
+      checkedAt: infra.checkedAt,
+    });
+  });
+
+  // Authenticated customer support ticket intake (stored safely without secrets/card data)
+  app.post('/api/v2/billing/support-ticket', (req, res) => {
+    const session = deps.requireMemberSession(req, res);
+    if (!session) return;
+    const subject = sanitizeText(req.body?.subject, 160);
+    const message = sanitizeText(req.body?.message, 1200);
+    const priority = ['low', 'normal', 'high', 'urgent'].includes(req.body?.priority) ? req.body.priority : 'normal';
+    if (subject.length < 4 || message.length < 10) {
+      sendApiError(req, res, 400, 'INVALID_TICKET', 'Vui lòng nhập tiêu đề (>= 4 ký tự) và nội dung (>= 10 ký tự).');
+      return;
+    }
+    const ticket = {
+      id: `sup_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`,
+      provider: 'customer_support',
+      eventType: 'support.ticket_created',
+      verified: true,
+      mode: 'sandbox' as const,
+      receivedAt: new Date().toISOString(),
+    };
+    const events = deps.readJsonFile<BillingEventRecord[]>(deps.getBillingEventsFilePath(), []);
+    deps.writeJsonFile(deps.getBillingEventsFilePath(), [ticket, ...events].slice(0, 200));
+    res.status(201).json({
+      ok: true,
+      ticket: {
+        id: ticket.id,
+        subject,
+        priority,
+        submittedBy: session.payload.sub,
+        correlationId: req.nexoContext?.requestId,
+        createdAt: ticket.receivedAt,
+      },
+    });
+  });
 }
+

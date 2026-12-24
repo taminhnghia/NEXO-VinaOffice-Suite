@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CalendarClock,
@@ -150,7 +151,7 @@ export const VoiceToCrmModal: React.FC<VoiceToCrmModalProps> = ({
     setError('');
     setExecutedInfo(null);
     try {
-      const res = await fetch('/api/ai/voice-deal-parse', {
+      const res = await memberAuthFetch('/api/ai/voice-deal-parse', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -229,7 +230,7 @@ export const VoiceToCrmModal: React.FC<VoiceToCrmModalProps> = ({
           (p) => p.sku.toLowerCase() === parsed.matchedSku?.toLowerCase()
         );
         if (matchedProd) {
-          await fetch('/api/inventory/deduct', {
+          await memberAuthFetch('/api/inventory/deduct', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ productId: matchedProd.id, quantity: parsed.quantity }),

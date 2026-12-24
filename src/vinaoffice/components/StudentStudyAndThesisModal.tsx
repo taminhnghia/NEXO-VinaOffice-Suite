@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -168,7 +169,7 @@ export const StudentStudyAndThesisModal: React.FC<{
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/ai/study-assistant', {
+      const res = await memberAuthFetch('/api/ai/study-assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

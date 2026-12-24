@@ -1,3 +1,4 @@
+import { memberAuthFetch } from './memberAuth';
 import type {
   AuditActionType,
   CustomerPortalProfile,
@@ -14,7 +15,7 @@ export async function recordAuditLog(params: {
   detail: string;
 }): Promise<void> {
   try {
-    await fetch('/api/audit-logs', {
+    await memberAuthFetch('/api/audit-logs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),

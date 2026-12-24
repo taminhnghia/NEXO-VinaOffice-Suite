@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
@@ -47,7 +48,7 @@ export const CustomerPortalPage: React.FC<CustomerPortalPageProps> = ({
     setError('');
     setReorderSuccess(null);
     try {
-      const res = await fetch(`/api/portal/${encodeURIComponent(clean)}`);
+      const res = await memberAuthFetch(`/api/portal/${encodeURIComponent(clean)}`);
       const data = await res.json();
       if (data.store) setStore(data.store as PublicStoreConfig);
       if (!res.ok) {
@@ -73,7 +74,7 @@ export const CustomerPortalPage: React.FC<CustomerPortalPageProps> = ({
     setReorderingCode(orderCode);
     setError('');
     try {
-      const res = await fetch('/api/portal/reorder', {
+      const res = await memberAuthFetch('/api/portal/reorder', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

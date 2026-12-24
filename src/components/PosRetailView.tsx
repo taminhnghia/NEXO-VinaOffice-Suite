@@ -196,7 +196,7 @@ export const PosRetailView: React.FC<PosRetailViewProps> = ({
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
     const onSynced = () => {
-      fetch('/api/pos/receipts')
+      memberAuthFetch('/api/pos/receipts')
         .then((r) => r.json())
         .then((d) => {
           if (Array.isArray(d?.items)) setReceipts(d.items as PosReceiptRecord[]);
@@ -215,7 +215,7 @@ export const PosRetailView: React.FC<PosRetailViewProps> = ({
   }, [onRefreshProducts]);
 
   const loadWallets = () => {
-    fetch('/api/prepaid-wallets')
+    memberAuthFetch('/api/prepaid-wallets')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setWallets(d.items as PrepaidWalletRecord[]);
@@ -224,7 +224,7 @@ export const PosRetailView: React.FC<PosRetailViewProps> = ({
   };
 
   const loadLoyaltyMembers = () => {
-    fetch('/api/loyalty/members')
+    memberAuthFetch('/api/loyalty/members')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setLoyaltyMembers(d.items as LoyaltyMemberRecord[]);
@@ -233,14 +233,14 @@ export const PosRetailView: React.FC<PosRetailViewProps> = ({
   };
 
   useEffect(() => {
-    fetch('/api/pos/receipts')
+    memberAuthFetch('/api/pos/receipts')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setReceipts(d.items as PosReceiptRecord[]);
       })
       .catch(() => {});
 
-    fetch('/api/pos/shifts')
+    memberAuthFetch('/api/pos/shifts')
       .then((r) => r.json())
       .then((d) => {
         setActiveShift((d?.activeShift as PosShiftSessionRecord | null) || null);
@@ -250,7 +250,7 @@ export const PosRetailView: React.FC<PosRetailViewProps> = ({
     loadWallets();
     loadLoyaltyMembers();
 
-    fetch('/api/pricelists')
+    memberAuthFetch('/api/pricelists')
       .then((r) => r.json())
       .then((d) => {
         if (d?.config?.tierDiscounts) {
@@ -262,7 +262,7 @@ export const PosRetailView: React.FC<PosRetailViewProps> = ({
       })
       .catch(() => {});
 
-    fetch('/api/promotions')
+    memberAuthFetch('/api/promotions')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setPromotions(d.items as PromotionRuleRecord[]);
@@ -394,7 +394,7 @@ export const PosRetailView: React.FC<PosRetailViewProps> = ({
     }
     setVoucherBusy(true);
     try {
-      const res = await fetch('/api/vouchers/redeem', {
+      const res = await memberAuthFetch('/api/vouchers/redeem', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -459,7 +459,7 @@ export const PosRetailView: React.FC<PosRetailViewProps> = ({
         // ignore
       }
     }
-    fetch('/api/pos/customer-display', {
+    memberAuthFetch('/api/pos/customer-display', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -773,7 +773,7 @@ export const PosRetailView: React.FC<PosRetailViewProps> = ({
         return;
       }
 
-      const res = await fetch('/api/pos/checkout', {
+      const res = await memberAuthFetch('/api/pos/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -784,7 +784,7 @@ export const PosRetailView: React.FC<PosRetailViewProps> = ({
 
       // Commit gift voucher usage if applied
       if (appliedVoucher) {
-        fetch('/api/vouchers/redeem', {
+        memberAuthFetch('/api/vouchers/redeem', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -797,7 +797,7 @@ export const PosRetailView: React.FC<PosRetailViewProps> = ({
 
       // Deduct prepaid wallet balance if enabled
       if (finalWalletDeductVnd > 0 && matchedWallet) {
-        await fetch('/api/prepaid-wallets/deduct', {
+        await memberAuthFetch('/api/prepaid-wallets/deduct', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -813,7 +813,7 @@ export const PosRetailView: React.FC<PosRetailViewProps> = ({
       // Redeem loyalty points if enabled, then earn new points if customer phone provided
       const cleanCustomerPhone = receipt.customerPhone.replace(/[^\d+]/g, '').replace(/^\+?84/, '0');
       if (finalLoyaltyPoints > 0 && matchedLoyalty) {
-        await fetch('/api/loyalty/redeem', {
+        await memberAuthFetch('/api/loyalty/redeem', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -825,7 +825,7 @@ export const PosRetailView: React.FC<PosRetailViewProps> = ({
         }).catch(() => {});
       }
       if (cleanCustomerPhone.length >= 8 && receipt.totalVnd >= 100_000) {
-        await fetch('/api/loyalty/earn', {
+        await memberAuthFetch('/api/loyalty/earn', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

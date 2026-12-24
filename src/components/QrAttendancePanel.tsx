@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
@@ -46,7 +47,7 @@ export const QrAttendancePanel: React.FC<QrAttendancePanelProps> = ({
   const loadData = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/attendance/qr-token?month=${encodeURIComponent(monthKey)}`);
+      const res = await memberAuthFetch(`/api/attendance/qr-token?month=${encodeURIComponent(monthKey)}`);
       if (!res.ok) return;
       const d = await res.json();
       const tk = String(d.token || '');
@@ -95,7 +96,7 @@ export const QrAttendancePanel: React.FC<QrAttendancePanelProps> = ({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/attendance/qr-checkin', {
+      const res = await memberAuthFetch('/api/attendance/qr-checkin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

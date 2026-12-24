@@ -1,7 +1,7 @@
 {
   "name": "nexo-erp",
   "private": true,
-  "version": "2.17.0",
+  "version": "2.18.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/v211-security-and-domain.test.mjs tests/v212-http-integration.test.mjs tests/v213-enterprise.test.mjs tests/v214-production-activation.test.mjs tests/v215-readiness.test.mjs tests/v216-enterprise-core.test.mjs tests/v217-mega370.test.mjs",
+    "test": "tsx --test tests/v211-security-and-domain.test.mjs tests/v212-http-integration.test.mjs tests/v213-enterprise.test.mjs tests/v214-production-activation.test.mjs tests/v215-readiness.test.mjs tests/v216-enterprise-core.test.mjs tests/v217-mega370.test.mjs tests/v218-super-mega.test.mjs",
     "verify:release": "node scripts/verify-release.mjs",
     "version:sync": "node scripts/sync-version.mjs sync",
     "version:bump": "node scripts/sync-version.mjs"

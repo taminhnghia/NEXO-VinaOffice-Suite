@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -464,7 +465,7 @@ export const VoiceToFormModal: React.FC<{
     setLoadingAi(true);
     setError(null);
     try {
-      const res = await fetch('/api/ai/voice-to-form', {
+      const res = await memberAuthFetch('/api/ai/voice-to-form', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ transcript, formType: 'auto', language: lang }),

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import {
   BookOpen,
@@ -94,7 +95,7 @@ export const CampaignsView: React.FC<CampaignsViewProps> = ({
 
   const refreshPlaybooks = async () => {
     try {
-      const res = await fetch('/api/playbooks');
+      const res = await memberAuthFetch('/api/playbooks');
       if (!res.ok) return;
       const data = await res.json();
       setPlaybooks(Array.isArray(data.items) ? (data.items as ObjectionPlaybookItem[]) : []);
@@ -130,7 +131,7 @@ export const CampaignsView: React.FC<CampaignsViewProps> = ({
     setScriptLoading(true);
     setScriptError('');
     try {
-      const res = await fetch('/api/ai/script', {
+      const res = await memberAuthFetch('/api/ai/script', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -178,7 +179,7 @@ export const CampaignsView: React.FC<CampaignsViewProps> = ({
     setReplyLoading(true);
     setReplyError('');
     try {
-      const res = await fetch('/api/ai/reply', {
+      const res = await memberAuthFetch('/api/ai/reply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -207,7 +208,7 @@ export const CampaignsView: React.FC<CampaignsViewProps> = ({
     setCopilotLoading(true);
     setCopilotError('');
     try {
-      const res = await fetch('/api/ai/chat-copilot', {
+      const res = await memberAuthFetch('/api/ai/chat-copilot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -228,7 +229,7 @@ export const CampaignsView: React.FC<CampaignsViewProps> = ({
   };
 
   const handleSaveToPlaybook = async (objection: string, response: string, upsellTip: string, category = 'Xử lý từ chối') => {
-    const res = await fetch('/api/playbooks', {
+    const res = await memberAuthFetch('/api/playbooks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ objection, response, upsellTip, category }),
@@ -252,7 +253,7 @@ export const CampaignsView: React.FC<CampaignsViewProps> = ({
   };
 
   const handleDeletePlaybook = async (id: string) => {
-    await fetch(`/api/playbooks/${id}`, { method: 'DELETE' });
+    await memberAuthFetch(`/api/playbooks/${id}`, { method: 'DELETE' });
     await refreshPlaybooks();
   };
 

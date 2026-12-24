@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CalendarPlus,
@@ -49,7 +50,7 @@ export const CallLogAiBox: React.FC<CallLogAiBoxProps> = ({ uid, lang, lead }) =
     setNotice('');
     setError('');
     if (!normPhone) return;
-    fetch(`/api/call-logs?phone=${encodeURIComponent(normPhone)}`)
+    memberAuthFetch(`/api/call-logs?phone=${encodeURIComponent(normPhone)}`)
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d.items)) setLogs(d.items as CallLogEntry[]);
@@ -104,7 +105,7 @@ export const CallLogAiBox: React.FC<CallLogAiBoxProps> = ({ uid, lang, lead }) =
     setError('');
     setNotice('');
     try {
-      const res = await fetch('/api/ai/summarize-call', {
+      const res = await memberAuthFetch('/api/ai/summarize-call', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -119,7 +120,7 @@ export const CallLogAiBox: React.FC<CallLogAiBoxProps> = ({ uid, lang, lead }) =
       setResult(summary);
 
       // Persist structured call log
-      const saveRes = await fetch('/api/call-logs', {
+      const saveRes = await memberAuthFetch('/api/call-logs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

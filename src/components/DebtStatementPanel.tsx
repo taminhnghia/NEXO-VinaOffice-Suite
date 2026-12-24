@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
@@ -25,7 +26,7 @@ export const DebtStatementPanel: React.FC<DebtStatementPanelProps> = ({ lang, or
   const [copiedMsg, setCopiedMsg] = useState(false);
 
   useEffect(() => {
-    fetch('/api/returns')
+    memberAuthFetch('/api/returns')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setReturnsList(d.items as SalesReturnRecord[]);

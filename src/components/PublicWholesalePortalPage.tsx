@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -59,7 +60,7 @@ export const PublicWholesalePortalPage: React.FC<PublicWholesalePortalPageProps>
       setLoading(true);
       setError('');
       try {
-        const res = await fetch(`/api/b2b-partners/public/${encodeURIComponent(code)}`);
+        const res = await memberAuthFetch(`/api/b2b-partners/public/${encodeURIComponent(code)}`);
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Không tìm thấy cổng đặt sỉ.');
         if (active) {
@@ -149,7 +150,7 @@ export const PublicWholesalePortalPage: React.FC<PublicWholesalePortalPageProps>
     setSubmitting(true);
     setSubmitError('');
     try {
-      const res = await fetch(`/api/b2b-partners/public/${encodeURIComponent(partner.code)}/order`, {
+      const res = await memberAuthFetch(`/api/b2b-partners/public/${encodeURIComponent(partner.code)}/order`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

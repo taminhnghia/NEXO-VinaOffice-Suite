@@ -11,6 +11,14 @@ import {
   type TenantOnboardingState,
 } from './onboardingService.js';
 
+import {
+  buildRoarCoffeeTemplateWorkbookBuffer,
+  ROAR_COFFEE_CHANNELS,
+  ROAR_COFFEE_IMPORT_SCHEMAS,
+  runRoarCoffeeControlledScenario,
+  validateRoarCoffeeImportRows,
+} from './roarCoffeePilot.js';
+
 export interface OnboardingRoutesDeps {
   storageAdapter: StorageAdapter;
   requireMemberSession: (req: express.Request, res: express.Response) => { payload: SessionIdentity } | null;
@@ -51,20 +59,11 @@ export function registerOnboardingRoutes(app: express.Express, deps: OnboardingR
     }
     const sheets =
       id === 'roar_coffee_fmcg'
-        ? [
-            { sheet: 'raw_materials', columns: ['sku', 'name', 'uom', 'origin', 'lot_tracking', 'min_stock', 'status'] },
-            { sheet: 'products_variants', columns: ['sku', 'parent_sku', 'name', 'variant', 'uom', 'shelf_life_days', 'tax_rate'] },
-            { sheet: 'roasting_bom', columns: ['bom_code', 'finished_sku', 'component_sku', 'qty_per_batch', 'expected_yield_pct', 'effective_date'] },
-            { sheet: 'packaging', columns: ['pack_sku', 'material_type', 'net_weight_g', 'uom', 'supplier_code'] },
-            { sheet: 'warehouses', columns: ['warehouse_code', 'name', 'branch_code', 'type', 'fefo_enabled'] },
-            { sheet: 'price_lists', columns: ['list_code', 'channel', 'sku', 'currency', 'unit_price', 'effective_from'] },
-            { sheet: 'distributors', columns: ['partner_code', 'legal_name', 'tax_code', 'region', 'channel', 'credit_limit'] },
-            { sheet: 'aop_budgets', columns: ['fiscal_year', 'month', 'cost_center_code', 'account_code', 'budget_amount', 'approved_by'] },
-          ]
+        ? ROAR_COFFEE_IMPORT_SCHEMAS
         : [
-            { sheet: 'products', columns: ['sku', 'name', 'uom', 'category', 'tax_rate'] },
-            { sheet: 'partners', columns: ['partner_code', 'legal_name', 'tax_code', 'type'] },
-            { sheet: 'opening_inventory', columns: ['warehouse_code', 'sku', 'lot_code', 'qty', 'unit_cost'] },
+            { sheet: 'products', labelVi: 'Sản phẩm', requiredColumns: ['sku', 'name'], columns: ['sku', 'name', 'uom', 'category', 'tax_rate'] },
+            { sheet: 'partners', labelVi: 'Đối tác', requiredColumns: ['partner_code', 'legal_name'], columns: ['partner_code', 'legal_name', 'tax_code', 'type'] },
+            { sheet: 'opening_inventory', labelVi: 'Tồn đầu kỳ', requiredColumns: ['warehouse_code', 'sku', 'qty'], columns: ['warehouse_code', 'sku', 'lot_code', 'qty', 'unit_cost'] },
           ];
 
     res.json({
@@ -72,8 +71,37 @@ export function registerOnboardingRoutes(app: express.Express, deps: OnboardingR
       templateId: id,
       containsFinancialData: false,
       autoSeed: false,
+      channels: id === 'roar_coffee_fmcg' ? ROAR_COFFEE_CHANNELS : undefined,
       sheets,
     });
+  });
+
+  // Real downloadable empty XLSX template (zero fake financial data)
+  app.get('/api/v2/onboarding/templates/roar_coffee_fmcg/import-template.xlsx', (_req, res) => {
+    const buffer = buildRoarCoffeeTemplateWorkbookBuffer();
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', 'attachment; filename="NEXO-ROAR-Coffee-FMCG-Import-Template-v2.18.0.xlsx"');
+    res.setHeader('X-Nexo-Contains-Financial-Data', 'false');
+    res.send(buffer);
+  });
+
+  // Authenticated validation preview + duplicate detection + row-level error report
+  app.post('/api/v2/onboarding/templates/roar_coffee_fmcg/validate-import', (req, res) => {
+    const session = deps.requireMemberSession(req, res);
+    if (!session) return;
+    const sheet = sanitizeText(req.body?.sheet, 48);
+    const rows = Array.isArray(req.body?.rows) ? req.body.rows.slice(0, 500) : [];
+    const result = validateRoarCoffeeImportRows(sheet, rows);
+    res.json({ ...result, autoSeed: false, persisted: false });
+  });
+
+  // Authenticated isolated dry-run end-to-end ROAR Coffee controlled scenario
+  app.post('/api/v2/onboarding/templates/roar_coffee_fmcg/simulate-e2e', (req, res) => {
+    const session = deps.requireMemberSession(req, res);
+    if (!session) return;
+    const periodCode = sanitizeText(req.body?.periodCode, 16) || '2026-12';
+    const result = runRoarCoffeeControlledScenario({ periodCode });
+    res.json(result);
   });
 
   app.get('/api/v2/onboarding/status', async (req, res) => {

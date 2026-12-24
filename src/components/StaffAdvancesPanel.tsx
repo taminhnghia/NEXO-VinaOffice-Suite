@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -34,7 +35,7 @@ export const StaffAdvancesPanel: React.FC<StaffAdvancesPanelProps> = ({ lang, ac
   const [receiptNote, setReceiptNote] = useState('');
 
   useEffect(() => {
-    fetch('/api/staff-advances')
+    memberAuthFetch('/api/staff-advances')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setItems(d.items as StaffAdvanceRecord[]);
@@ -61,7 +62,7 @@ export const StaffAdvancesPanel: React.FC<StaffAdvancesPanelProps> = ({ lang, ac
     if (!staffName.trim() || !purpose.trim()) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/staff-advances', {
+      const res = await memberAuthFetch('/api/staff-advances', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -89,7 +90,7 @@ export const StaffAdvancesPanel: React.FC<StaffAdvancesPanelProps> = ({ lang, ac
     setError('');
     setNotice('');
     try {
-      const res = await fetch(`/api/staff-advances/${adv.id}/approve`, {
+      const res = await memberAuthFetch(`/api/staff-advances/${adv.id}/approve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ actorName }),
@@ -114,7 +115,7 @@ export const StaffAdvancesPanel: React.FC<StaffAdvancesPanelProps> = ({ lang, ac
     setError('');
     setNotice('');
     try {
-      const res = await fetch(`/api/staff-advances/${adv.id}/reconcile`, {
+      const res = await memberAuthFetch(`/api/staff-advances/${adv.id}/reconcile`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

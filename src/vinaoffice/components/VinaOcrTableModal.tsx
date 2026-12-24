@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useRef, useState } from 'react';
 import {
   CheckCircle2,
@@ -103,7 +104,7 @@ export const VinaOcrTableModal: React.FC<VinaOcrTableModalProps> = ({
     setErrorMsg('');
     setDoneMsg('');
     try {
-      const res = await fetch('/api/ai/excel-ocr', {
+      const res = await memberAuthFetch('/api/ai/excel-ocr', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -174,4 +174,42 @@ export function registerPlatformAdminRoutes(app: express.Express, deps: Platform
     const report = await inspectInfrastructureReadiness({ liveProbe: true });
     res.json({ ok: true, ...report });
   });
+
+  app.post('/api/v2/platform-admin/dr-verify', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const secret = getBackupEncryptionSecret() || crypto.randomBytes(32).toString('hex');
+    const usingEphemeralDrillKey = getBackupEncryptionSecret().length < 16;
+    import('../persistence/backupService.js').then(async ({ encryptTenantBackup }) => {
+      const { verifyDisasterRecoveryDrill } = await import('../persistence/reconciliationService.js');
+      const envelope = encryptTenantBackup(
+        sanitizeText(req.body?.tenantId, 64) || 'dr_drill_probe',
+        { journals: [], stockBalances: [], auditEvents: [] },
+        secret,
+        90
+      );
+      const drill = verifyDisasterRecoveryDrill(envelope, secret);
+      res.json({ ...drill, usingEphemeralDrillKey });
+    }).catch((err) => {
+      sendApiError(req, res, 500, 'DR_DRILL_FAILED', err instanceof Error ? err.message : 'DR verification failed.');
+    });
+  });
+
+  app.get('/api/v2/vinaoffice/collaboration/status', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    import('../vinaoffice/collaborationContract.js').then(({ buildVinaOfficeCollaborationStatus }) => {
+      const objConfigured = Boolean(process.env.OBJECT_STORAGE_BUCKET || process.env.S3_BUCKET || process.env.R2_BUCKET);
+      res.json(
+        buildVinaOfficeCollaborationStatus({
+          realtimeConfig: deps.realtimeConfig,
+          storageBackend: deps.storageAdapter.health().backend,
+          objectStorageConfigured: objConfigured,
+        })
+      );
+    }).catch((err) => {
+      sendApiError(req, res, 500, 'VINAOFFICE_STATUS_FAILED', err instanceof Error ? err.message : 'Failed to inspect collaboration status.');
+    });
+  });
 }
+

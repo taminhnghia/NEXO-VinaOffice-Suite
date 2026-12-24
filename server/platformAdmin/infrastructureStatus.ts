@@ -45,6 +45,9 @@ export interface InfrastructureServiceCheck {
   lastCheckedAt: string;
   detail: string;
   setupHint: string;
+  remediationVi: string;
+  configUrl?: string;
+  serverlessCompatible: boolean;
   envVars: string[];
 }
 
@@ -57,12 +60,21 @@ function toCanonicalState(s: ServiceHealthState): CanonicalServiceState {
 }
 
 export interface ReleaseReadinessGate {
+  version: 'v4';
   mode: ReleaseMode;
   releaseChannel: string;
   deploymentEnvironment: string;
   operationalReadiness: 'ready' | 'pilot_only' | 'blocked';
   commercialProductionAllowed: boolean;
   diagnosticOnly: boolean;
+  secretNeverExposed: true;
+  vercelServerlessChecklist: {
+    isVercelRuntime: boolean;
+    usesLocalDiskWarning: boolean;
+    externalPostgresConfigured: boolean;
+    externalRedisConfigured: boolean;
+    externalRealtimeConfigured: boolean;
+  };
   summary: {
     totalServices: number;
     configuredCount: number;
@@ -83,7 +95,7 @@ export function redactSensitiveText(raw: string | undefined): string {
     .replace(/(postgres(?:ql)?:\/\/[^:\s]+:)[^@\s]+(@)/gi, '$1***$2')
     .replace(/(https?:\/\/[^:\s]+:)[^@\s]+(@)/gi, '$1***$2')
     .replace(/(Bearer\s+)[A-Za-z0-9._\-]+/gi, '$1***')
-    .replace(/(sk-[A-Za-z0-9_\-]{8,}|AIza[A-Za-z0-9_\-]{12,})/g, '***')
+    .replace(/(sk-[A-Za-z0-9_\-]{8,}|AIza[A-Za-z0-9_\-]{12,}|re_[A-Za-z0-9_\-]{8,})/g, '***')
     .slice(0, 220);
 }
 
@@ -99,7 +111,9 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
   const mode = resolveCurrentReleaseMode();
   const releaseChannel = String(process.env.NEXO_RELEASE_CHANNEL || 'stable').trim();
   const deploymentEnvironment = String(process.env.VERCEL_ENV || process.env.NODE_ENV || 'development').trim();
+  const isVercelRuntime = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
 
+  // 1. PostgreSQL live connectivity check
   const pgUrl = Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL);
   let pgStatus: ServiceHealthState = pgUrl ? 'configured_unverified' : 'not_configured';
   let pgLatency: number | undefined;
@@ -116,6 +130,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
         : redactSensitiveText(res.error) || 'Không thể kết nối PostgreSQL.';
   }
 
+  // 2. Upstash Redis live PING check
   const kvUrl = String(process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '').trim();
   const kvToken = String(process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '').trim();
   let redisStatus: ServiceHealthState = kvUrl && kvToken ? 'configured_unverified' : 'not_configured';
@@ -128,6 +143,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
         method: 'POST',
         headers: { Authorization: `Bearer ${kvToken}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(['PING']),
+        signal: AbortSignal.timeout(5000),
       });
       redisLatency = Date.now() - t0;
       if (r.ok) {
@@ -143,17 +159,70 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
     }
   }
 
+  // 3. Email Provider (Resend) safe live domain probe (read-only, never leaks API key)
+  const resendKey = String(process.env.RESEND_API_KEY || '').trim();
+  const emailOk = Boolean(resendKey || process.env.EMAIL_PROVIDER_API_KEY || process.env.SMTP_HOST);
+  let emailStatus: ServiceHealthState = emailOk ? 'configured_unverified' : 'not_configured';
+  let emailLatency: number | undefined;
+  let emailDetail = emailOk ? 'Đã khai báo cấu hình gửi Email (chưa kiểm tra trực tiếp).' : 'Chưa cấu hình RESEND_API_KEY / EMAIL_PROVIDER_API_KEY / SMTP_HOST.';
+  if (resendKey && live) {
+    const t0 = Date.now();
+    try {
+      const r = await fetch('https://api.resend.com/domains', {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${resendKey}` },
+        signal: AbortSignal.timeout(5000),
+      });
+      emailLatency = Date.now() - t0;
+      if (r.ok) {
+        emailStatus = 'connected_verified';
+        emailDetail = `Resend API xác thực thành công (${emailLatency}ms).`;
+      } else {
+        emailStatus = 'error';
+        emailDetail = `Resend trả về HTTP ${r.status} (kiểm tra khóa hoặc quyền domain).`;
+      }
+    } catch (err) {
+      emailStatus = 'error';
+      emailDetail = redactSensitiveText(err instanceof Error ? err.message : 'Không thể kết nối Resend API.');
+    }
+  }
+
+  // 4. Gemini AI server-side probe (safe metadata check, zero prompt cost, zero key exposure)
+  const geminiKey = String(process.env.GEMINI_API_KEY || '').trim();
+  const aiOk = Boolean(geminiKey);
+  let aiStatus: ServiceHealthState = aiOk ? 'configured_unverified' : 'not_configured';
+  let aiLatency: number | undefined;
+  let aiDetail = aiOk ? `Model cấu hình: ${process.env.NEXO_AI_MODEL || 'gemini-helium'} (chưa probe API).` : 'Chưa cấu hình GEMINI_API_KEY.';
+  if (geminiKey && live) {
+    const t0 = Date.now();
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', {
+        method: 'GET',
+        headers: { 'x-goog-api-key': geminiKey },
+        signal: AbortSignal.timeout(5000),
+      });
+      aiLatency = Date.now() - t0;
+      if (r.ok) {
+        aiStatus = 'connected_verified';
+        aiDetail = `Gemini API xác thực thành công (${aiLatency}ms).`;
+      } else {
+        aiStatus = 'error';
+        aiDetail = `Gemini API trả về HTTP ${r.status} (kiểm tra khóa hoặc hạn mức).`;
+      }
+    } catch (err) {
+      aiStatus = 'error';
+      aiDetail = redactSensitiveText(err instanceof Error ? err.message : 'Không thể kết nối Gemini API.');
+    }
+  }
+
   const fbConfigured = Boolean(process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID);
   const objConfigured = Boolean(process.env.OBJECT_STORAGE_BUCKET || process.env.S3_BUCKET || process.env.R2_BUCKET);
   const backupOk = getBackupEncryptionSecret().length >= 16;
   const sessionSecretOk = Boolean(process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 32);
   const nexoOneOk = Boolean(process.env.NEXO_ONE_SERVICE_SECRET && process.env.NEXO_ONE_SERVICE_SECRET.trim().length >= 16);
-  const aiOk = Boolean(process.env.GEMINI_API_KEY);
-  const rt = resolveRealtimeProviderConfig(Boolean(process.env.VERCEL));
+  const rt = resolveRealtimeProviderConfig(isVercelRuntime);
   const payOk = Boolean(process.env.NEXO_PAYMENT_WEBHOOK_SECRET || process.env.KOVA_WEBHOOK_SECRET);
   const zeroTrustAll = process.env.NEXO_ZERO_TRUST_ENFORCE_ALL === 'true';
-
-  const emailOk = Boolean(process.env.RESEND_API_KEY || process.env.EMAIL_PROVIDER_API_KEY || process.env.SMTP_HOST);
 
   const rawServices: Array<Omit<InfrastructureServiceCheck, 'canonicalStatus'>> = [
     {
@@ -165,6 +234,9 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: pgDetail,
       setupHint: 'Thiết lập DATABASE_URL (Neon/managed Postgres) và chạy node scripts/run-pg-migrations.mjs --up.',
+      remediationVi: 'Tạo cơ sở dữ liệu Neon/Postgres có bật TLS, dán DATABASE_URL vào Vercel Environment Variables rồi chạy migration 001 → 003.',
+      configUrl: 'https://console.neon.tech/',
+      serverlessCompatible: true,
       envVars: ['DATABASE_URL', 'PG_SSL', 'PG_POOL_MAX'],
     },
     {
@@ -176,6 +248,9 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: redisDetail,
       setupHint: 'Thiết lập UPSTASH_REDIS_REST_URL và UPSTASH_REDIS_REST_TOKEN.',
+      remediationVi: 'Tạo Redis database trên Upstash (REST API), cấu hình 2 biến môi trường rồi nhấn Test kết nối để xác minh PING.',
+      configUrl: 'https://console.upstash.com/',
+      serverlessCompatible: true,
       envVars: ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
     },
     {
@@ -184,8 +259,11 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       requiredForCommercial: true,
       status: fbConfigured ? 'configured_unverified' : 'not_configured',
       lastCheckedAt: nowIso,
-      detail: fbConfigured ? 'Đã khai báo Firebase project ID.' : 'Chưa khai báo FIREBASE_PROJECT_ID / VITE_FIREBASE_PROJECT_ID.',
+      detail: fbConfigured ? 'Đã khai báo Firebase project ID (cần xác minh Authorized Domains).' : 'Chưa khai báo FIREBASE_PROJECT_ID / VITE_FIREBASE_PROJECT_ID.',
       setupHint: 'Kiểm tra firebase-applet-config.json và Authorized Domains.',
+      remediationVi: 'Thêm nexoerp.asia và domain Vercel vào Authorized Domains trong Firebase Console.',
+      configUrl: 'https://console.firebase.google.com/',
+      serverlessCompatible: true,
       envVars: ['FIREBASE_PROJECT_ID', 'VITE_FIREBASE_PROJECT_ID'],
     },
     {
@@ -194,8 +272,11 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       requiredForCommercial: true,
       status: fbConfigured ? 'configured_unverified' : 'not_configured',
       lastCheckedAt: nowIso,
-      detail: fbConfigured ? 'Bản dự thảo docs/firestore.rules.v2.13.draft chờ chạy Emulator (thiếu Java runtime).' : 'Chưa cấu hình Firestore.',
+      detail: fbConfigured ? 'Bản dự thảo docs/firestore.rules.v2.13.draft sẵn sàng chạy kiểm tra Emulator (Java 17 CI).' : 'Chưa cấu hình Firestore.',
       setupHint: 'Chạy Firebase Emulator trên máy/CI có Java 17+ theo tests/firestore-rules-spec.md.',
+      remediationVi: 'Kiểm thử Security Rules bằng job GitHub Actions Java 17 trước khi triển khai production.',
+      configUrl: 'https://console.firebase.google.com/',
+      serverlessCompatible: true,
       envVars: ['FIREBASE_PROJECT_ID'],
     },
     {
@@ -204,18 +285,25 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       requiredForCommercial: false,
       status: objConfigured ? 'configured_unverified' : 'not_configured',
       lastCheckedAt: nowIso,
-      detail: objConfigured ? 'Đã cấu hình bucket lưu trữ đính kèm.' : 'Chưa cấu hình OBJECT_STORAGE_BUCKET.',
+      detail: objConfigured ? 'Đã cấu hình bucket lưu trữ đính kèm (cần kiểm tra tải/xóa file thật).' : 'Chưa cấu hình OBJECT_STORAGE_BUCKET (Vercel không lưu bền vững trên ổ đĩa).',
       setupHint: 'Thiết lập Cloudflare R2 / S3 / GCS cho tệp VinaOffice & đính kèm ERP bền vững.',
-      envVars: ['OBJECT_STORAGE_BUCKET'],
+      remediationVi: 'Tạo bucket riêng tư (Cloudflare R2 hoặc AWS S3), bật CORS cho nexoerp.asia và cấu hình biến bucket.',
+      configUrl: 'https://dash.cloudflare.com/',
+      serverlessCompatible: true,
+      envVars: ['OBJECT_STORAGE_BUCKET', 'R2_BUCKET', 'S3_BUCKET'],
     },
     {
       id: 'email_provider',
       label: 'Email / Notification Provider',
       requiredForCommercial: false,
-      status: emailOk ? 'configured_unverified' : 'not_configured',
+      status: emailStatus,
+      latencyMs: emailLatency,
       lastCheckedAt: nowIso,
-      detail: emailOk ? 'Đã khai báo cấu hình gửi Email (chưa kiểm tra gửi thật).' : 'Chưa cấu hình RESEND_API_KEY / EMAIL_PROVIDER_API_KEY / SMTP_HOST.',
-      setupHint: 'Thiết lập dịch vụ email giao dịch cho mời thành viên, duyệt phiếu và cảnh báo.',
+      detail: emailDetail,
+      setupHint: 'Thiết lập RESEND_API_KEY cho mời thành viên, xác thực email và cảnh báo.',
+      remediationVi: 'Tạo khóa Resend, xác minh DNS domain (SPF/DKIM) cho nexoerp.asia rồi chạy Test kết nối.',
+      configUrl: 'https://resend.com/domains',
+      serverlessCompatible: true,
       envVars: ['RESEND_API_KEY', 'EMAIL_PROVIDER_API_KEY', 'SMTP_HOST'],
     },
     {
@@ -226,6 +314,8 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: backupOk ? 'BACKUP_ENCRYPTION_KEY đạt chuẩn >= 16 ký tự.' : 'Chưa cấu hình BACKUP_ENCRYPTION_KEY.',
       setupHint: 'Đặt chuỗi ngẫu nhiên >= 32 ký tự trong biến môi trường server.',
+      remediationVi: 'Sinh chuỗi ngẫu nhiên 64 ký tự hex bằng OpenSSL/Node crypto và lưu cố định trong Vercel Secrets.',
+      serverlessCompatible: true,
       envVars: ['BACKUP_ENCRYPTION_KEY'],
     },
     {
@@ -236,6 +326,8 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: sessionSecretOk ? 'SESSION_SECRET đạt chuẩn >= 32 ký tự.' : 'Chưa đặt SESSION_SECRET cố định (đang dùng khóa tạm theo tiến trình).',
       setupHint: 'Tạo chuỗi hex 64 ký tự và cấu hình SESSION_SECRET trên Vercel/server.',
+      remediationVi: 'Đặt khóa ký cố định >= 32 ký tự để phiên đăng nhập không bị rớt khi Vercel khởi động cold start.',
+      serverlessCompatible: true,
       envVars: ['SESSION_SECRET'],
     },
     {
@@ -244,18 +336,25 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       requiredForCommercial: false,
       status: nexoOneOk ? 'configured_unverified' : 'not_configured',
       lastCheckedAt: nowIso,
-      detail: nexoOneOk ? 'Đã cấu hình NEXO_ONE_SERVICE_SECRET.' : 'Chưa cấu hình NEXO_ONE_SERVICE_SECRET (hoa hồng tắt).',
+      detail: nexoOneOk ? 'Đã cấu hình NEXO_ONE_SERVICE_SECRET (chi trả payout vẫn khóa an toàn).' : 'Chưa cấu hình NEXO_ONE_SERVICE_SECRET (hoa hồng tắt).',
       setupHint: 'Đồng bộ khóa HMAC với nền tảng https://nexoone.asia/.',
+      remediationVi: 'Thiết lập cùng một khóa bí mật >= 32 ký tự giữa NEXO Business OS và NEXO One; giữ payoutsEnabled=false cho đến khi đối soát thanh toán.',
+      configUrl: 'https://nexoone.asia/',
+      serverlessCompatible: true,
       envVars: ['NEXO_ONE_SERVICE_SECRET'],
     },
     {
       id: 'ai_provider',
       label: 'AI Copilot (Gemini Server-Side)',
       requiredForCommercial: false,
-      status: aiOk ? 'configured_unverified' : 'not_configured',
+      status: aiStatus,
+      latencyMs: aiLatency,
       lastCheckedAt: nowIso,
-      detail: aiOk ? `Model cấu hình: ${process.env.NEXO_AI_MODEL || 'gemini-helium'}.` : 'Chưa cấu hình GEMINI_API_KEY.',
+      detail: aiDetail,
       setupHint: 'Cấu hình GEMINI_API_KEY phía server (không bao giờ đưa ra trình duyệt).',
+      remediationVi: 'Tạo API key trên Google AI Studio (có billing nếu vượt quota miễn phí) và đặt vào biến server GEMINI_API_KEY.',
+      configUrl: 'https://aistudio.google.com/apikey',
+      serverlessCompatible: true,
       envVars: ['GEMINI_API_KEY', 'NEXO_AI_MODEL'],
     },
     {
@@ -266,6 +365,8 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: `Chế độ hiện tại: ${rt.mode}.`,
       setupHint: 'Trên Vercel Serverless, đặt NEXO_REALTIME_WS_URL (wss://...) cho cộng tác trực tiếp.',
+      remediationVi: 'Triển khai dịch vụ WebSocket bên ngoài (Ably / Pusher / PartyKit / container riêng) nếu cần cộng tác tức thì trên Vercel.',
+      serverlessCompatible: rt.mode !== 'stateful_ws',
       envVars: ['NEXO_REALTIME_WS_URL'],
     },
     {
@@ -276,6 +377,8 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       lastCheckedAt: nowIso,
       detail: payOk ? 'Webhook secret đã khai báo (chế độ sandbox vẫn giữ an toàn).' : 'Chưa kích hoạt cổng thanh toán thật — dùng duyệt hóa đơn pilot thủ công.',
       setupHint: 'Hoàn tất đối soát merchant trước khi bật thanh toán trực tuyến.',
+      remediationVi: 'Cấu hình NEXO_PAYMENT_WEBHOOK_SECRET và đối soát webhook sandbox thành công trước khi mở thanh toán thật.',
+      serverlessCompatible: true,
       envVars: ['NEXO_PAYMENT_WEBHOOK_SECRET'],
     },
   ];
@@ -307,12 +410,21 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
   ).length;
 
   return {
+    version: 'v4',
     mode,
     releaseChannel,
     deploymentEnvironment,
     operationalReadiness,
     commercialProductionAllowed,
     diagnosticOnly: !live,
+    secretNeverExposed: true,
+    vercelServerlessChecklist: {
+      isVercelRuntime,
+      usesLocalDiskWarning: pgStatus !== 'connected_verified' || !objConfigured,
+      externalPostgresConfigured: pgUrl,
+      externalRedisConfigured: Boolean(kvUrl && kvToken),
+      externalRealtimeConfigured: rt.mode === 'managed_external',
+    },
     summary: {
       totalServices: services.length,
       configuredCount,

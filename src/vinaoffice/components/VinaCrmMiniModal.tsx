@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useMemo, useState } from 'react';
 import {
   Building2,
@@ -150,7 +151,7 @@ export const VinaCrmMiniModal: React.FC<VinaCrmMiniModalProps> = ({
     setLookingUpMst(true);
     setStatusMsg('');
     try {
-      const res = await fetch(`/api/vn/tax-lookup?mst=${encodeURIComponent(cleaned)}`);
+      const res = await memberAuthFetch(`/api/vn/tax-lookup?mst=${encodeURIComponent(cleaned)}`);
       if (!res.ok) throw new Error('not found');
       const data = await res.json();
       if (data.name || data.companyName) {

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { localExcelAnalyze, localExcelGenerate } from '../utils/localOfficeEngine';
 import { runFlashFill } from '../utils/flashFillEngine';
@@ -652,7 +653,7 @@ export const ExcelEditor: React.FC<ExcelEditorProps> = ({
       const snap = extractExcelSheetSnapshot(payload);
       let aiAnalysisHtml: string | undefined;
       try {
-        const res = await fetch('/api/ai/excel-to-doc', {
+        const res = await memberAuthFetch('/api/ai/excel-to-doc', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

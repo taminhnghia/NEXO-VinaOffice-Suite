@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
@@ -89,8 +90,7 @@ export const TaxCompliancePanel: React.FC<TaxCompliancePanelProps> = ({
 
   const loadSummary = async () => {
     try {
-      const res = await fetch(
-        `/api/tax/summary?year=${encodeURIComponent(String(year))}&quarter=${encodeURIComponent(quarter)}`
+      const res = await memberAuthFetch(`/api/tax/summary?year=${encodeURIComponent(String(year))}&quarter=${encodeURIComponent(quarter)}`
       );
       if (!res.ok) return;
       const d = (await res.json()) as TaxApiResponse;
@@ -193,7 +193,7 @@ export const TaxCompliancePanel: React.FC<TaxCompliancePanelProps> = ({
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch('/api/tax/settings', {
+      const res = await memberAuthFetch('/api/tax/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

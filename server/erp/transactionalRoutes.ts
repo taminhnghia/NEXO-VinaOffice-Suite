@@ -212,4 +212,24 @@ export function registerErpTransactionalRoutes(app: express.Express, deps: ErpTr
       sendApiError(req, res, 400, 'CONSOLIDATION_ERROR', err instanceof Error ? err.message : 'Invalid consolidation input.');
     }
   });
+
+  app.get('/api/v2/erp-tx/reconciliation/check', authz({ requiredPermission: 'view_financials' }), async (req, res) => {
+    const tenantId = req.nexoContext?.tenantId;
+    const companyId = req.nexoContext?.companyId;
+    if (!tenantId || !companyId) {
+      sendApiError(req, res, 400, 'SCOPE_REQUIRED', 'Bắt buộc cung cấp tenantId và companyId.');
+      return;
+    }
+    const { reconcileFinancialLedger, reconcileInventoryLedger } = await import('../persistence/reconciliationService.js');
+    const env = await deps.storageAdapter.get<ErpTransactionStore>(TX_STORE_KEY, createEmptyErpTransactionStore());
+    const periodCode = sanitizeText(req.query.periodCode, 16) || undefined;
+    const financial = reconcileFinancialLedger(env.data, tenantId, companyId, periodCode);
+    const inventory = reconcileInventoryLedger(env.data.stockBalances, [], tenantId, companyId);
+    res.json({
+      ok: financial.ok && inventory.ok,
+      financial,
+      inventory,
+    });
+  });
 }
+

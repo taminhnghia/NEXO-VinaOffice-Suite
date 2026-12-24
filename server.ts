@@ -21562,6 +21562,13 @@ registerOnboardingRoutes(app, {
 registerNexoOneRoutes(app, {
   storageAdapter,
   getCatalog: () => PLAN_ENTITLEMENTS,
+  requireManagerSession,
+  getTenantCommercialStatus: (tenantId: string) => {
+    const mc = normalizeStore(readJsonFile(MULTI_COMPANY_STORE_FILE, createEmptyMultiCompanyStore()));
+    const tenant = mc.tenants.find((t) => t.tenantId === tenantId);
+    if (!tenant) return null;
+    return { tenantId: tenant.tenantId, planId: tenant.planId, status: tenant.status };
+  },
 });
 
 registerPlatformAdminRoutes(app, {

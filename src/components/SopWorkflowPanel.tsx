@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
@@ -45,7 +46,7 @@ export const SopWorkflowPanel: React.FC<SopWorkflowPanelProps> = ({
 
   const loadData = async () => {
     try {
-      const res = await fetch('/api/sop-workflows');
+      const res = await memberAuthFetch('/api/sop-workflows');
       if (!res.ok) return;
       const data = await res.json();
       setItems(Array.isArray(data.items) ? (data.items as SopWorkflowInstance[]) : []);
@@ -62,7 +63,7 @@ export const SopWorkflowPanel: React.FC<SopWorkflowPanelProps> = ({
     e.preventDefault();
     if (!title.trim()) return;
     setErrorMsg('');
-    const res = await fetch('/api/sop-workflows', {
+    const res = await memberAuthFetch('/api/sop-workflows', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -90,7 +91,7 @@ export const SopWorkflowPanel: React.FC<SopWorkflowPanelProps> = ({
     done: boolean
   ) => {
     setErrorMsg('');
-    const res = await fetch(`/api/sop-workflows/${wfId}/checklist`, {
+    const res = await memberAuthFetch(`/api/sop-workflows/${wfId}/checklist`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ stageId, checkId, done }),
@@ -106,7 +107,7 @@ export const SopWorkflowPanel: React.FC<SopWorkflowPanelProps> = ({
     setErrorMsg('');
     const draft = handoffDrafts[wf.id] || { nextAssignee: wf.assignee, note: '' };
     try {
-      const res = await fetch(`/api/sop-workflows/${wf.id}/advance`, {
+      const res = await memberAuthFetch(`/api/sop-workflows/${wf.id}/advance`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -128,7 +129,7 @@ export const SopWorkflowPanel: React.FC<SopWorkflowPanelProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/sop-workflows/${id}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/sop-workflows/${id}`, { method: 'DELETE' });
     if (res.ok) {
       const data = await res.json();
       setItems(data.items || []);

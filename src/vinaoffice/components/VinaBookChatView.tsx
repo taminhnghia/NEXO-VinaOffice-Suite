@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
@@ -833,7 +834,7 @@ const VinaBookPostCard: React.FC<{
         reader.onerror = () => reject(new Error('Không thể đọc tệp video.'));
         reader.readAsDataURL(file);
       });
-      const resp = await fetch('/api/social/upload-media', {
+      const resp = await memberAuthFetch('/api/social/upload-media', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ dataUrl, mimeType: file.type, filename: file.name }),
@@ -2749,7 +2750,7 @@ export const VinaBookChatView: React.FC<VinaBookChatViewProps> = ({
         reader.onerror = () => reject(new Error('Không thể đọc tệp video.'));
         reader.readAsDataURL(file);
       });
-      const resp = await fetch('/api/social/upload-media', {
+      const resp = await memberAuthFetch('/api/social/upload-media', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ dataUrl, mimeType: file.type, filename: file.name }),
@@ -3562,7 +3563,7 @@ export const VinaBookChatView: React.FC<VinaBookChatViewProps> = ({
             reader.onerror = () => reject(new Error('Lỗi đọc ghi âm'));
             reader.readAsDataURL(blob);
           });
-          const resp = await fetch('/api/social/upload-media', {
+          const resp = await memberAuthFetch('/api/social/upload-media', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ dataUrl, mimeType, filename: `voice-${Date.now()}.webm` }),

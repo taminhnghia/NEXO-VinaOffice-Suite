@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -63,8 +64,8 @@ export const ApprovalWorkflowPanel: React.FC<ApprovalWorkflowPanelProps> = ({
   const loadData = async () => {
     try {
       const [aprRes, permRes] = await Promise.all([
-        fetch('/api/approvals'),
-        fetch('/api/staff/permissions'),
+        memberAuthFetch('/api/approvals'),
+        memberAuthFetch('/api/staff/permissions'),
       ]);
       const aprData = await aprRes.json();
       const list = Array.isArray(aprData.items) ? (aprData.items as ApprovalRequest[]) : [];
@@ -119,7 +120,7 @@ export const ApprovalWorkflowPanel: React.FC<ApprovalWorkflowPanelProps> = ({
     if (!title.trim() || !customerOrSupplier.trim()) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/approvals', {
+      const res = await memberAuthFetch('/api/approvals', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -158,7 +159,7 @@ export const ApprovalWorkflowPanel: React.FC<ApprovalWorkflowPanelProps> = ({
 
   const handleDecision = async (reqItem: ApprovalRequest, decision: 'approved' | 'rejected') => {
     const note = (reviewNotes[reqItem.id] || '').trim();
-    const res = await fetch(`/api/approvals/${reqItem.id}`, {
+    const res = await memberAuthFetch(`/api/approvals/${reqItem.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -188,7 +189,7 @@ export const ApprovalWorkflowPanel: React.FC<ApprovalWorkflowPanelProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/approvals/${id}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/approvals/${id}`, { method: 'DELETE' });
     const data = await res.json();
     if (res.ok && Array.isArray(data.items)) {
       const nextList = data.items as ApprovalRequest[];

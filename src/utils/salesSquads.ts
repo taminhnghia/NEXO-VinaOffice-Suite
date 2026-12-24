@@ -1,3 +1,4 @@
+import { memberAuthFetch } from './memberAuth';
 import type { SalesSquadRecord } from '../types';
 import { saveSalesTeam } from './automationEngine';
 
@@ -54,7 +55,7 @@ export function syncSquadsToLocal(squads: SalesSquadRecord[]) {
 
 export async function fetchSalesSquads(): Promise<SalesSquadRecord[]> {
   try {
-    const res = await fetch('/api/sales-squads');
+    const res = await memberAuthFetch('/api/sales-squads');
     if (!res.ok) return getCachedSalesSquads();
     const data = await res.json();
     const items = Array.isArray(data.items) ? (data.items as SalesSquadRecord[]) : [];

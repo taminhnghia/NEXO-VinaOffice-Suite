@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Award,
@@ -54,7 +55,7 @@ export const VoipCallQaPanel: React.FC<VoipCallQaPanelProps> = ({
 
   const loadCalls = useCallback(async () => {
     try {
-      const res = await fetch('/api/voip/calls');
+      const res = await memberAuthFetch('/api/voip/calls');
       if (!res.ok) return;
       const data = await res.json();
       const items = Array.isArray(data.items) ? (data.items as VoipCallQaRecord[]) : [];
@@ -171,7 +172,7 @@ export const VoipCallQaPanel: React.FC<VoipCallQaPanelProps> = ({
     }
     setAnalyzing(true);
     try {
-      const res = await fetch('/api/voip/transcribe-and-score', {
+      const res = await memberAuthFetch('/api/voip/transcribe-and-score', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -209,7 +210,7 @@ export const VoipCallQaPanel: React.FC<VoipCallQaPanelProps> = ({
   };
 
   const handleDeleteCall = async (id: string) => {
-    await fetch(`/api/voip/calls/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    await memberAuthFetch(`/api/voip/calls/${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (selectedId === id) setSelectedId(null);
     await loadCalls();
   };

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -29,7 +30,7 @@ export const SlowStockCapitalPanel: React.FC<SlowStockCapitalPanelProps> = ({
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    fetch('/api/slow-stock-plans')
+    memberAuthFetch('/api/slow-stock-plans')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setPlans(d.items as SlowStockClearancePlan[]);
@@ -83,7 +84,7 @@ export const SlowStockCapitalPanel: React.FC<SlowStockCapitalPanelProps> = ({
     setBusyId(row.product.id);
     setNotice('');
     try {
-      const res = await fetch('/api/slow-stock-plans', {
+      const res = await memberAuthFetch('/api/slow-stock-plans', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -113,7 +114,7 @@ export const SlowStockCapitalPanel: React.FC<SlowStockCapitalPanelProps> = ({
 
   const handleDeletePlan = async (id: string) => {
     try {
-      const res = await fetch(`/api/slow-stock-plans/${id}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/slow-stock-plans/${id}`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
       if (Array.isArray(data.items)) setPlans(data.items as SlowStockClearancePlan[]);
     } catch {

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -53,7 +54,7 @@ export const InternalRequestsPanel: React.FC<InternalRequestsPanelProps> = ({
 
   const loadData = async () => {
     try {
-      const res = await fetch('/api/internal-requests');
+      const res = await memberAuthFetch('/api/internal-requests');
       if (!res.ok) return;
       const data = await res.json();
       setItems(Array.isArray(data.items) ? (data.items as InternalRequestRecord[]) : []);
@@ -79,7 +80,7 @@ export const InternalRequestsPanel: React.FC<InternalRequestsPanelProps> = ({
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    const res = await fetch('/api/internal-requests', {
+    const res = await memberAuthFetch('/api/internal-requests', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -111,7 +112,7 @@ export const InternalRequestsPanel: React.FC<InternalRequestsPanelProps> = ({
   const handleReview = async (id: string, decision: 'approved' | 'rejected') => {
     setBusyId(id);
     try {
-      const res = await fetch(`/api/internal-requests/${id}/review`, {
+      const res = await memberAuthFetch(`/api/internal-requests/${id}/review`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -139,7 +140,7 @@ export const InternalRequestsPanel: React.FC<InternalRequestsPanelProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/internal-requests/${id}`, { method: 'DELETE' });
+    const res = await memberAuthFetch(`/api/internal-requests/${id}`, { method: 'DELETE' });
     if (res.ok) {
       const data = await res.json();
       setItems(data.items || []);

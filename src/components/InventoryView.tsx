@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -120,7 +121,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   }, []);
 
   useEffect(() => {
-    fetch('/api/inventory/batches')
+    memberAuthFetch('/api/inventory/batches')
       .then((r) => r.json())
       .then((d) => {
         if (!Array.isArray(d?.items)) return;
@@ -209,7 +210,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     if (!name.trim()) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/inventory', {
+      const res = await memberAuthFetch('/api/inventory', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -240,7 +241,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
   const handleQuickAdjustStock = async (p: ProductItem, delta: number) => {
     const nextStock = Math.max(0, p.stock + delta);
-    await fetch('/api/inventory', {
+    await memberAuthFetch('/api/inventory', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...p, stock: nextStock }),
@@ -249,7 +250,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    await fetch(`/api/inventory/${id}`, { method: 'DELETE' });
+    await memberAuthFetch(`/api/inventory/${id}`, { method: 'DELETE' });
     await onRefreshProducts();
   };
 

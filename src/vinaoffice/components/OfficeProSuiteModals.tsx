@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import { sanitizeDocumentHtml } from '../utils/sanitizeHtml';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -1309,7 +1310,7 @@ export const IdCardGpkdOcrModal: React.FC<{
       } else {
         setStatusText(isEn ? 'Compressing image & calling AI Vision...' : 'Đang nén ảnh & đọc bằng AI Vision...');
         const compressed = await compressImageForUpload(dataUrl, 1300, 0.82);
-        const res = await fetch('/api/ai/id-extract', {
+        const res = await memberAuthFetch('/api/ai/id-extract', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1745,7 +1746,7 @@ export const ExecutiveEmailComposerModal: React.FC<{
     setError('');
     setLoading(true);
     try {
-      const res = await fetch('/api/ai/email-draft', {
+      const res = await memberAuthFetch('/api/ai/email-draft', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

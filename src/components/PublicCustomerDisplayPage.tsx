@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
@@ -72,7 +73,7 @@ export const PublicCustomerDisplayPage: React.FC<Props> = ({ onExit }) => {
 
     const fetchLatest = async () => {
       try {
-        const res = await fetch('/api/pos/customer-display');
+        const res = await memberAuthFetch('/api/pos/customer-display');
         if (!res.ok) return;
         const data = await res.json();
         if (data?.display) applyUpdate(data.display);

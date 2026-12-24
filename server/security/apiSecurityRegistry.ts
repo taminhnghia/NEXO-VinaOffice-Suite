@@ -88,7 +88,7 @@ const SECURITY_RULES: SecurityRule[] = [
   { pattern: /^\/api\/v2\/(org|tenants|billing|onboarding)\//, classification: 'tenant_scoped', module: 'multi_tenant_org', enforceStrict: true, description: 'Tenant-scoped V2 management API' },
 
   // Company-scoped V2 & ERP
-  { pattern: /^\/api\/v2\/(master-data|group-tower|ai|bridge|erp-tx)(\/|$)/, classification: 'company_scoped', module: 'erp_v2', enforceStrict: true, description: 'Company-scoped V2 ERP API' },
+  { pattern: /^\/api\/v2\/(master-data|group-tower|ai|bridge|erp-tx|vinaoffice)(\/|$)/, classification: 'company_scoped', module: 'erp_v2', enforceStrict: true, description: 'Company-scoped V2 ERP & VinaOffice API' },
   { pattern: /^\/api\/(erp|wms|pos|nexo|vinaoffice|orders|inventory|customers|suppliers|invoices|cash|finance|hr|payroll)(\/|$)/, classification: 'company_scoped', module: 'erp_legacy', enforceStrict: false, description: 'Legacy ERP / VinaOffice company route' },
 
   // Authenticated catch-all for remaining /api/* endpoints

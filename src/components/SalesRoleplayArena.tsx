@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Award,
@@ -130,7 +131,7 @@ export const SalesRoleplayArena: React.FC<SalesRoleplayArenaProps> = ({
 
   const loadSessions = async () => {
     try {
-      const res = await fetch('/api/roleplay-sessions');
+      const res = await memberAuthFetch('/api/roleplay-sessions');
       if (res.ok) {
         const data = await res.json();
         setSessions(Array.isArray(data.items) ? data.items : []);
@@ -222,7 +223,7 @@ export const SalesRoleplayArena: React.FC<SalesRoleplayArenaProps> = ({
   ) => {
     setSavingScore(true);
     try {
-      const res = await fetch('/api/roleplay-sessions', {
+      const res = await memberAuthFetch('/api/roleplay-sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -268,7 +269,7 @@ export const SalesRoleplayArena: React.FC<SalesRoleplayArenaProps> = ({
     setSavedBanner(false);
 
     try {
-      const res = await fetch('/api/ai/roleplay', {
+      const res = await memberAuthFetch('/api/ai/roleplay', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDownLeft,
@@ -79,7 +80,7 @@ export const CashflowPnlPanel: React.FC<CashflowPnlPanelProps> = ({
   const loadCashflow = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/cashflow');
+      const res = await memberAuthFetch('/api/cashflow');
       const data = await res.json();
       if (Array.isArray(data?.items)) setEntries(data.items as CashflowEntryRecord[]);
     } catch {
@@ -106,7 +107,7 @@ export const CashflowPnlPanel: React.FC<CashflowPnlPanelProps> = ({
     setSaving(true);
     setErrorMsg(null);
     try {
-      const res = await fetch('/api/cashflow', {
+      const res = await memberAuthFetch('/api/cashflow', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -139,7 +140,7 @@ export const CashflowPnlPanel: React.FC<CashflowPnlPanelProps> = ({
 
   const handleDeleteEntry = async (id: string) => {
     try {
-      const res = await fetch(`/api/cashflow/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const res = await memberAuthFetch(`/api/cashflow/${encodeURIComponent(id)}`, { method: 'DELETE' });
       const data = await res.json();
       if (Array.isArray(data?.items)) setEntries(data.items as CashflowEntryRecord[]);
     } catch {

@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -70,8 +71,8 @@ export const PackingHandoverPanel: React.FC<PackingHandoverPanelProps> = ({
 
   useEffect(() => {
     Promise.all([
-      fetch('/api/packing/sessions').then((r) => r.json()).catch(() => ({ items: [] })),
-      fetch('/api/packing/manifests').then((r) => r.json()).catch(() => ({ items: [] })),
+      memberAuthFetch('/api/packing/sessions').then((r) => r.json()).catch(() => ({ items: [] })),
+      memberAuthFetch('/api/packing/manifests').then((r) => r.json()).catch(() => ({ items: [] })),
     ])
       .then(([sData, mData]) => {
         if (Array.isArray(sData?.items)) setSessions(sData.items as PackingSessionRecord[]);
@@ -171,7 +172,7 @@ export const PackingHandoverPanel: React.FC<PackingHandoverPanelProps> = ({
     }
     setBusy(true);
     try {
-      const res = await fetch('/api/packing/sessions', {
+      const res = await memberAuthFetch('/api/packing/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -223,7 +224,7 @@ export const PackingHandoverPanel: React.FC<PackingHandoverPanelProps> = ({
     if (selectedSessionIds.length === 0) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/packing/manifests', {
+      const res = await memberAuthFetch('/api/packing/manifests', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

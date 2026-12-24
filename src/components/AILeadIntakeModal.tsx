@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
@@ -157,7 +158,7 @@ export const AILeadIntakeModal: React.FC<AILeadIntakeModalProps> = ({
     setParsing(true);
     setError('');
     try {
-      const res = await fetch('/api/ai/parse-lead', {
+      const res = await memberAuthFetch('/api/ai/parse-lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

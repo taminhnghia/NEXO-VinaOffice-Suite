@@ -1,0 +1,2794 @@
+{
+  "generatedAt": "2026-12-24T15:43:09.242Z",
+  "version": "2.18.0",
+  "zeroTrustEnforceAllReady": false,
+  "waves": {
+    "waveA_criticalHigh": {
+      "count": 85,
+      "routes": [
+        {
+          "method": "DELETE",
+          "path": "/api/media/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/webhooks/pending",
+          "file": "server.ts",
+          "risk": "critical",
+          "classification": "signed_webhook"
+        },
+        {
+          "method": "POST",
+          "path": "/api/webhooks/ack",
+          "file": "server.ts",
+          "risk": "critical",
+          "classification": "signed_webhook"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/playbooks/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/inventory/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/expenses/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/affiliates/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/tickets/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/quotes/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/milestones/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/contracts/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/bookings/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/csat/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/suppliers/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/purchase-orders/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/staff/shifts/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/inbox/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/approvals/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/inventory/batches/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/sales-docs/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/projects/:id/tasks/:taskId",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/projects/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/sop-workflows/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/internal-requests/:id/review",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/internal-requests/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/okrs/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/optin-forms/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/drip-journeys/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/inside-posts",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inside-posts",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inside-posts/:id/ack",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inside-posts/:id/vote",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/inside-posts/:id/pin",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/inside-posts/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/assets/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/vat-invoices/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/warehouses/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/stock-transfers/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/field-visits/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/deal-rooms/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/payroll/config",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/payroll/config",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/payroll/runs",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/payroll/runs",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/payroll/runs/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/payroll/runs/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/sales-squads/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/ecards/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/vision-scans/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/b2b-partners/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/auth/status",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/auth/bootstrap",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/webhooks/meta",
+          "file": "server.ts",
+          "risk": "critical",
+          "classification": "signed_webhook"
+        },
+        {
+          "method": "POST",
+          "path": "/api/webhooks/meta",
+          "file": "server.ts",
+          "risk": "critical",
+          "classification": "signed_webhook"
+        },
+        {
+          "method": "POST",
+          "path": "/api/webhooks/zalo-oa",
+          "file": "server.ts",
+          "risk": "critical",
+          "classification": "signed_webhook"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/voip/calls/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/econtracts/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/cashflow",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/cashflow",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/cashflow/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/warranties/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/credit-limits/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/bank/vietqr-webhook",
+          "file": "server.ts",
+          "risk": "critical",
+          "classification": "signed_webhook"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/promotions/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/reorder-reminders/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/vouchers/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/consignments/:id/settle",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/playbooks/objections/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/bundles/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/lot-expiry/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/slow-stock-plans/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/collaborators/:id/settle",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/ad-spend/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/fixed-assets/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/staff-advances/:id/approve",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/inventory/serials/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/deposits/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/supplier-payables/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/repairs/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/service-packages/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/dispatch-slots/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/maintenance-cycles/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/expense-claims/:id/review",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/expense-claims/:id",
+          "file": "server.ts",
+          "risk": "high",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/webhooks/enterprise/:tenantCode",
+          "file": "server.ts",
+          "risk": "critical",
+          "classification": "signed_webhook"
+        }
+      ]
+    },
+    "waveB_scopedErp": {
+      "count": 38,
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/api/inventory",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inventory",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inventory/deduct",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/suppliers",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/suppliers",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/inventory/batches",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inventory/batches",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/inventory/stocktakes",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inventory/stocktakes",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/warehouses",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/warehouses",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/warehouses/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/receipts",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/checkout",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inventory/import-from-scan",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/shifts",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/shifts/open",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/shifts/:id/close",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/inventory/forecast",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inventory/forecast/create-po",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/customer-display",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/customer-display",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/inventory/serials",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inventory/serials",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/inventory/serials/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/deposits",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/deposits",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/deposits/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/exchanges",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/exchanges",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/attendance/qr-token",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/attendance/qr-checkin",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/branches/overview",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/branches",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/branches/transfers",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/branches/transfers/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "branch_scoped"
+        },
+        {
+          "method": "GET",
+          "path": "/api/vinaoffice/ai/tts-stream",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        },
+        {
+          "method": "POST",
+          "path": "/api/vinaoffice/ai/tts",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "company_scoped"
+        }
+      ]
+    },
+    "waveC_authenticatedUtility": {
+      "count": 273,
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/api/media",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/media/upload",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/script",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/reply",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/lead-priority",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/weekly-summary",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/parse-lead",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/chat-copilot",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/playbooks",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/playbooks",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/targets",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/targets",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/voice-command",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/scan-payment-slip",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/portal/sync",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/portal/:phone",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/portal/reorder",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/routes/addresses",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/routes/addresses",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/audit-logs",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/audit-logs",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/roleplay",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/ai/tts/status",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/tts",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/expenses",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/expenses",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/shipments",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/shipments",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/affiliates",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/affiliates",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/affiliates/record",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/call-logs",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/call-logs",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/summarize-call",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tickets",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/tickets",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/tickets/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/quotes",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/quotes",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/quotes/:id/converted",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/milestones",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/milestones",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/contracts",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/contracts",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/contracts/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/bookings/config",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/bookings/config",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/bookings",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/bookings/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/pricelists",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pricelists",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/csat",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/purchase-orders",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/purchase-orders",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/purchase-orders/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/staff/shifts",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/staff/shifts/clock-in",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/staff/shifts/clock-out",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/inbox",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inbox",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/inbox/:id/messages",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/inbox/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/inbox-reply",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/lead-scoring",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/lead-scoring",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/approvals",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/approvals",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/approvals/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/commission-config",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/commission-config",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/sales-docs",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/sales-docs",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/sales-docs/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/projects",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/projects",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/projects/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/projects/:id/tasks",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/projects/:id/tasks/:taskId",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/sop-workflows",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/sop-workflows",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/sop-workflows/:id/checklist",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/sop-workflows/:id/advance",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/internal-requests",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/internal-requests",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/okrs",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/okrs",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/okrs/:id/key-results/:krId/checkin",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/okrs/sync-crm",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/optin-forms",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/optin-forms",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/optin-forms/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/drip-journeys",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/drip-journeys",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/drip-journeys/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/drip-journeys/:id/enroll",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/drip-journeys/:id/enrollments/:enrId/complete-step",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/assets",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/assets",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/assets/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/vat-invoices",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/vat-invoices",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/vat-invoices/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/stock-transfers",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/stock-transfers",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/stock-transfers/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/field-visits",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/field-visits",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/deal-rooms",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/deal-rooms",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/deal-rooms/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/sales-squads",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/sales-squads",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/sales-squads/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/sales-squads/:id/transfer-member",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/voice-deal-parse",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/roleplay-sessions",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/roleplay-sessions",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/ecards",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ecards",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/ecards/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/ecards/public/:code",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ecards/public/:code/lead",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/vision-scans",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/vision-field-scan",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/b2b-partners",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/b2b-partners",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/b2b-partners/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/b2b-partners/public/:code",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/b2b-partners/public/:code/order",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/winback-actions",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/winback-actions",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/system/client-error",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/integrations/status",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/integrations/zalo-meta/state",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/integrations/zalo-meta/send",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/voip/calls",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/voip/transcribe-and-score",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/ecommerce/state",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ecommerce/sync",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ecommerce/orders/:id/deduct-stock",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/shipping/calculate-fee",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/shipping/waybills",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/shipping/waybills/:id/status",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/shipping/cod-reconcile",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/einvoice-econtract/state",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/einvoice/lookup-tax/:taxCode",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/einvoice/issue",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/econtracts",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/warranties",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/warranties",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/warranties/:id/claim",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/shelf-audit",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/credit-limits",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/credit-limits",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/bank/vietqr-logs",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/returns",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/returns",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/promotions",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/promotions",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/promotions/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/reorder-reminders",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/reorder-reminders",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/reorder-reminders/:id/reordered",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/scan-purchase-invoice",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/vouchers",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/vouchers",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/vouchers/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/vouchers/redeem",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/prepaid-wallets",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/prepaid-wallets/topup",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/prepaid-wallets/deduct",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/meeting-to-tasks",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/loyalty/members",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/loyalty/earn",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/loyalty/redeem",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/consignments",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/consignments",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/packing/sessions",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/packing/sessions",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/packing/manifests",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/packing/manifests",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/playbooks/objections",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/playbooks/objections",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/playbooks/objections/:id/track",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/bundles",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/bundles",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/bundles/:id/sell",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/lot-expiry",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/lot-expiry",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/lot-expiry/:id/deduct",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/slow-stock-plans",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/slow-stock-plans",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/live-sessions",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/live-sessions",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/live-sessions/:id/claims",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/live-sessions/:id/claims/:claimId/status",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/live-sessions/:id/release-expired",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/collaborators",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/collaborators",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/collaborators/:id/orders",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/ad-spend",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ad-spend",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/fixed-assets",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/fixed-assets",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/fixed-assets/:id/maintenance",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/staff-advances",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/staff-advances",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/staff-advances/:id/reconcile",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/supplier-payables",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/supplier-payables",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/supplier-payables/:id/pay",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/repairs",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/repairs",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/repairs/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/tax/summary",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/tax/settings",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/service-packages",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/service-packages",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/service-packages/:id/redeem",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/service-packages/:id/topup",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/dispatch-slots",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/dispatch-slots",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/dispatch-slots/:id",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/maintenance-cycles",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/maintenance-cycles",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/maintenance-cycles/:id/complete",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/expense-claims",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/expense-claims",
+          "file": "server.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/installers/access/verify",
+          "file": "serverInstallersRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/installers/access/issue-token",
+          "file": "serverInstallersRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/installers/windows",
+          "file": "serverInstallersRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/installers/macos",
+          "file": "serverInstallersRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/installers/ios-profile",
+          "file": "serverInstallersRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/installers/electron-kit",
+          "file": "serverInstallersRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/installers/mobile-kit",
+          "file": "serverInstallersRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/social/upload-media",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/social/media/:filename",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/word",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/excel",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/slides",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/support",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/excel-ocr",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/transcribe",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/word-redline",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/word-to-slides",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/excel-copilot",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/word-copilot",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/word-proofing",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/ocr-extract",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/meeting-minutes",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/batch-invoice-ocr",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/excel-to-doc",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/id-extract",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/email-draft",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/vat-invoice-scan",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/legal-contract-audit",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/doc-to-slides",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/study-assistant",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/voice-to-form",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/bilingual-contract",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/chat-to-action",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/weekly-to-monthly",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/knowledge",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/phone-scan",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/vn/tax-lookup",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/meeting-diarize",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/vn/vcb-rates",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/utils/weather",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "GET",
+          "path": "/api/utils/geocode",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/apex/translate",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/apex/doc-qa",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/apex/nl2formula",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        },
+        {
+          "method": "POST",
+          "path": "/api/ai/apex/slide-apex",
+          "file": "serverVinaOfficeRoutes.ts",
+          "risk": "medium",
+          "classification": "authenticated"
+        }
+      ]
+    }
+  }
+}

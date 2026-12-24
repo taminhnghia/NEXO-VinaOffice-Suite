@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
@@ -148,7 +149,7 @@ export const VcbCurrencyConverterPanel: React.FC<LivePanelProps> = ({ lang, onSt
       try {
         let data: VcbApiResponse | null = null;
         try {
-          const res = await fetch(`/api/vn/vcb-rates${force ? '?refresh=1' : ''}`);
+          const res = await memberAuthFetch(`/api/vn/vcb-rates${force ? '?refresh=1' : ''}`);
           const ct = res.headers.get('content-type') || '';
           if (res.ok && ct.includes('application/json')) {
             const parsed = (await res.json()) as VcbApiResponse;
@@ -758,7 +759,7 @@ export const WeatherAndWorldClockPanel: React.FC<LivePanelProps> = ({ lang, onSt
     try {
       let weatherData: WeatherApiData | null = null;
       try {
-        const res = await fetch(`/api/utils/weather?lat=${city.lat}&lon=${city.lon}`);
+        const res = await memberAuthFetch(`/api/utils/weather?lat=${city.lat}&lon=${city.lon}`);
         const ct = res.headers.get('content-type') || '';
         if (res.ok && ct.includes('application/json')) {
           const json = (await res.json()) as { ok: boolean; data?: WeatherApiData };
@@ -803,7 +804,7 @@ export const WeatherAndWorldClockPanel: React.FC<LivePanelProps> = ({ lang, onSt
       let found: { id: string; name: string; region: string; lat: number; lon: number; timezone: string }[] = [];
       let okLocal = false;
       try {
-        const res = await fetch(`/api/utils/geocode?q=${encodeURIComponent(q)}`);
+        const res = await memberAuthFetch(`/api/utils/geocode?q=${encodeURIComponent(q)}`);
         const ct = res.headers.get('content-type') || '';
         if (res.ok && ct.includes('application/json')) {
           const json = (await res.json()) as {

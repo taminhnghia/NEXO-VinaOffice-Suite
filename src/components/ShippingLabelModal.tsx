@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useState } from 'react';
 import { Check, Printer, Save, Send, Truck, X } from 'lucide-react';
 import { formatCurrency } from '../i18n';
@@ -51,7 +52,7 @@ export const ShippingLabelModal: React.FC<ShippingLabelModalProps> = ({
 
   useEffect(() => {
     // Auto-pull saved delivery address if exists from Delivery Route Planner
-    fetch('/api/delivery-addresses')
+    memberAuthFetch('/api/delivery-addresses')
       .then((r) => r.json())
       .then((data) => {
         const map = data?.addresses || {};
@@ -81,7 +82,7 @@ export const ShippingLabelModal: React.FC<ShippingLabelModalProps> = ({
     setSaving(true);
     try {
       const payload = buildRecord();
-      const res = await fetch('/api/shipments', {
+      const res = await memberAuthFetch('/api/shipments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

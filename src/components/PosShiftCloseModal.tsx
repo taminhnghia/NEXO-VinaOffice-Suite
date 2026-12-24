@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -140,7 +141,7 @@ export const PosShiftCloseModal: React.FC<PosShiftCloseModalProps> = ({
   const loadShifts = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/pos/shifts');
+      const res = await memberAuthFetch('/api/pos/shifts');
       const data = await res.json();
       const act = (data.activeShift || null) as ExtendedShiftRecord | null;
       setActiveShift(act);
@@ -208,7 +209,7 @@ export const PosShiftCloseModal: React.FC<PosShiftCloseModalProps> = ({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/pos/shifts/open', {
+      const res = await memberAuthFetch('/api/pos/shifts/open', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -242,7 +243,7 @@ export const PosShiftCloseModal: React.FC<PosShiftCloseModalProps> = ({
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await fetch(`/api/pos/shifts/${activeShift.id}/close`, {
+      const res = await memberAuthFetch(`/api/pos/shifts/${activeShift.id}/close`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,14 +1,26 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.17.0",
-  "buildNumber": 370,
+  "version": "2.18.0",
+  "buildNumber": 450,
   "releaseDate": "2026-12-24",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "taminhnghia/NEXO-VinaOffice-Suite",
-  "commitSha": "df05a8a13783bbbdc39ef734abc09b782145e59d",
-  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v2.17.0",
+  "commitSha": "e322d119",
+  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v2.18.0",
   "history": [
+    {
+      "version": "2.18.0",
+      "date": "2026-12-24",
+      "title": "NEXO Business OS V2.18.0 (Super Mega 380–450): Zero-Trust Client Migration, Hạ tầng V4, DR Reconciliation & ROAR Coffee Pilot",
+      "highlights": [
+        "MEGA 380: Di chuyển 419 lời gọi fetch() nội bộ sang memberAuthFetch (chỉ còn 1 lời gọi public redeem), cập nhật trình kiểm kê API nhận diện authz()/verifyNexoOneSignature/requireAdminCapability (900 route, 0 chưa phân loại) và xuất ma trận lộ trình bảo mật docs/security-migration-matrix.json.",
+        "MEGA 390: Nâng cấp Trung tâm Thiết lập Hạ tầng lên V4 với kiểm tra trực tiếp PostgreSQL/Redis/Resend/Gemini, đường dẫn cấu hình chính thức, hướng dẫn khắc phục tiếng Việt, kiểm tra tương thích Vercel Serverless và cam kết tuyệt đối không lộ khóa bí mật.",
+        "MEGA 400: Ra mắt dịch vụ đối soát Sổ cái Tài chính & Tồn kho, đánh giá hạn lưu trữ sao lưu và kiểm thử khôi phục thảm họa (DR) cô lập không tác động production (/api/v2/erp-tx/reconciliation/check & /api/v2/platform-admin/dr-verify).",
+        "MEGA 410: Mở rộng mẫu ROAR Coffee FMCG lên 10 sheet nghiệp vụ (đủ kênh GT/MT/HORECA/B2B/ECOMMERCE), xuất file Excel .xlsx rỗng thật tải về, kiểm tra lỗi/trùng lặp trước khi nhập và chạy kịch bản E2E cô lập từ PO đến P&L cân đối.",
+        "MEGA 420–450: Bổ sung hợp đồng chế độ hạ cấp an toàn VinaOffice, đối soát & kiểm tra entitlement ký HMAC cho NEXO One (khóa payout=false), cổng kiểm soát môi trường SaaS/ticket hỗ trợ, mở rộng kiểm thử V2.18.0 và phát hành đủ 12 báo cáo bàn giao."
+      ]
+    },
     {
       "version": "2.17.0",
       "date": "2026-12-24",

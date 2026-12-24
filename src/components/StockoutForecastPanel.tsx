@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -28,7 +29,7 @@ export const StockoutForecastPanel: React.FC<StockoutForecastPanelProps> = ({
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
-    fetch('/api/inventory/forecast')
+    memberAuthFetch('/api/inventory/forecast')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) {
@@ -65,7 +66,7 @@ export const StockoutForecastPanel: React.FC<StockoutForecastPanelProps> = ({
     setCreatingPo(true);
     setFeedback(null);
     try {
-      const res = await fetch('/api/inventory/forecast/create-po', {
+      const res = await memberAuthFetch('/api/inventory/forecast/create-po', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

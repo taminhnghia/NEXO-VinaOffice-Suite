@@ -172,7 +172,7 @@ for (const file of allServerFiles) {
     const routePath = m[3];
     if (!routePath.startsWith('/api')) continue;
     const snippet = content.slice(m.index, Math.min(content.length, m.index + 650));
-    const hasInlineAuth = /requireAuth|requireManager|requireSuperAdmin|requireMemberSession|requireMember|getMemberSession|getVerifiedSession|verifyWebhook|authorizeScope|createAuthorizedScopeMiddleware|requirePlatformAdmin|verifyServiceToken|checkCompanyAccess|requireNexoOneService/.test(snippet);
+    const hasInlineAuth = /requireAuth|requireManager|requireSuperAdmin|requireMemberSession|requireMember|getMemberSession|getVerifiedSession|verifyWebhook|verifyNexoOneSignature|authorizeScope|createAuthorizedScopeMiddleware|\bauthz\s*\(|requirePlatformAdmin|requireAdminCapability|verifyServiceToken|checkCompanyAccess|requireNexoOneService/.test(snippet);
     if (hasInlineAuth) inlineAuthCount++;
 
     const classification = classifyRoute(method, routePath);
@@ -229,11 +229,16 @@ for (const r of routes) {
   byModule[r.module] = (byModule[r.module] || 0) + 1;
 }
 const nonPublic = routes.filter((r) => r.classification !== 'public');
-const nonPublicMissingInlineAuth = nonPublic.filter((r) => !r.hasInlineAuth).length;
+const missingInline = nonPublic.filter((r) => !r.hasInlineAuth);
+const nonPublicMissingInlineAuth = missingInline.length;
+
+const waveA = missingInline.filter((r) => r.risk === 'critical' || r.risk === 'high');
+const waveB = missingInline.filter((r) => r.risk === 'medium' && (r.classification === 'company_scoped' || r.classification === 'branch_scoped' || r.classification === 'tenant_scoped'));
+const waveC = missingInline.filter((r) => !waveA.includes(r) && !waveB.includes(r));
 
 const inventory = {
   generatedAt: new Date().toISOString(),
-  version: '2.13.0',
+  version: '2.18.0',
   summary: {
     serverFilesScanned: allServerFiles.length,
     totalApiRoutes: routes.length,
@@ -250,6 +255,19 @@ const inventory = {
   routes,
 };
 
+const migrationMatrix = {
+  generatedAt: inventory.generatedAt,
+  version: '2.18.0',
+  zeroTrustEnforceAllReady: nonPublicMissingInlineAuth === 0,
+  waves: {
+    waveA_criticalHigh: { count: waveA.length, routes: waveA.map((r) => ({ method: r.method, path: r.path, file: r.file, risk: r.risk, classification: r.classification })) },
+    waveB_scopedErp: { count: waveB.length, routes: waveB.map((r) => ({ method: r.method, path: r.path, file: r.file, risk: r.risk, classification: r.classification })) },
+    waveC_authenticatedUtility: { count: waveC.length, routes: waveC.map((r) => ({ method: r.method, path: r.path, file: r.file, risk: r.risk, classification: r.classification })) },
+  },
+};
+
 fs.mkdirSync('docs', { recursive: true });
 fs.writeFileSync('docs/api-security-inventory.json', JSON.stringify(inventory, null, 2));
+fs.writeFileSync('docs/security-migration-matrix.json', JSON.stringify(migrationMatrix, null, 2));
 console.log(JSON.stringify(inventory.summary, null, 2));
+

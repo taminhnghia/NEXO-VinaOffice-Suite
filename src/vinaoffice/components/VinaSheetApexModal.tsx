@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
@@ -436,7 +437,7 @@ export const VinaSheetApexModal: React.FC<VinaSheetApexModalProps> = ({
               .join(', ')}`
         )
         .join('\n');
-      const resp = await fetch('/api/ai/apex/nl2formula', {
+      const resp = await memberAuthFetch('/api/ai/apex/nl2formula', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -610,7 +611,7 @@ export const VinaSheetApexModal: React.FC<VinaSheetApexModalProps> = ({
     setTranslating(true);
     setTranslateError('');
     try {
-      const resp = await fetch('/api/ai/apex/translate', {
+      const resp = await memberAuthFetch('/api/ai/apex/translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

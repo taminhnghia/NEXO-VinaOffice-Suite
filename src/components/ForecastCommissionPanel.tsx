@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { Award, Download, Save, Target, TrendingUp } from 'lucide-react';
@@ -79,14 +80,14 @@ export const ForecastCommissionPanel: React.FC<ForecastCommissionPanelProps> = (
   const salesTeam = useMemo(() => loadSalesTeam(), []);
 
   useEffect(() => {
-    fetch('/api/commission-config')
+    memberAuthFetch('/api/commission-config')
       .then((r) => r.json())
       .then((d) => {
         if (d?.config) setCfg(d.config as CommissionForecastConfig);
       })
       .catch(() => {});
 
-    fetch('/api/contracts')
+    memberAuthFetch('/api/contracts')
       .then((r) => r.json())
       .then((d) => {
         if (Array.isArray(d?.items)) setContracts(d.items as RecurringContract[]);
@@ -215,7 +216,7 @@ export const ForecastCommissionPanel: React.FC<ForecastCommissionPanelProps> = (
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch('/api/commission-config', {
+      const res = await memberAuthFetch('/api/commission-config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(cfg),

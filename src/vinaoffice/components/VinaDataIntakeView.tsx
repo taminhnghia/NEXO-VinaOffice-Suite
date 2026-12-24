@@ -1,3 +1,4 @@
+import { memberAuthFetch } from '../../utils/memberAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
@@ -202,7 +203,7 @@ export const VinaDataIntakeView: React.FC<VinaDataIntakeViewProps> = ({
         const dataUrl = isPdf ? await pdfFirstPageToJpegDataUrl(file) : await fileToDataUrl(file);
         const mimeType = isPdf ? 'image/jpeg' : file.type || 'image/jpeg';
 
-        const resp = await fetch('/api/ai/excel-ocr', {
+        const resp = await memberAuthFetch('/api/ai/excel-ocr', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
