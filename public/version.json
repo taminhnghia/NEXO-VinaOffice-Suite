@@ -6,7 +6,7 @@
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "taminhnghia/NEXO-VinaOffice-Suite",
-  "commitSha": "534515ba",
+  "commitSha": "8fe063d822da32a0082821e712848500a47ca647",
   "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v2.19.0",
   "history": [
     {
@@ -274,5 +274,6 @@
         "Hệ thống Chấm công QR/GPS, Sơ đồ tổ chức đa cấp và Phê duyệt đa cấp cấu hình linh hoạt."
       ]
     }
-  ]
+  ],
+  "ciRunNumber": 15
 }
