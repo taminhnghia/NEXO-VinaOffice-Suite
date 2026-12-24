@@ -15,6 +15,7 @@ import {
   type ErpTransactionStore,
 } from './transactionalEngine.js';
 import { buildManagementConsolidationReport, deriveRollupsFromTransactionStore } from './consolidationService.js';
+import { buildCommandCenter360Snapshot } from './commandCenterService.js';
 
 export interface ErpTransactionalRoutesDeps {
   storageAdapter: StorageAdapter;
@@ -230,6 +231,28 @@ export function registerErpTransactionalRoutes(app: express.Express, deps: ErpTr
       financial,
       inventory,
     });
+  });
+
+  // Enterprise Command Center 360 — 9 executive cockpits, zero fabricated metrics
+  app.get('/api/v2/command-center/360', authz({ requiredPermission: 'view_financials' }), async (req, res) => {
+    const tenantId = req.nexoContext?.tenantId;
+    const companyId = req.nexoContext?.companyId;
+    if (!tenantId) {
+      sendApiError(req, res, 400, 'SCOPE_REQUIRED', 'Bắt buộc cung cấp tenantId.');
+      return;
+    }
+    const env = await deps.storageAdapter.get<ErpTransactionStore>(TX_STORE_KEY, createEmptyErpTransactionStore());
+    const mcStore = deps.loadMultiCompanyStore();
+    const activeCompaniesInScope = mcStore.companies.filter((c) => c.tenantId === tenantId && c.status === 'active').length;
+    const periodCode = sanitizeText(req.query.periodCode, 16) || undefined;
+    const snapshot = buildCommandCenter360Snapshot({
+      store: env.data,
+      tenantId,
+      companyId,
+      periodCode,
+      activeCompaniesInScope,
+    });
+    res.json(snapshot);
   });
 }
 

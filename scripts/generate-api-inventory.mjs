@@ -23,7 +23,7 @@ const PUBLIC_PATTERNS = [
   /^\/api\/health$/,
   /^\/api\/v2\/health$/,
   /^\/api\/version$/,
-  /^\/api\/auth\/(login|register|forgot-password|reset-password|firebase-bridge|check-availability|verify|logout|session)/,
+  /^\/api\/auth\/(login|register|forgot-password|reset-password|firebase-bridge|check-availability|verify|logout|session|status|bootstrap)/,
   /^\/api\/installers\/manifest$/,
   /^\/api\/installers\/access\/request$/,
   /^\/api\/installers\/access\/redeem$/,
@@ -172,7 +172,7 @@ for (const file of allServerFiles) {
     const routePath = m[3];
     if (!routePath.startsWith('/api')) continue;
     const snippet = content.slice(m.index, Math.min(content.length, m.index + 650));
-    const hasInlineAuth = /requireAuth|requireManager|requireSuperAdmin|requireMemberSession|requireMember|getMemberSession|getVerifiedSession|verifyWebhook|verifyNexoOneSignature|authorizeScope|createAuthorizedScopeMiddleware|\bauthz\s*\(|requirePlatformAdmin|requireAdminCapability|verifyServiceToken|checkCompanyAccess|requireNexoOneService/.test(snippet);
+    const hasInlineAuth = /requireAuth|requireManager|requireSuperAdmin|requireMemberSession|requireMember|getMemberSession|getVerifiedSession|verifyWebhook|verifyNexoOneSignature|safeTimingEqual|authorizeScope|createAuthorizedScopeMiddleware|\bauthz\s*\(|requirePlatformAdmin|requireAdminCapability|verifyServiceToken|checkCompanyAccess|requireNexoOneService/.test(snippet);
     if (hasInlineAuth) inlineAuthCount++;
 
     const classification = classifyRoute(method, routePath);
@@ -238,7 +238,7 @@ const waveC = missingInline.filter((r) => !waveA.includes(r) && !waveB.includes(
 
 const inventory = {
   generatedAt: new Date().toISOString(),
-  version: '2.18.0',
+  version: '2.19.0',
   summary: {
     serverFilesScanned: allServerFiles.length,
     totalApiRoutes: routes.length,
@@ -257,7 +257,7 @@ const inventory = {
 
 const migrationMatrix = {
   generatedAt: inventory.generatedAt,
-  version: '2.18.0',
+  version: '2.19.0',
   zeroTrustEnforceAllReady: nonPublicMissingInlineAuth === 0,
   waves: {
     waveA_criticalHigh: { count: waveA.length, routes: waveA.map((r) => ({ method: r.method, path: r.path, file: r.file, risk: r.risk, classification: r.classification })) },

@@ -325,5 +325,43 @@ export function registerSaaSBillingRoutes(app: express.Express, deps: BillingRou
       },
     });
   });
+
+  // Non-destructive auditable account closure request (preserves data export & backup sovereignty)
+  app.post('/api/v2/billing/account-closure-request', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const reason = sanitizeText(req.body?.reason, 300);
+    const confirmPhrase = sanitizeText(req.body?.confirmPhrase, 64);
+    if (reason.length < 5) {
+      sendApiError(req, res, 400, 'INVALID_CLOSURE_REASON', 'Vui lòng cung cấp lý do đóng tài khoản (>= 5 ký tự).');
+      return;
+    }
+    if (confirmPhrase !== 'CONFIRM_CLOSURE') {
+      sendApiError(req, res, 400, 'CONFIRMATION_REQUIRED', 'Vui lòng nhập chính xác confirmPhrase=CONFIRM_CLOSURE.');
+      return;
+    }
+    const reqId = `cls_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`;
+    const closureEvent: BillingEventRecord = {
+      id: reqId,
+      provider: 'account_lifecycle',
+      eventType: 'account.closure_requested_pending_export',
+      verified: true,
+      mode: 'sandbox',
+      receivedAt: new Date().toISOString(),
+    };
+    const events = deps.readJsonFile<BillingEventRecord[]>(deps.getBillingEventsFilePath(), []);
+    deps.writeJsonFile(deps.getBillingEventsFilePath(), [closureEvent, ...events].slice(0, 200));
+    res.status(202).json({
+      ok: true,
+      requestId: reqId,
+      status: 'pending_review_and_export',
+      dataDeleted: false,
+      canExportData: true,
+      canRecoverBackups: true,
+      requestedBy: session.payload.sub,
+      reason,
+      createdAt: closureEvent.receivedAt,
+    });
+  });
 }
 

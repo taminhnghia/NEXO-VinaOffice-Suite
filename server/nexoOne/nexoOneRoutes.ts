@@ -6,6 +6,7 @@ import {
   ALLOWED_NEXO_ONE_EVENTS,
   createEmptyNexoOneStore,
   sanitizePartnerMetadata,
+  validatePartnerSubscriptionPayload,
   verifyNexoOneSignature,
   type NexoOneEventRecord,
   type NexoOneEventType,
@@ -69,6 +70,21 @@ export function registerNexoOneRoutes(app: express.Express, deps: NexoOneRoutesD
         if (env.data.processedKeys[idempotencyKey]) {
           return null;
         }
+        const authoritativeQuote =
+          eventType === 'subscription.activated' ||
+          eventType === 'subscription.renewed' ||
+          eventType === 'commission.eligible'
+            ? validatePartnerSubscriptionPayload(req.body)
+            : null;
+        const safeMeta = sanitizePartnerMetadata(req.body?.metadata);
+        if (authoritativeQuote && authoritativeQuote.ok) {
+          safeMeta.authoritativeAmountVnd = authoritativeQuote.authoritativeAmountVnd;
+          safeMeta.authoritativeCommissionRatePct = authoritativeQuote.authoritativeCommissionRatePct;
+          safeMeta.authoritativePaymentStatus = authoritativeQuote.authoritativePaymentStatus;
+          if (authoritativeQuote.ignoredClientFields.length > 0) {
+            safeMeta.ignoredClientFields = authoritativeQuote.ignoredClientFields.join(',');
+          }
+        }
         const ev: NexoOneEventRecord = {
           id: `noev_${crypto.randomBytes(6).toString('hex')}`,
           contractVersion: 'v1',
@@ -78,7 +94,7 @@ export function registerNexoOneRoutes(app: express.Express, deps: NexoOneRoutesD
           referralCode: sanitizeText(req.body?.referralCode, 64) || undefined,
           tenantId: sanitizeText(req.body?.tenantId, 64) || undefined,
           status: eventType === 'commission.eligible' ? 'pending_review' : 'accepted',
-          metadata: sanitizePartnerMetadata(req.body?.metadata),
+          metadata: safeMeta,
           receivedAt: new Date().toISOString(),
         };
         env.data.events.unshift(ev);

@@ -279,6 +279,27 @@ async function run() {
     );
   }
 
+  for (const [method, ep] of [
+    ['GET', '/api/webhooks/config'],
+    ['DELETE', '/api/inventory/test-id'],
+    ['GET', '/api/payroll/runs'],
+    ['GET', '/api/cashflow'],
+    ['POST', '/api/bank/vietqr-webhook'],
+    ['POST', '/api/webhooks/meta'],
+    ['POST', '/api/webhooks/zalo-oa'],
+    ['GET', '/api/v2/command-center/360'],
+    ['POST', '/api/v2/onboarding/templates/roar_coffee_fmcg/aop-2027'],
+    ['POST', '/api/v2/billing/account-closure-request'],
+  ]) {
+    results.push(
+      await check(`V2.19 auth gate ${method} ${ep}`, async () => {
+        const res = await fetch(`${baseUrl}${ep}`, { method });
+        if (res.status !== 401) throw new Error(`Expected 401, got ${res.status}`);
+        return 'HTTP 401 protected';
+      })
+    );
+  }
+
   const failed = results.filter((x) => !x).length;
   console.log(`\nSummary: ${results.length - failed}/${results.length} checks passed.`);
   process.exit(failed > 0 ? 1 : 0);

@@ -49,6 +49,10 @@ export interface InfrastructureServiceCheck {
   configUrl?: string;
   serverlessCompatible: boolean;
   envVars: string[];
+  wizardStep: number;
+  estimatedMonthlyCostTier: string;
+  lastVerifiedAt?: string;
+  errorDiagnosis?: string;
 }
 
 function toCanonicalState(s: ServiceHealthState): CanonicalServiceState {
@@ -60,7 +64,7 @@ function toCanonicalState(s: ServiceHealthState): CanonicalServiceState {
 }
 
 export interface ReleaseReadinessGate {
-  version: 'v4';
+  version: 'v5';
   mode: ReleaseMode;
   releaseChannel: string;
   deploymentEnvironment: string;
@@ -224,7 +228,12 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
   const payOk = Boolean(process.env.NEXO_PAYMENT_WEBHOOK_SECRET || process.env.KOVA_WEBHOOK_SECRET);
   const zeroTrustAll = process.env.NEXO_ZERO_TRUST_ENFORCE_ALL === 'true';
 
-  const rawServices: Array<Omit<InfrastructureServiceCheck, 'canonicalStatus'>> = [
+  const rawServices: Array<
+    Omit<
+      InfrastructureServiceCheck,
+      'canonicalStatus' | 'wizardStep' | 'estimatedMonthlyCostTier' | 'lastVerifiedAt' | 'errorDiagnosis'
+    >
+  > = [
     {
       id: 'postgresql',
       label: 'PostgreSQL (Dữ liệu nghiệp vụ chính)',
@@ -382,10 +391,57 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       envVars: ['NEXO_PAYMENT_WEBHOOK_SECRET'],
     },
   ];
-  const services: InfrastructureServiceCheck[] = rawServices.map((s) => ({
-    ...s,
-    canonicalStatus: toCanonicalState(s.status),
-  }));
+  const COST_TIERS: Record<InfrastructureServiceCheck['id'], string> = {
+    postgresql: 'Free tier (Neon 0.5 GB) / Usage-based',
+    upstash_redis: 'Free tier (10k cmd/ngày) / Usage-based',
+    firebase_auth: 'Free tier (50k MAU) / Pay-as-you-go',
+    firestore: 'Free tier (Spark) / Usage-based (Blaze)',
+    object_storage: 'Free tier (R2 10 GB) / Usage-based',
+    email_provider: 'Free tier (Resend 3k mail/tháng)',
+    backup_encryption: '0đ (tự sinh khóa nội bộ AES-256-GCM)',
+    session_security: '0đ (tự sinh khóa ký nội bộ)',
+    nexo_one: '0đ (tích hợp S2S nội bộ)',
+    ai_provider: 'Free tier giới hạn / Usage-based',
+    realtime_provider: 'Free tier / Usage-based (WS bên ngoài)',
+    payment_gateway: 'Sandbox 0đ / Theo phí merchant khi mở thật',
+  };
+
+  const WIZARD_ORDER: InfrastructureServiceCheck['id'][] = [
+    'postgresql',
+    'upstash_redis',
+    'session_security',
+    'backup_encryption',
+    'firebase_auth',
+    'firestore',
+    'object_storage',
+    'email_provider',
+    'ai_provider',
+    'realtime_provider',
+    'nexo_one',
+    'payment_gateway',
+  ];
+
+  const services: InfrastructureServiceCheck[] = rawServices
+    .map((s) => {
+      const canonicalStatus = toCanonicalState(s.status);
+      const errorDiagnosis =
+        s.status === 'error'
+          ? 'Kết nối thất bại — kiểm tra lại giá trị biến môi trường, tường lửa TLS và quyền truy cập.'
+          : s.status === 'degraded'
+            ? 'Đang chạy ở chế độ hạ cấp an toàn (chưa đầy đủ tính năng thời gian thực).'
+            : s.status === 'not_configured' && s.requiredForCommercial
+              ? 'Thiếu cấu hình bắt buộc trước khi kích hoạt COMMERCIAL_PRODUCTION.'
+              : undefined;
+      return {
+        ...s,
+        canonicalStatus,
+        wizardStep: WIZARD_ORDER.indexOf(s.id) + 1,
+        estimatedMonthlyCostTier: COST_TIERS[s.id],
+        lastVerifiedAt: s.status === 'connected_verified' ? nowIso : undefined,
+        errorDiagnosis,
+      };
+    })
+    .sort((a, b) => a.wizardStep - b.wizardStep);
 
   // Commercial production strictly requires verified live connectivity — env var presence alone is NOT enough!
   const blockers: string[] = [];
@@ -410,7 +466,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
   ).length;
 
   return {
-    version: 'v4',
+    version: 'v5',
     mode,
     releaseChannel,
     deploymentEnvironment,

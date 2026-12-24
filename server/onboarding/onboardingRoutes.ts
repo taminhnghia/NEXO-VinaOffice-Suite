@@ -12,6 +12,7 @@ import {
 } from './onboardingService.js';
 
 import {
+  buildRoarCoffeeAop2027Scenarios,
   buildRoarCoffeeTemplateWorkbookBuffer,
   ROAR_COFFEE_CHANNELS,
   ROAR_COFFEE_IMPORT_SCHEMAS,
@@ -80,7 +81,7 @@ export function registerOnboardingRoutes(app: express.Express, deps: OnboardingR
   app.get('/api/v2/onboarding/templates/roar_coffee_fmcg/import-template.xlsx', (_req, res) => {
     const buffer = buildRoarCoffeeTemplateWorkbookBuffer();
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', 'attachment; filename="NEXO-ROAR-Coffee-FMCG-Import-Template-v2.18.0.xlsx"');
+    res.setHeader('Content-Disposition', 'attachment; filename="NEXO-ROAR-Coffee-FMCG-Import-Template-v2.19.0.xlsx"');
     res.setHeader('X-Nexo-Contains-Financial-Data', 'false');
     res.send(buffer);
   });
@@ -102,6 +103,19 @@ export function registerOnboardingRoutes(app: express.Express, deps: OnboardingR
     const periodCode = sanitizeText(req.body?.periodCode, 16) || '2026-12';
     const result = runRoarCoffeeControlledScenario({ periodCode });
     res.json(result);
+  });
+
+  // Authenticated AOP 2027 budget planning scenarios (30B / 40B / 50B VND, COGS 40–55%, planning-only)
+  app.post('/api/v2/onboarding/templates/roar_coffee_fmcg/aop-2027', (req, res) => {
+    const session = deps.requireMemberSession(req, res);
+    if (!session) return;
+    const scenario = buildRoarCoffeeAop2027Scenarios({
+      revenueTargetVnd: Number(req.body?.revenueTargetVnd),
+      cogsPercent: Number(req.body?.cogsPercent),
+      opexPercent: Number(req.body?.opexPercent),
+      workingCapitalDays: Number(req.body?.workingCapitalDays),
+    });
+    res.json(scenario);
   });
 
   app.get('/api/v2/onboarding/status', async (req, res) => {

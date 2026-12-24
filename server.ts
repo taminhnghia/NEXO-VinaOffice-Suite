@@ -781,6 +781,7 @@ app.post('/api/media/upload', (req, res) => {
 });
 
 app.delete('/api/media/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   if (!/^[a-zA-Z0-9_\-]+$/.test(id)) {
     res.status(400).json({ error: 'Invalid media ID.' });
@@ -812,6 +813,7 @@ app.delete('/api/media/:id', (req, res) => {
 // ============================================================================
 
 app.get('/api/webhooks/config', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const baseUrl =
     process.env.APP_URL || `${req.protocol}://${req.get('host') || `localhost:${PORT}`}`;
   const cleanBase = baseUrl.replace(/\/$/, '');
@@ -895,12 +897,14 @@ app.post('/api/webhooks/payment', (req, res) => {
   res.status(201).json({ ok: true, eventId: event.id, orderCode });
 });
 
-app.get('/api/webhooks/pending', (_req, res) => {
+app.get('/api/webhooks/pending', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const events = readJsonFile<PendingWebhookEvent[]>(WEBHOOK_QUEUE_FILE, []);
   res.json({ events });
 });
 
 app.post('/api/webhooks/ack', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const ids: string[] = Array.isArray(req.body?.ids) ? req.body.ids : [];
   if (ids.length === 0) {
     res.json({ ok: true });
@@ -1373,6 +1377,7 @@ app.post('/api/playbooks', (req, res) => {
 });
 
 app.delete('/api/playbooks/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   if (!/^[a-zA-Z0-9_\-]+$/.test(id)) {
     res.status(400).json({ error: 'Invalid playbook ID.' });
@@ -1606,6 +1611,7 @@ app.post('/api/inventory/deduct', (req, res) => {
 });
 
 app.delete('/api/inventory/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const items = readJsonFile<StoredProductItem[]>(INVENTORY_FILE, DEFAULT_INVENTORY);
   const remaining = items.filter((i) => i.id !== id);
@@ -2467,6 +2473,7 @@ app.post('/api/expenses', (req, res) => {
 });
 
 app.delete('/api/expenses/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredExpenseItem[]>(EXPENSES_FILE, []);
   const next = existing.filter((x) => x.id !== id);
@@ -2607,6 +2614,7 @@ app.post('/api/affiliates/record', (req, res) => {
 });
 
 app.delete('/api/affiliates/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredAffiliatePartner[]>(AFFILIATES_FILE, []);
   const next = existing.filter((a) => a.id !== id);
@@ -2818,6 +2826,7 @@ app.patch('/api/tickets/:id', (req, res) => {
 });
 
 app.delete('/api/tickets/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredSupportTicket[]>(TICKETS_FILE, []);
   const next = existing.filter((t) => t.id !== id);
@@ -2916,6 +2925,7 @@ app.patch('/api/quotes/:id/converted', (req, res) => {
 });
 
 app.delete('/api/quotes/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredProposalQuote[]>(QUOTES_FILE, []);
   const next = existing.filter((q) => q.id !== id);
@@ -3025,6 +3035,7 @@ app.post('/api/milestones', (req, res) => {
 });
 
 app.delete('/api/milestones/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredCustomerMilestone[]>(MILESTONES_FILE, []);
   const next = existing.filter((m) => m.id !== id);
@@ -3136,6 +3147,7 @@ app.patch('/api/contracts/:id', (req, res) => {
 });
 
 app.delete('/api/contracts/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredRecurringContract[]>(CONTRACTS_FILE, []);
   const next = existing.filter((c) => c.id !== id);
@@ -3234,6 +3246,7 @@ app.patch('/api/bookings/:id', (req, res) => {
 });
 
 app.delete('/api/bookings/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredBookingRecord[]>(BOOKINGS_FILE, []);
   const next = existing.filter((b) => b.id !== id);
@@ -3420,6 +3433,7 @@ app.get('/api/csat', (_req, res) => {
 });
 
 app.delete('/api/csat/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredCsatSurvey[]>(CSAT_FILE, []);
   const next = existing.filter((s) => s.id !== id);
@@ -3566,6 +3580,7 @@ app.post('/api/suppliers', (req, res) => {
 });
 
 app.delete('/api/suppliers/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredSupplier[]>(SUPPLIERS_FILE, []);
   const next = existing.filter((s) => s.id !== id);
@@ -3711,6 +3726,7 @@ app.patch('/api/purchase-orders/:id', (req, res) => {
 });
 
 app.delete('/api/purchase-orders/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredPurchaseOrder[]>(PURCHASE_ORDERS_FILE, []);
   const next = existing.filter((po) => po.id !== id);
@@ -3846,6 +3862,7 @@ app.post('/api/staff/shifts/clock-out', (req, res) => {
 });
 
 app.delete('/api/staff/shifts/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredShiftRecord[]>(SHIFTS_FILE, []);
   const next = existing.filter((s) => s.id !== id);
@@ -4096,6 +4113,7 @@ app.patch('/api/inbox/:id', (req, res) => {
 });
 
 app.delete('/api/inbox/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredInboxThread[]>(INBOX_FILE, getDefaultInboxThreads());
   const next = existing.filter((th) => th.id !== id);
@@ -4331,6 +4349,7 @@ app.patch('/api/approvals/:id', (req, res) => {
 });
 
 app.delete('/api/approvals/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredApprovalRequest[]>(APPROVALS_FILE, []);
   const next = existing.filter((r) => r.id !== id);
@@ -4497,6 +4516,7 @@ app.post('/api/inventory/batches', (req, res) => {
 });
 
 app.delete('/api/inventory/batches/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredInventoryBatch[]>(BATCHES_FILE, []);
   const next = existing.filter((b) => b.id !== id);
@@ -4792,6 +4812,7 @@ app.patch('/api/sales-docs/:id', (req, res) => {
 });
 
 app.delete('/api/sales-docs/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readSalesDocsWithDefaults();
   const next = existing.filter((d) => d.id !== id);
@@ -5255,6 +5276,7 @@ app.patch('/api/projects/:id/tasks/:taskId', (req, res) => {
 });
 
 app.delete('/api/projects/:id/tasks/:taskId', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id, taskId } = req.params;
   const existing = readJsonFile<StoredProject[]>(PROJECTS_FILE, getDefaultProjects());
   const next = existing.map((p) =>
@@ -5265,6 +5287,7 @@ app.delete('/api/projects/:id/tasks/:taskId', (req, res) => {
 });
 
 app.delete('/api/projects/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredProject[]>(PROJECTS_FILE, getDefaultProjects());
   const next = existing.filter((p) => p.id !== id);
@@ -5622,6 +5645,7 @@ app.post('/api/sop-workflows/:id/advance', (req, res) => {
 });
 
 app.delete('/api/sop-workflows/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredSopInstance[]>(SOP_WORKFLOWS_FILE, getDefaultSopWorkflows());
   const next = existing.filter((w) => w.id !== id);
@@ -5765,6 +5789,7 @@ app.post('/api/internal-requests', (req, res) => {
 });
 
 app.patch('/api/internal-requests/:id/review', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const body = req.body || {};
   const decision: 'approved' | 'rejected' = body.decision === 'rejected' ? 'rejected' : 'approved';
@@ -5841,6 +5866,7 @@ app.patch('/api/internal-requests/:id/review', (req, res) => {
 });
 
 app.delete('/api/internal-requests/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredInternalRequest[]>(
     INTERNAL_REQUESTS_FILE,
@@ -6140,6 +6166,7 @@ app.post('/api/okrs/sync-crm', (req, res) => {
 });
 
 app.delete('/api/okrs/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredOkrObjective[]>(OKRS_FILE, getDefaultOkrs());
   const next = existing.filter((o) => o.id !== id);
@@ -6384,6 +6411,7 @@ app.patch('/api/optin-forms/:id', (req, res) => {
 });
 
 app.delete('/api/optin-forms/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredOptInForm[]>(OPTIN_FORMS_FILE, getDefaultOptInForms());
   const next = existing.filter((f) => f.id !== id);
@@ -6615,6 +6643,7 @@ app.post('/api/drip-journeys/:id/enrollments/:enrId/complete-step', (req, res) =
 });
 
 app.delete('/api/drip-journeys/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredDripJourney[]>(DRIP_JOURNEYS_FILE, getDefaultDripJourneys());
   const next = existing.filter((j) => j.id !== id);
@@ -6771,7 +6800,8 @@ const VALID_POST_CATS = new Set(['announcement', 'policy', 'recognition', 'poll'
 const VALID_ASSET_CATS = new Set(['laptop', 'pos_scanner', 'demo_sample', 'office_gear']);
 const VALID_ASSET_STATUS = new Set(['available', 'assigned_staff', 'loaned_client', 'maintenance']);
 
-app.get('/api/inside-posts', (_req, res) => {
+app.get('/api/inside-posts', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const items = readJsonFile<StoredInsidePost[]>(INSIDE_POSTS_FILE, getDefaultInsidePosts());
   const sorted = [...items].sort((a, b) => {
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
@@ -6781,6 +6811,7 @@ app.get('/api/inside-posts', (_req, res) => {
 });
 
 app.post('/api/inside-posts', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const body = req.body || {};
   const title = String(body.title || '').trim().slice(0, 180);
   const content = String(body.content || '').trim().slice(0, 2000);
@@ -6822,6 +6853,7 @@ app.post('/api/inside-posts', (req, res) => {
 });
 
 app.post('/api/inside-posts/:id/ack', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const reader = String(req.body?.readerName || 'Staff').trim().slice(0, 80);
   const existing = readJsonFile<StoredInsidePost[]>(INSIDE_POSTS_FILE, getDefaultInsidePosts());
@@ -6836,6 +6868,7 @@ app.post('/api/inside-posts/:id/ack', (req, res) => {
 });
 
 app.post('/api/inside-posts/:id/vote', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const optionId = String(req.body?.optionId || '').trim();
   const voter = String(req.body?.voterName || 'Staff').trim().slice(0, 80);
@@ -6855,6 +6888,7 @@ app.post('/api/inside-posts/:id/vote', (req, res) => {
 });
 
 app.patch('/api/inside-posts/:id/pin', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredInsidePost[]>(INSIDE_POSTS_FILE, getDefaultInsidePosts());
   const next = existing.map((p) => (p.id === id ? { ...p, pinned: !p.pinned } : p));
@@ -6863,6 +6897,7 @@ app.patch('/api/inside-posts/:id/pin', (req, res) => {
 });
 
 app.delete('/api/inside-posts/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredInsidePost[]>(INSIDE_POSTS_FILE, getDefaultInsidePosts());
   const next = existing.filter((p) => p.id !== id);
@@ -6991,6 +7026,7 @@ app.patch('/api/assets/:id', (req, res) => {
 });
 
 app.delete('/api/assets/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredCompanyAsset[]>(COMPANY_ASSETS_FILE, getDefaultCompanyAssets());
   const next = existing.filter((a) => a.id !== id);
@@ -7150,6 +7186,7 @@ app.patch('/api/vat-invoices/:id', (req, res) => {
 });
 
 app.delete('/api/vat-invoices/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredVatInvoice[]>(VAT_INVOICES_FILE, getDefaultVatInvoices());
   const next = existing.filter((i) => i.id !== id);
@@ -7338,6 +7375,7 @@ app.patch('/api/warehouses/:id', (req, res) => {
 });
 
 app.delete('/api/warehouses/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredWarehouseBranch[]>(WAREHOUSES_FILE, getDefaultWarehouses());
   if (existing.length <= 1) {
@@ -7474,6 +7512,7 @@ app.patch('/api/stock-transfers/:id', (req, res) => {
 });
 
 app.delete('/api/stock-transfers/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredStockTransfer[]>(STOCK_TRANSFERS_FILE, getDefaultStockTransfers());
   const next = existing.filter((t) => t.id !== id);
@@ -7637,6 +7676,7 @@ app.post('/api/field-visits', (req, res) => {
 });
 
 app.delete('/api/field-visits/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredFieldVisit[]>(FIELD_VISITS_FILE, getDefaultFieldVisits());
   const next = existing.filter((v) => v.id !== id);
@@ -7988,6 +8028,7 @@ app.patch('/api/deal-rooms/:id', (req, res) => {
 });
 
 app.delete('/api/deal-rooms/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const cleanId = String(req.params.id || '').trim().toUpperCase();
   const existing = readJsonFile<StoredDealRoom[]>(DEAL_ROOMS_FILE, getDefaultDealRooms());
   const next = existing.filter((r) => r.id.toUpperCase() !== cleanId);
@@ -8187,12 +8228,14 @@ function getDefaultPayrollConfig(): StoredStaffSalaryRule[] {
   ];
 }
 
-app.get('/api/payroll/config', (_req, res) => {
+app.get('/api/payroll/config', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const rules = readJsonFile<StoredStaffSalaryRule[]>(PAYROLL_CONFIG_FILE, getDefaultPayrollConfig());
   res.json({ rules });
 });
 
 app.post('/api/payroll/config', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const rawRules = Array.isArray(req.body?.rules)
     ? (req.body.rules as Array<Record<string, unknown>>)
     : [];
@@ -8218,12 +8261,14 @@ app.post('/api/payroll/config', (req, res) => {
   res.json({ rules: clean });
 });
 
-app.get('/api/payroll/runs', (_req, res) => {
+app.get('/api/payroll/runs', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const items = readJsonFile<StoredPayrollRun[]>(PAYROLL_RUNS_FILE, []);
   res.json({ items });
 });
 
 app.post('/api/payroll/runs', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const body = req.body || {};
   const monthKey = String(body.monthKey || '').trim();
   if (!/^\d{4}-\d{2}$/.test(monthKey)) {
@@ -8297,6 +8342,7 @@ app.post('/api/payroll/runs', (req, res) => {
 });
 
 app.patch('/api/payroll/runs/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const nextStatus =
     req.body?.status === 'draft' ||
@@ -8325,6 +8371,7 @@ app.patch('/api/payroll/runs/:id', (req, res) => {
 });
 
 app.delete('/api/payroll/runs/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredPayrollRun[]>(PAYROLL_RUNS_FILE, []);
   const next = existing.filter((r) => r.id !== id);
@@ -8696,6 +8743,7 @@ app.post('/api/sales-squads/:id/transfer-member', (req, res) => {
 });
 
 app.delete('/api/sales-squads/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredSalesSquad[]>(SALES_SQUADS_FILE, getDefaultSalesSquads());
   const next = existing.filter((s) => s.id !== id);
@@ -9002,6 +9050,7 @@ app.patch('/api/ecards/:id', (req, res) => {
 });
 
 app.delete('/api/ecards/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredSalesECard[]>(SALES_ECARDS_FILE, getDefaultSalesECards());
   const next = existing.filter((c) => c.id !== id);
@@ -9225,6 +9274,7 @@ app.post('/api/ai/vision-field-scan', async (req, res) => {
 });
 
 app.delete('/api/vision-scans/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredVisionScan[]>(VISION_SCANS_FILE, []);
   const next = existing.filter((s) => s.id !== id);
@@ -9404,6 +9454,7 @@ app.patch('/api/b2b-partners/:id', (req, res) => {
 });
 
 app.delete('/api/b2b-partners/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const existing = readJsonFile<StoredB2BPartner[]>(B2B_PARTNERS_FILE, getDefaultB2BPartners());
   const next = existing.filter((p) => p.id !== id);
@@ -12236,7 +12287,7 @@ app.get('/api/webhooks/meta', (req, res) => {
   const token = String(req.query['hub.verify_token'] || '');
   const challenge = String(req.query['hub.challenge'] || '');
   const expected = process.env.META_WEBHOOK_VERIFY_TOKEN?.trim() || 'kovacrm_meta_verify';
-  if (mode === 'subscribe' && token === expected) {
+  if (mode === 'subscribe' && safeTimingEqual(token, expected)) {
     res.status(200).send(challenge);
     return;
   }
@@ -12244,6 +12295,16 @@ app.get('/api/webhooks/meta', (req, res) => {
 });
 
 app.post('/api/webhooks/meta', (req, res) => {
+  const metaAppSecret = process.env.META_APP_SECRET?.trim() || '';
+  const hubSig = String(req.header('x-hub-signature-256') || '').trim();
+  const hasValidMetaSig =
+    Boolean(metaAppSecret) &&
+    Boolean(hubSig) &&
+    safeTimingEqual(
+      hubSig.toLowerCase(),
+      `sha256=${crypto.createHmac('sha256', metaAppSecret).update(JSON.stringify(req.body ?? {})).digest('hex')}`
+    );
+  if (!hasValidMetaSig && !requireMemberSession(req, res)) return;
   const body = req.body || {};
   const senderName = String(body.senderName || body.entry?.[0]?.messaging?.[0]?.sender?.id || 'Khách Facebook').slice(0, 120);
   const senderContact = String(body.senderId || body.phone || 'fb_user').slice(0, 64);
@@ -12309,6 +12370,10 @@ app.post('/api/webhooks/meta', (req, res) => {
 });
 
 app.post('/api/webhooks/zalo-oa', (req, res) => {
+  const zaloSecret = (process.env.ZALO_OA_SECRET_KEY || process.env.KOVA_WEBHOOK_SECRET || '').trim();
+  const providedZaloSig = String(req.header('x-zalo-secret') || req.header('x-kova-webhook-secret') || '').trim();
+  const hasValidZaloSecret = Boolean(zaloSecret) && Boolean(providedZaloSig) && safeTimingEqual(providedZaloSig, zaloSecret);
+  if (!hasValidZaloSecret && !requireMemberSession(req, res)) return;
   const body = req.body || {};
   const senderName = String(body.senderName || 'Khách Zalo OA').slice(0, 120);
   const senderContact = String(body.phone || body.sender?.id || '0909888777').slice(0, 64);
@@ -12418,6 +12483,7 @@ app.get('/api/voip/calls', (_req, res) => {
 });
 
 app.delete('/api/voip/calls/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const items = readJsonFile<Array<{ id: string }>>(VOIP_QA_FILE, getDefaultVoipCallQa());
   writeJsonFile(
     VOIP_QA_FILE,
@@ -13192,6 +13258,7 @@ app.post('/api/econtracts', (req, res) => {
 });
 
 app.delete('/api/econtracts/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const list = readJsonFile<Array<{ id: string }>>(ECONTRACTS_FILE, getDefaultEContracts());
   writeJsonFile(
     ECONTRACTS_FILE,
@@ -13466,12 +13533,14 @@ app.post('/api/pos/checkout', (req, res) => {
 });
 
 // --- Cashflow & P&L Ledger Endpoints ---
-app.get('/api/cashflow', (_req, res) => {
+app.get('/api/cashflow', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const items = readJsonFile(CASHFLOW_FILE, getDefaultCashflowEntries());
   res.json({ items });
 });
 
 app.post('/api/cashflow', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const body = req.body || {};
   const type = body.type === 'outflow' ? 'outflow' : 'inflow';
   const channel = body.channel === 'cash' || body.channel === 'ewallet' ? body.channel : 'bank';
@@ -13523,6 +13592,7 @@ app.post('/api/cashflow', (req, res) => {
 });
 
 app.delete('/api/cashflow/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const list = readJsonFile<Array<{ id: string }>>(CASHFLOW_FILE, getDefaultCashflowEntries());
   const next = list.filter((e) => e.id !== req.params.id);
   writeJsonFile(CASHFLOW_FILE, next);
@@ -13629,6 +13699,7 @@ app.patch('/api/warranties/:id/claim', (req, res) => {
 });
 
 app.delete('/api/warranties/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const list = readJsonFile<Array<{ id: string }>>(WARRANTIES_FILE, getDefaultWarranties());
   const next = list.filter((w) => w.id !== req.params.id);
   writeJsonFile(WARRANTIES_FILE, next);
@@ -13957,6 +14028,7 @@ app.post('/api/credit-limits', (req, res) => {
 });
 
 app.delete('/api/credit-limits/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const list = readJsonFile<Array<{ id: string }>>(CREDIT_LIMITS_FILE, getDefaultCreditLimits());
   const next = list.filter((c) => c.id !== req.params.id);
   writeJsonFile(CREDIT_LIMITS_FILE, next);
@@ -13970,6 +14042,16 @@ app.get('/api/bank/vietqr-logs', (_req, res) => {
 });
 
 app.post('/api/bank/vietqr-webhook', (req, res) => {
+  const _vqrSecret = String(process.env.NEXO_PAYMENT_WEBHOOK_SECRET || process.env.KOVA_WEBHOOK_SECRET || "").trim();
+  const _vqrHeader = String(req.header("x-nexo-webhook-secret") || req.header("x-kova-webhook-secret") || "").trim();
+  if (_vqrSecret && _vqrHeader) {
+    if (!safeTimingEqual(_vqrHeader, _vqrSecret)) {
+      res.status(401).json({ error: "Chữ ký webhook VietQR không hợp lệ." });
+      return;
+    }
+  } else if (!requireMemberSession(req, res)) {
+    return;
+  }
   const body = req.body || {};
   const amountVnd = Math.max(0, Math.round(Number(body.amountVnd) || 0));
   const memo = String(body.memo || '').trim().slice(0, 260);
@@ -14265,6 +14347,7 @@ app.patch('/api/promotions/:id', (req, res) => {
 });
 
 app.delete('/api/promotions/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const list = readJsonFile<Array<{ id: string }>>(PROMOTIONS_FILE, getDefaultPromotions());
   const next = list.filter((p) => p.id !== id);
@@ -14387,6 +14470,7 @@ app.patch('/api/reorder-reminders/:id/reordered', (req, res) => {
 });
 
 app.delete('/api/reorder-reminders/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const list = readJsonFile<Array<{ id: string }>>(
     REORDER_REMINDERS_FILE,
@@ -14850,6 +14934,7 @@ app.patch('/api/vouchers/:id', (req, res) => {
 });
 
 app.delete('/api/vouchers/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const list = readJsonFile<Array<{ id: string }>>(VOUCHERS_FILE, getDefaultVouchers());
   const next = list.filter((v) => v.id !== id);
@@ -15608,6 +15693,7 @@ app.post('/api/consignments', (req, res) => {
 });
 
 app.post('/api/consignments/:id/settle', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const body = req.body || {};
   const updates = Array.isArray(body.updates) ? body.updates : [];
@@ -15940,6 +16026,7 @@ app.post('/api/playbooks/objections/:id/track', (req, res) => {
 });
 
 app.delete('/api/playbooks/objections/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const list = readJsonFile<Array<{ id: string }>>(
     OBJECTION_PLAYBOOK_FILE,
@@ -16064,6 +16151,7 @@ app.post('/api/bundles/:id/sell', (req, res) => {
 });
 
 app.delete('/api/bundles/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const list = readJsonFile<Array<{ id: string }>>(PRODUCT_BUNDLES_FILE, getDefaultBundles());
   const next = list.filter((b) => b.id !== id);
@@ -16182,6 +16270,7 @@ app.post('/api/lot-expiry/:id/deduct', (req, res) => {
 });
 
 app.delete('/api/lot-expiry/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const list = readJsonFile<Array<{ id: string }>>(LOT_EXPIRY_FILE, getDefaultLotExpiry());
   const next = list.filter((item) => item.id !== id);
@@ -16225,6 +16314,7 @@ app.post('/api/slow-stock-plans', (req, res) => {
 });
 
 app.delete('/api/slow-stock-plans/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const list = readJsonFile<Array<{ id: string }>>(SLOW_STOCK_PLANS_FILE, []);
   const next = list.filter((p) => p.id !== id);
@@ -16577,6 +16667,7 @@ app.post('/api/collaborators/:id/orders', (req, res) => {
 });
 
 app.post('/api/collaborators/:id/settle', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const actorName = String(req.body?.actorName || 'Kế toán').trim().slice(0, 80);
   const approvePendingToo = Boolean(req.body?.approvePendingToo);
@@ -16699,6 +16790,7 @@ app.post('/api/ad-spend', (req, res) => {
 });
 
 app.delete('/api/ad-spend/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const list = readJsonFile<Array<{ id: string }>>(AD_SPEND_FILE, getDefaultAdSpend());
   const next = list.filter((i) => i.id !== id);
@@ -16846,6 +16938,7 @@ app.post('/api/fixed-assets/:id/maintenance', (req, res) => {
 });
 
 app.delete('/api/fixed-assets/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const list = readJsonFile<Array<{ id: string }>>(FIXED_ASSETS_FILE, getDefaultFixedAssets());
   const next = list.filter((a) => a.id !== id);
@@ -16915,6 +17008,7 @@ app.post('/api/staff-advances', (req, res) => {
 });
 
 app.post('/api/staff-advances/:id/approve', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const actorName = String(req.body?.actorName || 'Quản lý duyệt').trim().slice(0, 80);
   const list = readJsonFile<Array<Record<string, unknown>>>(STAFF_ADVANCES_FILE, getDefaultStaffAdvances());
@@ -17124,6 +17218,7 @@ app.patch('/api/inventory/serials/:id', (req, res) => {
 });
 
 app.delete('/api/inventory/serials/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const list = readJsonFile<Array<Record<string, unknown>>>(SERIAL_NUMBERS_FILE, []);
   const next = list.filter((it) => it.id !== req.params.id);
   writeJsonFile(SERIAL_NUMBERS_FILE, next);
@@ -17278,6 +17373,7 @@ app.patch('/api/deposits/:id', (req, res) => {
 });
 
 app.delete('/api/deposits/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const list = readJsonFile<Array<Record<string, unknown>>>(DEPOSITS_FILE, []);
   const next = list.filter((it) => it.id !== req.params.id);
   writeJsonFile(DEPOSITS_FILE, next);
@@ -17396,6 +17492,7 @@ app.post('/api/supplier-payables/:id/pay', (req, res) => {
 });
 
 app.delete('/api/supplier-payables/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const list = readJsonFile<Array<Record<string, unknown>>>(SUPPLIER_PAYABLES_FILE, []);
   const next = list.filter((it) => it.id !== req.params.id);
   writeJsonFile(SUPPLIER_PAYABLES_FILE, next);
@@ -17776,6 +17873,7 @@ app.patch('/api/repairs/:id', (req, res) => {
 });
 
 app.delete('/api/repairs/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { id } = req.params;
   const next = readRepairTickets().filter((t) => t.id !== id);
   writeJsonFile(REPAIR_TICKETS_FILE, next);
@@ -18287,6 +18385,7 @@ app.post('/api/service-packages/:id/topup', (req, res) => {
 });
 
 app.delete('/api/service-packages/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const next = getServicePackages().filter((p) => p.id !== req.params.id);
   writeJsonFile(SERVICE_PACKAGES_FILE, next);
   res.json({ ok: true, items: next });
@@ -18430,6 +18529,7 @@ app.patch('/api/dispatch-slots/:id', (req, res) => {
 });
 
 app.delete('/api/dispatch-slots/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const next = getDispatchSlots().filter((s) => s.id !== req.params.id);
   writeJsonFile(DISPATCH_SLOTS_FILE, next);
   res.json({ ok: true, items: next });
@@ -18579,6 +18679,7 @@ app.post('/api/maintenance-cycles/:id/complete', (req, res) => {
 });
 
 app.delete('/api/maintenance-cycles/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const next = getMaintenanceCycles().filter((m) => m.id !== req.params.id);
   writeJsonFile(MAINTENANCE_CYCLES_FILE, next);
   res.json({ ok: true, items: next });
@@ -18665,6 +18766,7 @@ app.post('/api/expense-claims', (req, res) => {
 });
 
 app.patch('/api/expense-claims/:id/review', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const b = (req.body || {}) as Record<string, unknown>;
   const decision = b.decision === 'approved' ? 'approved' : b.decision === 'rejected' ? 'rejected' : null;
   if (!decision) {
@@ -18714,6 +18816,7 @@ app.patch('/api/expense-claims/:id/review', (req, res) => {
 });
 
 app.delete('/api/expense-claims/:id', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const next = getExpenseClaims().filter((c) => c.id !== req.params.id);
   writeJsonFile(EXPENSE_CLAIMS_FILE, next);
   res.json({ ok: true, items: next });

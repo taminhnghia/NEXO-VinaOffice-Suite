@@ -29,6 +29,10 @@ interface InfraCheck {
   configUrl?: string;
   serverlessCompatible?: boolean;
   envVars?: string[];
+  wizardStep?: number;
+  estimatedMonthlyCostTier?: string;
+  lastVerifiedAt?: string;
+  errorDiagnosis?: string;
 }
 
 interface InfraReport {
@@ -105,8 +109,8 @@ export const ErpPlatformAdminPanel: React.FC = () => {
             <Server className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-[#0829BE]">Trung tâm Thiết lập Hạ tầng V4 &amp; Vận hành Zero-Trust</h2>
-            <p className="text-xs text-slate-600">Kiểm tra kết nối trực tiếp 12 dịch vụ, tương thích Vercel Serverless, hướng dẫn khắc phục tiếng Việt và tuyệt đối không lộ khóa bí mật.</p>
+            <h2 className="text-lg font-bold text-[#0829BE]">Trung tâm Thiết lập Hạ tầng V5 &amp; Vận hành Zero-Trust</h2>
+            <p className="text-xs text-slate-600">Hướng dẫn từng bước 12 dịch vụ (bắt buộc vs tùy chọn), kiểm tra trực tiếp, ước tính chi phí, chẩn đoán lỗi tiếng Việt và tuyệt đối không lộ khóa bí mật.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -216,12 +220,25 @@ export const ErpPlatformAdminPanel: React.FC = () => {
               return (
                 <div key={svc.id} className="border rounded-lg p-3 bg-white space-y-1" style={{ borderColor: st.border }}>
                   <div className="flex items-center justify-between gap-2">
-                    <div className="text-xs font-bold text-[#0829BE] truncate">{svc.label}</div>
+                    <div className="text-xs font-bold text-[#0829BE] truncate">
+                      {svc.wizardStep ? `Bước ${svc.wizardStep}/12 · ` : ''}{svc.label}
+                    </div>
                     <span className="text-[11px] font-bold shrink-0" style={{ color: st.color }}>
                       {st.label}{svc.canonicalStatus ? ` (${svc.canonicalStatus})` : ''}
                     </span>
                   </div>
+                  <div className="flex flex-wrap items-center gap-2 text-[10px]">
+                    <span className={`font-semibold ${svc.requiredForCommercial ? 'text-[#0829BE]' : 'text-slate-500'}`}>
+                      {svc.requiredForCommercial ? 'Bắt buộc thương mại' : 'Tùy chọn / Pilot'}
+                    </span>
+                    {svc.estimatedMonthlyCostTier && (
+                      <span className="text-slate-500">· Chi phí: {svc.estimatedMonthlyCostTier}</span>
+                    )}
+                  </div>
                   <div className="text-[11px] text-slate-700">{svc.detail}</div>
+                  {svc.errorDiagnosis && (
+                    <div className="text-[11px] text-amber-800 font-medium">Chẩn đoán: {svc.errorDiagnosis}</div>
+                  )}
                   <div className="text-[11px] text-slate-500">{svc.remediationVi || svc.setupHint}</div>
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     {svc.envVars && svc.envVars.length > 0 && (
@@ -241,6 +258,7 @@ export const ErpPlatformAdminPanel: React.FC = () => {
                   {svc.lastCheckedAt && (
                     <div className="text-[10px] text-slate-400">
                       Kiểm tra lúc: {new Date(svc.lastCheckedAt).toLocaleString('vi-VN')}
+                      {svc.lastVerifiedAt ? ` · Xác minh live: ${new Date(svc.lastVerifiedAt).toLocaleTimeString('vi-VN')}` : ''}
                       {typeof svc.latencyMs === 'number' ? ` · ${svc.latencyMs}ms` : ''}
                       {typeof svc.serverlessCompatible === 'boolean' ? ` · Serverless: ${svc.serverlessCompatible ? 'Có' : 'Cần WS ngoài'}` : ''}
                     </div>

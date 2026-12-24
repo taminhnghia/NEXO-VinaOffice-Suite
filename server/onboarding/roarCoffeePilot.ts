@@ -8,7 +8,7 @@ import {
 } from '../erp/transactionalEngine.js';
 import { reconcileFinancialLedger } from '../persistence/reconciliationService.js';
 
-export const ROAR_COFFEE_CHANNELS = ['GT', 'MT', 'HORECA', 'B2B', 'ECOMMERCE'] as const;
+export const ROAR_COFFEE_CHANNELS = ['GT', 'MT', 'HORECA', 'B2B', 'ECOMMERCE', 'DIRECT_WEB'] as const;
 export type RoarCoffeeChannel = (typeof ROAR_COFFEE_CHANNELS)[number];
 
 export interface RoarCoffeeSheetSchema {
@@ -96,7 +96,7 @@ export const ROAR_COFFEE_IMPORT_SCHEMAS: RoarCoffeeSheetSchema[] = [
 export function buildRoarCoffeeTemplateWorkbookBuffer(): Buffer {
   const wb = XLSX.utils.book_new();
   const guideRows = [
-    ['NEXO Business OS V2.18.0 — ROAR Coffee FMCG Pilot Import Template'],
+    ['NEXO Business OS V2.19.0 — ROAR Coffee FMCG Pilot Import Template'],
     ['Contains Financial Data', 'NO (EMPTY SCHEMA ONLY)'],
     ['Auto-Seed Enabled', 'FALSE'],
     ['Supported Channels', ROAR_COFFEE_CHANNELS.join(', ')],
@@ -437,3 +437,120 @@ export function runRoarCoffeeControlledScenario(params?: {
     trialBalance: tb,
   };
 }
+
+export const ROAR_AOP_2027_TARGETS = [30_000_000_000, 40_000_000_000, 50_000_000_000] as const;
+export type RoarAop2027TargetVnd = (typeof ROAR_AOP_2027_TARGETS)[number];
+
+export interface RoarAop2027ScenarioResult {
+  ok: true;
+  fiscalYear: 2027;
+  scenarioType: 'BUDGET_PLANNING_ONLY';
+  isActualData: false;
+  currency: 'VND';
+  revenueTargetVnd: number;
+  cogsPercent: number;
+  grossMarginPercent: number;
+  annualCogsBudgetVnd: number;
+  annualGrossProfitTargetVnd: number;
+  opexEnvelopePercent: number;
+  annualOpexEnvelopeVnd: number;
+  ebitdaTargetVnd: number;
+  estimatedWorkingCapitalVnd: number;
+  monthlySchedule: Array<{
+    month: number;
+    revenueTargetVnd: number;
+    cogsBudgetVnd: number;
+    grossProfitTargetVnd: number;
+    opexBudgetVnd: number;
+    operatingCashflowPlanVnd: number;
+  }>;
+  channelMixTargets: Array<{
+    channel: RoarCoffeeChannel;
+    sharePercent: number;
+    annualTargetVnd: number;
+  }>;
+  noticeVi: string;
+}
+
+/**
+ * Computes AOP 2027 planning-only scenarios (30B / 40B / 50B VND, configurable COGS 40–55%).
+ * Strictly marked `isActualData: false` — never mixed with actual accounting records.
+ */
+export function buildRoarCoffeeAop2027Scenarios(params?: {
+  revenueTargetVnd?: number;
+  cogsPercent?: number;
+  opexPercent?: number;
+  workingCapitalDays?: number;
+}): RoarAop2027ScenarioResult {
+  const requestedTarget = Number(params?.revenueTargetVnd ?? 40_000_000_000);
+  const revenueTargetVnd = ROAR_AOP_2027_TARGETS.includes(requestedTarget as RoarAop2027TargetVnd)
+    ? requestedTarget
+    : 40_000_000_000;
+  const rawCogs = Number(params?.cogsPercent ?? 48);
+  const cogsPercent = Number.isFinite(rawCogs) ? Math.min(55, Math.max(40, Math.round(rawCogs * 10) / 10)) : 48;
+  const rawOpex = Number(params?.opexPercent ?? 28);
+  const opexEnvelopePercent = Number.isFinite(rawOpex) ? Math.min(45, Math.max(15, Math.round(rawOpex * 10) / 10)) : 28;
+  const wcDays = Math.min(120, Math.max(15, Math.round(Number(params?.workingCapitalDays ?? 45))));
+
+  const grossMarginPercent = Math.round((100 - cogsPercent) * 10) / 10;
+  const annualCogsBudgetVnd = Math.round((revenueTargetVnd * cogsPercent) / 100);
+  const annualGrossProfitTargetVnd = revenueTargetVnd - annualCogsBudgetVnd;
+  const annualOpexEnvelopeVnd = Math.round((revenueTargetVnd * opexEnvelopePercent) / 100);
+  const ebitdaTargetVnd = annualGrossProfitTargetVnd - annualOpexEnvelopeVnd;
+  const estimatedWorkingCapitalVnd = Math.round((annualCogsBudgetVnd * wcDays) / 365);
+
+  // Balanced FMCG seasonality weights summing strictly to 100
+  const weights = [7, 6, 8, 8, 8, 8, 8, 9, 9, 9, 10, 10];
+  let revAllocated = 0;
+  const monthlySchedule = weights.map((w, idx) => {
+    const rev = idx === 11 ? revenueTargetVnd - revAllocated : Math.round((revenueTargetVnd * w) / 100);
+    revAllocated += rev;
+    const cogs = Math.round((rev * cogsPercent) / 100);
+    const gp = rev - cogs;
+    const opex = Math.round((rev * opexEnvelopePercent) / 100);
+    return {
+      month: idx + 1,
+      revenueTargetVnd: rev,
+      cogsBudgetVnd: cogs,
+      grossProfitTargetVnd: gp,
+      opexBudgetVnd: opex,
+      operatingCashflowPlanVnd: gp - opex,
+    };
+  });
+
+  const shares: Array<[RoarCoffeeChannel, number]> = [
+    ['GT', 30],
+    ['MT', 20],
+    ['HORECA', 18],
+    ['B2B', 14],
+    ['ECOMMERCE', 12],
+    ['DIRECT_WEB', 6],
+  ];
+  const channelMixTargets = shares.map(([channel, sharePercent]) => ({
+    channel,
+    sharePercent,
+    annualTargetVnd: Math.round((revenueTargetVnd * sharePercent) / 100),
+  }));
+
+  return {
+    ok: true,
+    fiscalYear: 2027,
+    scenarioType: 'BUDGET_PLANNING_ONLY',
+    isActualData: false,
+    currency: 'VND',
+    revenueTargetVnd,
+    cogsPercent,
+    grossMarginPercent,
+    annualCogsBudgetVnd,
+    annualGrossProfitTargetVnd,
+    opexEnvelopePercent,
+    annualOpexEnvelopeVnd,
+    ebitdaTargetVnd,
+    estimatedWorkingCapitalVnd,
+    monthlySchedule,
+    channelMixTargets,
+    noticeVi:
+      'Đây là kịch bản ngân sách kế hoạch AOP 2027 (chỉ dùng lập mục tiêu, không phải số liệu thực tế đã hạch toán).',
+  };
+}
+

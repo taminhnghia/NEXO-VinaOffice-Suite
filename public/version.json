@@ -1,14 +1,26 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.18.0",
-  "buildNumber": 450,
+  "version": "2.19.0",
+  "buildNumber": 550,
   "releaseDate": "2026-12-24",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "taminhnghia/NEXO-VinaOffice-Suite",
-  "commitSha": "e322d119",
-  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v2.18.0",
+  "commitSha": "534515ba",
+  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v2.19.0",
   "history": [
+    {
+      "version": "2.19.0",
+      "date": "2026-12-24",
+      "title": "NEXO Business OS V2.19.0 (Super Mega 460–550): Gia cố Wave A, Hạ tầng V5, Command Center 360 & AOP 2027 ROAR Coffee",
+      "highlights": [
+        "MEGA 460: Gia cố inline auth cho toàn bộ nhóm Wave A trọng yếu (xóa chứng từ, bảng lương, dòng tiền, quyết toán ký gửi/CTV, hoàn ứng, bài viết nội bộ, GET /api/webhooks/config và xác thực chữ ký HMAC/secret trên Meta, Zalo OA, VietQR webhook). Xây dựng bộ quét lexical theo phạm vi handler (scripts/analyze-routes-ast.mjs) kiểm kê đủ 900 route.",
+        "MEGA 470: Nâng cấp Trung tâm Thiết lập Hạ tầng lên V5 với thứ tự thiết lập 12 bước (bắt buộc vs tùy chọn), ước tính chi phí theo dịch vụ, thời điểm xác minh live tách biệt và chẩn đoán lỗi tiếng Việt; vẫn khóa COMMERCIAL_PRODUCTION khi chưa xác minh kết nối thật.",
+        "MEGA 490: Bổ sung kênh DIRECT_WEB cho mẫu ROAR Coffee FMCG và công cụ kịch bản ngân sách kế hoạch AOP 2027 (30 / 40 / 50 tỷ VNĐ, giá vốn 40–55%, tách biệt hoàn toàn với số liệu thực tế đã hạch toán).",
+        "MEGA 500–510: Ra mắt Enterprise Command Center 360 với đủ 9 cockpit điều hành (CEO, CFO, COO, Sales, HR, Sản xuất, Chuỗi cung ứng, Marketing, Tập đoàn) trả trạng thái rỗng trung thực khi chưa có chứng từ, cùng hợp đồng liên kết 7 miền ERP & 9 tính năng cộng tác VinaOffice.",
+        "MEGA 520–550: Khóa định giá & hoa hồng phía server cho NEXO One (bỏ qua mọi giá/tỷ lệ/trạng thái thanh toán gửi từ client, giữ payoutsEnabled=false), bổ sung yêu cầu đóng tài khoản không hủy dữ liệu, mở rộng kiểm thử tự động V2.19.0 và phát hành đủ 15 báo cáo bàn giao."
+      ]
+    },
     {
       "version": "2.18.0",
       "date": "2026-12-24",

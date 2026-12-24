@@ -16,6 +16,8 @@ export interface VinaOfficeCollaborationStatus {
     erpWorkflowBridge: boolean;
     pollingFallbackEnabled: boolean;
   };
+  erpLinkDomains: Array<'customer' | 'supplier' | 'employee' | 'project' | 'contract' | 'order' | 'invoice'>;
+  unifiedWorkspaceFeatures: string[];
   noticeVi: string;
 }
 
@@ -57,6 +59,18 @@ export function buildVinaOfficeCollaborationStatus(params: {
       erpWorkflowBridge: true,
       pollingFallbackEnabled: true,
     },
+    erpLinkDomains: ['customer', 'supplier', 'employee', 'project', 'contract', 'order', 'invoice'],
+    unifiedWorkspaceFeatures: [
+      'globalSearch',
+      'recentFiles',
+      'sharedDocuments',
+      'permissions',
+      'versionHistory',
+      'commentsMentions',
+      'approvals',
+      'notifications',
+      'aiAssist',
+    ],
     noticeVi: degraded
       ? 'Chế độ hạ cấp an toàn đang bật cho cộng tác thời gian thực. Cấu hình NEXO_REALTIME_WS_URL để bật đồng bộ tức thì.'
       : 'VinaOffice đã sẵn sàng chế độ cộng tác và liên thông ERP.',

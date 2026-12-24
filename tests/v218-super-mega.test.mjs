@@ -109,7 +109,7 @@ test('MEGA 390: Infrastructure Setup Center V4 redacts secrets and blocks unveri
   assert.equal(redacted.includes('re_1234567890abcd'), false);
 
   const report = await inspectInfrastructureReadiness({ liveProbe: false });
-  assert.equal(report.version, 'v4');
+  assert.equal(report.version, 'v5');
   assert.equal(report.secretNeverExposed, true);
   assert.equal(report.services.length, 12);
   assert.equal(report.summary.totalServices, 12);
@@ -170,7 +170,7 @@ test('MEGA 400: Financial & inventory reconciliation, backup retention, and isol
 
 test('MEGA 410: ROAR Coffee FMCG XLSX workbook, validation/duplicates, and full isolated E2E scenario', () => {
   assert.equal(ROAR_COFFEE_IMPORT_SCHEMAS.length, 10);
-  assert.deepEqual([...ROAR_COFFEE_CHANNELS], ['GT', 'MT', 'HORECA', 'B2B', 'ECOMMERCE']);
+  assert.deepEqual([...ROAR_COFFEE_CHANNELS], ['GT', 'MT', 'HORECA', 'B2B', 'ECOMMERCE', 'DIRECT_WEB']);
 
   const buf = buildRoarCoffeeTemplateWorkbookBuffer();
   assert.ok(buf.length > 500);

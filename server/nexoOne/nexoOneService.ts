@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { PLAN_ENTITLEMENTS, type PlanId } from '../billing/billingService.js';
 
 export type NexoOneEventType =
   | 'lead.registered'
@@ -95,3 +96,65 @@ export function sanitizePartnerMetadata(input: Record<string, unknown> | undefin
   }
   return out;
 }
+
+const AUTHORITATIVE_COMMISSION_RATE_PCT = 15;
+
+export interface AuthoritativePartnerQuote {
+  ok: true;
+  planId: PlanId;
+  billingCycle: 'monthly' | 'annual';
+  authoritativeAmountVnd: number;
+  authoritativeCommissionRatePct: number;
+  authoritativePaymentStatus: 'pending_verified_gateway';
+  payoutsEnabled: false;
+  ignoredClientFields: string[];
+}
+
+/**
+ * Computes subscription pricing & commission eligibility strictly on the server.
+ * Any client-supplied price, amount, commissionRate, discount, or paymentStatus is explicitly ignored.
+ */
+export function validatePartnerSubscriptionPayload(
+  input: Record<string, unknown> | undefined
+): AuthoritativePartnerQuote | { ok: false; code: 'INVALID_PLAN'; reason: string } {
+  const raw = input && typeof input === 'object' ? input : {};
+  const planId = String(raw.planId || '').trim().toLowerCase() as PlanId;
+  const plan = PLAN_ENTITLEMENTS[planId];
+  if (!plan) {
+    return {
+      ok: false,
+      code: 'INVALID_PLAN',
+      reason: 'Gói dịch vụ không hợp lệ (chỉ hỗ trợ starter, growth, enterprise).',
+    };
+  }
+  const billingCycle: 'monthly' | 'annual' = raw.billingCycle === 'monthly' ? 'monthly' : 'annual';
+  const authoritativeAmountVnd =
+    billingCycle === 'annual' ? plan.annualMonthlyVnd * 12 : plan.monthlyVnd;
+
+  const forbiddenClientKeys = [
+    'price',
+    'amount',
+    'amountVnd',
+    'totalVnd',
+    'unitPrice',
+    'commissionRate',
+    'commissionAmount',
+    'paymentStatus',
+    'paid',
+    'verified',
+    'payoutsEnabled',
+  ];
+  const ignoredClientFields = forbiddenClientKeys.filter((k) => k in raw);
+
+  return {
+    ok: true,
+    planId,
+    billingCycle,
+    authoritativeAmountVnd,
+    authoritativeCommissionRatePct: AUTHORITATIVE_COMMISSION_RATE_PCT,
+    authoritativePaymentStatus: 'pending_verified_gateway',
+    payoutsEnabled: false,
+    ignoredClientFields,
+  };
+}
+
