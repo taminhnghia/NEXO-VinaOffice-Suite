@@ -73,6 +73,9 @@ jobs:
       - name: Install dependencies (frozen bun.lock)
         run: bun install --frozen-lockfile
 
+      - name: Validate release metadata consistency
+        run: node scripts/validate-release-metadata.mjs
+
       - name: TypeScript type-check (lint)
         run: bun run lint
 
@@ -110,25 +113,12 @@ jobs:
           fi
 
           export NEXO_APP_URL="${INPUT_APP_URL}"
-          export NEXO_RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${CURRENT_VER}"
           export NEXO_RELEASE_TITLE="$(echo "${COMMIT_MSG}" | head -n 1 | cut -c1-120)"
           node scripts/sync-version.mjs "${MODE}"
+          node scripts/validate-release-metadata.mjs
 
           NEXT_VER="$(node -p "require('./version.json').version")"
           NEXT_TAG="v${NEXT_VER}"
-
-          # Record GitHub repo, commit SHA, and releaseUrl deterministically
-          node -e '
-            const fs = require("fs");
-            const v = JSON.parse(fs.readFileSync("version.json", "utf8"));
-            v.githubRepo = process.env.NEXO_GITHUB_REPO || v.githubRepo;
-            v.commitSha = (process.env.NEXO_COMMIT_SHA || "").slice(0, 40);
-            v.releaseUrl = `https://github.com/${process.env.NEXO_GITHUB_REPO}/releases/tag/v${v.version}`;
-            fs.writeFileSync("version.json", JSON.stringify(v, null, 2) + "\n");
-            if (fs.existsSync("public/version.json")) {
-              fs.writeFileSync("public/version.json", JSON.stringify(v, null, 2) + "\n");
-            }
-          '
 
           git config user.name "NEXO Release Bot"
           git config user.email "release-bot@nexoerp.asia"

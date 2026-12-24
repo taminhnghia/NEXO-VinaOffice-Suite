@@ -34,6 +34,13 @@ interface InfraReport {
   deploymentEnvironment?: string;
   operationalReadiness?: string;
   commercialProductionAllowed: boolean;
+  diagnosticOnly?: boolean;
+  summary?: {
+    totalServices: number;
+    configuredCount: number;
+    verifiedCount: number;
+    requiredMissingCount: number;
+  };
   blockers: string[];
   services: InfraCheck[];
   checkedAt: string;
@@ -154,6 +161,27 @@ export const ErpPlatformAdminPanel: React.FC = () => {
               <span>{infra.commercialProductionAllowed ? 'Đủ điều kiện COMMERCIAL_PRODUCTION' : `Bị chặn (${infra.blockers.length} chốt bắt buộc)`}</span>
             </div>
           </div>
+
+          {infra.summary && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div className="border border-[#0829BE]/15 rounded-lg px-3 py-2 bg-white">
+                <div className="text-[10px] uppercase text-slate-500 font-semibold">Đã cấu hình</div>
+                <div className="text-sm font-bold text-[#0829BE]">{infra.summary.configuredCount} / {infra.summary.totalServices}</div>
+              </div>
+              <div className="border border-[#00CC83]/30 rounded-lg px-3 py-2 bg-white">
+                <div className="text-[10px] uppercase text-slate-500 font-semibold">Đã xác minh live</div>
+                <div className="text-sm font-bold text-[#00CC83]">{infra.summary.verifiedCount}</div>
+              </div>
+              <div className="border border-red-200 rounded-lg px-3 py-2 bg-white">
+                <div className="text-[10px] uppercase text-slate-500 font-semibold">Bắt buộc còn thiếu</div>
+                <div className="text-sm font-bold text-red-600">{infra.summary.requiredMissingCount}</div>
+              </div>
+              <div className="border border-[#087BFA]/30 rounded-lg px-3 py-2 bg-white">
+                <div className="text-[10px] uppercase text-slate-500 font-semibold">Chế độ kiểm tra</div>
+                <div className="text-sm font-bold text-[#087BFA]">{infra.diagnosticOnly ? 'Chẩn đoán tĩnh' : 'Kiểm tra trực tiếp'}</div>
+              </div>
+            </div>
+          )}
 
           {infra.blockers.length > 0 && (
             <div className="border border-amber-300 bg-amber-50 rounded-lg p-3 text-xs text-amber-900 space-y-1">

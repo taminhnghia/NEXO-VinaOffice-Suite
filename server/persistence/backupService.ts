@@ -87,3 +87,59 @@ export const RECOVERY_OBJECTIVES = {
   auditRetentionYears: 7,
   note: 'Targets apply once managed database PITR and scheduled encrypted backups are provisioned.',
 };
+
+export interface BackupManifest {
+  manifestVersion: '1.0';
+  tenantId: string;
+  createdAt: string;
+  alg: 'aes-256-gcm';
+  sha256: string;
+  ciphertextBytes: number;
+  retentionDays: number;
+}
+
+export function createBackupManifest(envelope: EncryptedBackupEnvelope): BackupManifest {
+  return {
+    manifestVersion: '1.0',
+    tenantId: envelope.tenantId,
+    createdAt: envelope.createdAt,
+    alg: envelope.alg,
+    sha256: envelope.sha256,
+    ciphertextBytes: Math.floor(envelope.ciphertextHex.length / 2),
+    retentionDays: envelope.retentionDays,
+  };
+}
+
+/**
+ * Isolated non-destructive restore dry-run: decrypts in memory, validates SHA-256 checksum,
+ * measures recovery verification time, and summarizes top-level collections without writing to production.
+ */
+export function previewBackupRestore(
+  envelope: EncryptedBackupEnvelope,
+  secret: string
+): {
+  ok: boolean;
+  dryRun: true;
+  tenantId: string;
+  checksumVerified: boolean;
+  recoveryCheckMs: number;
+  collectionCounts: Record<string, number>;
+} {
+  const t0 = Date.now();
+  const { valid, data } = decryptAndValidateTenantBackup<Record<string, unknown>>(envelope, secret);
+  const collectionCounts: Record<string, number> = {};
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    for (const [k, v] of Object.entries(data)) {
+      collectionCounts[k] = Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 1;
+    }
+  }
+  return {
+    ok: valid,
+    dryRun: true,
+    tenantId: envelope.tenantId,
+    checksumVerified: valid,
+    recoveryCheckMs: Date.now() - t0,
+    collectionCounts,
+  };
+}
+

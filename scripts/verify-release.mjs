@@ -236,6 +236,18 @@ async function run() {
     })
   );
 
+  results.push(
+    await check('V2.17 ROAR Coffee import schema (8 sheets, no financial data)', async () => {
+      const res = await fetch(`${baseUrl}/api/v2/onboarding/templates/roar_coffee_fmcg/import-schema`);
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      if (!json.ok || json.containsFinancialData !== false || json.autoSeed !== false || (json.sheets || []).length !== 8) {
+        throw new Error('Unexpected ROAR Coffee import schema payload');
+      }
+      return `sheets=8, containsFinancialData=false, autoSeed=false`;
+    })
+  );
+
   const failed = results.filter((x) => !x).length;
   console.log(`\nSummary: ${results.length - failed}/${results.length} checks passed.`);
   process.exit(failed > 0 ? 1 : 0);

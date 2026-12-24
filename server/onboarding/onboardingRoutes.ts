@@ -43,6 +43,39 @@ export function registerOnboardingRoutes(app: express.Express, deps: OnboardingR
     });
   });
 
+  app.get('/api/v2/onboarding/templates/:templateId/import-schema', (req, res) => {
+    const id = sanitizeText(req.params.templateId, 48);
+    if (!INDUSTRY_TEMPLATES.some((t) => t.id === id)) {
+      sendApiError(req, res, 404, 'TEMPLATE_NOT_FOUND', 'Không tìm thấy mẫu ngành nghề.');
+      return;
+    }
+    const sheets =
+      id === 'roar_coffee_fmcg'
+        ? [
+            { sheet: 'raw_materials', columns: ['sku', 'name', 'uom', 'origin', 'lot_tracking', 'min_stock', 'status'] },
+            { sheet: 'products_variants', columns: ['sku', 'parent_sku', 'name', 'variant', 'uom', 'shelf_life_days', 'tax_rate'] },
+            { sheet: 'roasting_bom', columns: ['bom_code', 'finished_sku', 'component_sku', 'qty_per_batch', 'expected_yield_pct', 'effective_date'] },
+            { sheet: 'packaging', columns: ['pack_sku', 'material_type', 'net_weight_g', 'uom', 'supplier_code'] },
+            { sheet: 'warehouses', columns: ['warehouse_code', 'name', 'branch_code', 'type', 'fefo_enabled'] },
+            { sheet: 'price_lists', columns: ['list_code', 'channel', 'sku', 'currency', 'unit_price', 'effective_from'] },
+            { sheet: 'distributors', columns: ['partner_code', 'legal_name', 'tax_code', 'region', 'channel', 'credit_limit'] },
+            { sheet: 'aop_budgets', columns: ['fiscal_year', 'month', 'cost_center_code', 'account_code', 'budget_amount', 'approved_by'] },
+          ]
+        : [
+            { sheet: 'products', columns: ['sku', 'name', 'uom', 'category', 'tax_rate'] },
+            { sheet: 'partners', columns: ['partner_code', 'legal_name', 'tax_code', 'type'] },
+            { sheet: 'opening_inventory', columns: ['warehouse_code', 'sku', 'lot_code', 'qty', 'unit_cost'] },
+          ];
+
+    res.json({
+      ok: true,
+      templateId: id,
+      containsFinancialData: false,
+      autoSeed: false,
+      sheets,
+    });
+  });
+
   app.get('/api/v2/onboarding/status', async (req, res) => {
     const session = deps.requireMemberSession(req, res);
     if (!session) return;

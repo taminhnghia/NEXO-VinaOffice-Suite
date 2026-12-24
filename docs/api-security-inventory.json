@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-23T09:31:14.225Z",
+  "generatedAt": "2026-12-24T15:22:20.885Z",
   "version": "2.13.0",
   "summary": {
     "serverFilesScanned": 60,
-    "totalApiRoutes": 889,
-    "inlineAuthRoutes": 431,
+    "totalApiRoutes": 890,
+    "inlineAuthRoutes": 430,
     "nonPublicRoutes": 850,
     "nonPublicMissingInlineAuth": 421,
     "readJsonFileCalls": 429,
     "writeJsonFileCalls": 393,
     "unclassifiedRoutes": 0,
     "byClassification": {
-      "public": 39,
+      "public": 40,
       "authenticated": 382,
       "signed_webhook": 15,
       "company_scoped": 354,
@@ -20,7 +20,7 @@
       "tenant_scoped": 11
     },
     "byRisk": {
-      "low": 34,
+      "low": 35,
       "medium": 653,
       "high": 167,
       "critical": 35
@@ -41,7 +41,7 @@
       "transactionalroutes": 5,
       "master_data": 5,
       "nexo_one": 2,
-      "onboarding": 4,
+      "onboarding": 5,
       "multi_tenant_org": 7,
       "group_tower": 3,
       "vinaoffice_bridge": 1,
@@ -7058,7 +7058,22 @@
       "authRequired": false,
       "authorizationAction": "read",
       "scope": "none",
-      "hasInlineAuth": true,
+      "hasInlineAuth": false,
+      "persistence": "storage_adapter_v2",
+      "migrationStatus": "v2_adapter_ready",
+      "testCoverage": "smoke_or_integration",
+      "risk": "low"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/onboarding/templates/:templateId/import-schema",
+      "file": "server/onboarding/onboardingRoutes.ts",
+      "module": "onboarding",
+      "classification": "public",
+      "authRequired": false,
+      "authorizationAction": "import",
+      "scope": "none",
+      "hasInlineAuth": false,
       "persistence": "storage_adapter_v2",
       "migrationStatus": "v2_adapter_ready",
       "testCoverage": "smoke_or_integration",

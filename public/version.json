@@ -1,14 +1,26 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.16.0",
-  "buildNumber": 360,
-  "releaseDate": "2026-12-23",
+  "version": "2.17.0",
+  "buildNumber": 370,
+  "releaseDate": "2026-12-24",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "taminhnghia/NEXO-VinaOffice-Suite",
-  "commitSha": "36838c5aff04cab9a6e87d3838016a9ee2fd8803",
-  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v2.16.0",
+  "commitSha": "df05a8a13783bbbdc39ef734abc09b782145e59d",
+  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v2.17.0",
   "history": [
+    {
+      "version": "2.17.0",
+      "date": "2026-12-24",
+      "title": "NEXO Business OS V2.17.0: Khôi phục CI Exit Code 2, Kiểm tra Redis/Firebase Emulator, Playwright E2E & Siết Consolidation V2",
+      "highlights": [
+        "Khắc phục triệt để lỗi GitHub Actions CI exit code 2 (nguyên nhân: dấu # trong chuỗi YAML không bọc nháy làm cụt lệnh node -e), thay bằng scripts/validate-release-metadata.mjs kiểm tra đồng bộ cả 6 tệp phiên bản và chặn ghi đè buildNumber ngữ nghĩa (#370).",
+        "Bổ sung scripts/verify-redis-ci.mjs kiểm thử Redis 7 thật (PING, khóa phân tán NX/PX, Lua unlock, Lua CAS), firebase.ci.json + scripts/verify-firestore-rules.mjs + scripts/test-firestore-emulator.mjs chạy kiểm tra Firestore Emulator với Java 17 trên CI, và sửa scripts/run-pg-migrations.mjs ghi/xóa checksum vào schema_migrations trong transaction.",
+        "Khóa chặt thuật toán đối chiếu Group Consolidation Engine V2: tuyệt đối không tự khớp chéo hóa đơn thiếu transactionId (báo MISSING_TRANSACTION_ID), tách kỳ kế toán sai lệch (PERIOD_MISMATCH), tính lợi ích cổ đông không kiểm soát (NCI) và lợi nhuận tồn kho nội bộ chưa thực hiện.",
+        "Bổ sung schema nhập Excel/CSV rỗng (8 sheet, không có số liệu giả) cho mẫu pilot ROAR Coffee FMCG (/api/v2/onboarding/templates/roar_coffee_fmcg/import-schema), bản xem trước khôi phục sao lưu cô lập kèm manifest checksum (previewBackupRestore), thống kê tổng quan Hạ tầng V3 và cấu hình Playwright đa thiết bị (desktop/tablet/mobile).",
+        "Mở rộng kiểm thử tự động lên 27 bài test và kiểm tra smoke phát hành lên 55 chốt bảo vệ; phát hành đầy đủ 12 báo cáo bàn giao V2.17.0 phân định trung thực kết quả local / CI từ xa / production."
+      ]
+    },
     {
       "version": "2.16.0",
       "date": "2026-12-23",

@@ -6,6 +6,8 @@ export interface CompanyFinancialRollup {
   companyId: string;
   companyName: string;
   currency: SupportedCurrency;
+  /** Parent ownership percentage (0..100, default 100). */
+  ownershipPercent?: number;
   revenueMinor: string;
   cogsMinor: string;
   opexMinor: string;
@@ -20,11 +22,13 @@ export interface IntercompanyEliminationItem {
   id: string;
   /** Shared reference linking seller/buyer legs (or AR/AP legs) of the same IC transaction. */
   transactionId?: string;
+  periodCode?: string;
   fromCompanyId: string;
   toCompanyId: string;
   type: 'ic_sale' | 'ic_purchase' | 'ic_receivable' | 'ic_payable' | 'ic_service';
   amountMinor: string;
   settledAmountMinor?: string;
+  unrealizedInventoryProfitMinor?: string;
   currency?: SupportedCurrency;
 }
 
@@ -75,12 +79,13 @@ function convertMinorWithFx(
   return converted.toString();
 }
 
-function normalizePairKey(item: IntercompanyEliminationItem, category: 'revenue_cogs' | 'ar_ap'): string {
+function normalizePairKey(item: IntercompanyEliminationItem, category: 'revenue_cogs' | 'ar_ap'): string | null {
   if (item.transactionId && item.transactionId.trim()) {
-    return `${category}:tx:${item.transactionId.trim()}`;
+    const periodPrefix = item.periodCode ? `${item.periodCode}:` : '';
+    return `${periodPrefix}${category}:tx:${item.transactionId.trim()}`;
   }
-  const pair = [item.fromCompanyId, item.toCompanyId].sort().join('::');
-  return `${category}:pair:${pair}`;
+  // Never cross-match unrelated invoices between the same two companies without an explicit transactionId.
+  return null;
 }
 
 /**
@@ -116,7 +121,15 @@ export function buildManagementConsolidationReport(params: {
   let ocf = createMoney(0, cur);
   let budgetOpex = createMoney(0, cur);
 
-  const normalizedCompanies: Array<{ companyId: string; companyName: string; revenueMinor: string; netIncomeMinor: string }> = [];
+  const normalizedCompanies: Array<{
+    companyId: string;
+    companyName: string;
+    revenueMinor: string;
+    netIncomeMinor: string;
+    ownershipPercent: number;
+    nciPercent: number;
+    nciNetIncomeMinor: string;
+  }> = [];
 
   for (const c of params.companies) {
     if (c.tenantId && c.tenantId !== params.tenantId) {
@@ -126,6 +139,9 @@ export function buildManagementConsolidationReport(params: {
       throw new Error(`Duplicate company rollup detected: ${c.companyId}.`);
     }
     companyIds.add(c.companyId);
+
+    const ownershipPct = Math.max(0, Math.min(100, c.ownershipPercent ?? 100));
+    const nciPct = Math.round((100 - ownershipPct) * 100) / 100;
 
     const revM = createMoney(convertMinorWithFx(c.revenueMinor, c.currency, cur, params.fxRates), cur);
     const cogsM = createMoney(convertMinorWithFx(c.cogsMinor, c.currency, cur, params.fxRates), cur);
@@ -146,11 +162,15 @@ export function buildManagementConsolidationReport(params: {
     budgetOpex = addMoney(budgetOpex, budM);
 
     const compNet = subtractMoney(subtractMoney(revM, cogsM), opexM);
+    const nciNet = ((BigInt(compNet.minorUnits) * BigInt(Math.round(nciPct * 100))) / 10_000n).toString();
     normalizedCompanies.push({
       companyId: c.companyId,
       companyName: c.companyName,
       revenueMinor: revM.minorUnits,
       netIncomeMinor: compNet.minorUnits,
+      ownershipPercent: ownershipPct,
+      nciPercent: nciPct,
+      nciNetIncomeMinor: nciNet,
     });
   }
 
@@ -167,6 +187,8 @@ export function buildManagementConsolidationReport(params: {
     buyerTotal: bigint;
   }
   const buckets = new Map<string, Bucket>();
+  const unmatchedTransactions: Array<{ pairKey: string; category: string; sellerAmountMinor: string; buyerAmountMinor: string; reason: string }> = [];
+  let unrealizedInventoryProfitBig = 0n;
 
   for (const e of params.eliminations) {
     if (!e.id || !e.id.trim()) {
@@ -197,8 +219,32 @@ export function buildManagementConsolidationReport(params: {
     if (effectiveAmount < 0n) {
       throw new Error(`Negative elimination amount rejected for entry ${e.id}.`);
     }
+    if (e.periodCode && e.periodCode !== params.periodCode) {
+      unmatchedTransactions.push({
+        pairKey: `${e.periodCode}:${category}:${e.id}`,
+        category,
+        sellerAmountMinor: isSellerLeg ? effectiveAmount.toString() : '0',
+        buyerAmountMinor: isSellerLeg ? '0' : effectiveAmount.toString(),
+        reason: 'PERIOD_MISMATCH',
+      });
+      continue;
+    }
+    if (e.unrealizedInventoryProfitMinor) {
+      unrealizedInventoryProfitBig += BigInt(convertMinorWithFx(e.unrealizedInventoryProfitMinor, itemCur, cur, params.fxRates));
+    }
 
     const key = normalizePairKey(e, category);
+    if (!key) {
+      unmatchedTransactions.push({
+        pairKey: `${category}:unmatched:${e.id}`,
+        category,
+        sellerAmountMinor: isSellerLeg ? effectiveAmount.toString() : '0',
+        buyerAmountMinor: isSellerLeg ? '0' : effectiveAmount.toString(),
+        reason: 'MISSING_TRANSACTION_ID',
+      });
+      continue;
+    }
+
     const existing = buckets.get(key) || {
       category,
       sellerCompanyId: isSellerLeg ? e.fromCompanyId : e.toCompanyId,
@@ -222,7 +268,6 @@ export function buildManagementConsolidationReport(params: {
   let eliminatedRevenueBig = 0n;
   let eliminatedArApBig = 0n;
   const matchedPairs: MatchedIntercompanyPair[] = [];
-  const unmatchedTransactions: Array<{ pairKey: string; category: string; sellerAmountMinor: string; buyerAmountMinor: string; reason: string }> = [];
   const eliminationEntries: EliminationJournalEntry[] = [];
 
   for (const [pairKey, b] of buckets.entries()) {
@@ -332,6 +377,16 @@ export function buildManagementConsolidationReport(params: {
       eliminationEntries,
       totalEliminatedRevenueMinor: eliminatedRevenue.minorUnits,
       totalEliminatedArApMinor: eliminatedArAp.minorUnits,
+      unrealizedInventoryProfitMinor: unrealizedInventoryProfitBig.toString(),
+    },
+    nciSummary: {
+      totalNciNetIncomeMinor: normalizedCompanies
+        .reduce((acc, c) => acc + BigInt(c.nciNetIncomeMinor), 0n)
+        .toString(),
+      parentAttributableNetIncomeMinor: (
+        BigInt(netIncome.minorUnits) -
+        normalizedCompanies.reduce((acc, c) => acc + BigInt(c.nciNetIncomeMinor), 0n)
+      ).toString(),
     },
     companyContribution: normalizedCompanies.map((c) => ({
       ...c,
@@ -344,7 +399,7 @@ export function buildManagementConsolidationReport(params: {
     })),
     auditTrail: {
       generatedAt: new Date().toISOString(),
-      algorithmVersion: 'consolidation-v2.16.0',
+      algorithmVersion: 'consolidation-v2.17.0',
       inputCompanyCount: params.companies.length,
       inputEliminationCount: params.eliminations.length,
       matchedPairCount: matchedPairs.length,

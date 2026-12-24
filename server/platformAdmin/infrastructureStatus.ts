@@ -62,6 +62,13 @@ export interface ReleaseReadinessGate {
   deploymentEnvironment: string;
   operationalReadiness: 'ready' | 'pilot_only' | 'blocked';
   commercialProductionAllowed: boolean;
+  diagnosticOnly: boolean;
+  summary: {
+    totalServices: number;
+    configuredCount: number;
+    verifiedCount: number;
+    requiredMissingCount: number;
+  };
   blockers: string[];
   services: InfrastructureServiceCheck[];
   checkedAt: string;
@@ -293,12 +300,25 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       ? 'blocked'
       : 'pilot_only';
 
+  const configuredCount = services.filter((s) => s.canonicalStatus !== 'NOT_CONFIGURED').length;
+  const verifiedCount = services.filter((s) => s.canonicalStatus === 'CONNECTED_VERIFIED').length;
+  const requiredMissingCount = services.filter(
+    (s) => s.requiredForCommercial && s.canonicalStatus === 'NOT_CONFIGURED'
+  ).length;
+
   return {
     mode,
     releaseChannel,
     deploymentEnvironment,
     operationalReadiness,
     commercialProductionAllowed,
+    diagnosticOnly: !live,
+    summary: {
+      totalServices: services.length,
+      configuredCount,
+      verifiedCount,
+      requiredMissingCount,
+    },
     blockers,
     services,
     checkedAt: nowIso,

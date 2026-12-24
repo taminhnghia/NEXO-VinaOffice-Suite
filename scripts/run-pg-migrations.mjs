@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import pg from 'pg';
@@ -40,7 +41,7 @@ try {
       checksum VARCHAR(64) NOT NULL
     )
   `);
-  const applied = (await pool.query('SELECT version, applied_at FROM schema_migrations ORDER BY version ASC')).rows;
+  const applied = (await pool.query('SELECT version, applied_at, checksum FROM schema_migrations ORDER BY version ASC')).rows;
 
   if (cmd === '--status') {
     console.log(JSON.stringify({ ok: true, applied, available: files.map((f) => f.replace(/\.sql$/, '')) }, null, 2));
@@ -51,8 +52,23 @@ try {
       const version = f.replace(/\.sql$/, '');
       if (done.has(version)) continue;
       const sql = fs.readFileSync(path.join(dir, f), 'utf8');
-      await pool.query(sql);
-      ran.push(version);
+      const checksum = crypto.createHash('sha256').update(sql).digest('hex').slice(0, 32);
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(sql);
+        await client.query(
+          'INSERT INTO schema_migrations (version, checksum) VALUES ($1, $2) ON CONFLICT (version) DO UPDATE SET checksum = EXCLUDED.checksum',
+          [version, checksum]
+        );
+        await client.query('COMMIT');
+        ran.push({ version, checksum });
+      } catch (err) {
+        try { await client.query('ROLLBACK'); } catch { /* ignore */ }
+        throw err;
+      } finally {
+        client.release();
+      }
     }
     console.log(JSON.stringify({ ok: true, action: 'up', ran }, null, 2));
   } else if (cmd === '--down') {
@@ -63,8 +79,19 @@ try {
       const downFile = path.join(dir, `${last.version}_down.sql`);
       if (!fs.existsSync(downFile)) throw new Error(`Missing rollback file: ${downFile}`);
       const sql = fs.readFileSync(downFile, 'utf8');
-      await pool.query(sql);
-      console.log(JSON.stringify({ ok: true, action: 'down', rolledBack: last.version }, null, 2));
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(sql);
+        await client.query('DELETE FROM schema_migrations WHERE version = $1', [last.version]);
+        await client.query('COMMIT');
+        console.log(JSON.stringify({ ok: true, action: 'down', rolledBack: last.version }, null, 2));
+      } catch (err) {
+        try { await client.query('ROLLBACK'); } catch { /* ignore */ }
+        throw err;
+      } finally {
+        client.release();
+      }
     }
   } else {
     throw new Error(`Unknown flag: ${cmd} (use --status, --up, or --down)`);

@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Frozen Lockfile, Lint, Test, Build & Migration Check
+    name: Frozen Lockfile, Metadata, Lint, Test, Build & Migration Check
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -34,11 +34,14 @@ jobs:
       - name: Install dependencies (frozen bun.lock)
         run: bun install --frozen-lockfile
 
+      - name: Validate release metadata consistency
+        run: node scripts/validate-release-metadata.mjs
+
       - name: Generate & verify API security inventory (0 unclassified)
         run: node scripts/generate-api-inventory.mjs
 
-      - name: Validate release metadata consistency
-        run: node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));const v=JSON.parse(fs.readFileSync('version.json','utf8'));const pv=JSON.parse(fs.readFileSync('public/version.json','utf8'));if(p.version!==v.version||v.version!==pv.version){console.error('Version mismatch:',p.version,v.version,pv.version);process.exit(1);}console.log('Version aligned:',v.version,'build #'+v.buildNumber);"
+      - name: Audit frontend fetch calls
+        run: node scripts/audit-client-fetches.mjs
 
       - name: TypeScript type check
         run: bun run lint
@@ -50,13 +53,15 @@ jobs:
         run: bun run build
 
       - name: Migration dry-run check (non-destructive)
-        run: node scripts/migrate-json-modules.mjs --dry-run > /tmp/migration-dryrun.json && test -s /tmp/migration-dryrun.json
+        run: |
+          node scripts/migrate-json-modules.mjs --dry-run > /tmp/migration-dryrun.json
+          test -s /tmp/migration-dryrun.json
 
       - name: Verify PostgreSQL migration CLI syntax & status
         run: node scripts/run-pg-migrations.mjs --status
 
   postgres-redis-integration:
-    name: PostgreSQL 16 & Redis 7 Migration Verification
+    name: PostgreSQL 16 & Redis 7 Integration Verification
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -98,7 +103,7 @@ jobs:
       - name: Install dependencies (frozen bun.lock)
         run: bun install --frozen-lockfile
 
-      - name: Apply migrations 001 -> 002 -> 003 against CI PostgreSQL
+      - name: Apply migrations 001 -> 002 -> 003 and verify ledger checksums
         env:
           DATABASE_URL: postgresql://nexo:nexo_ci_password@127.0.0.1:5432/nexo_ci
           PG_SSL: 'false'
@@ -106,8 +111,14 @@ jobs:
           node scripts/run-pg-migrations.mjs --up
           node scripts/run-pg-migrations.mjs --status
 
+      - name: Verify Redis Lua CAS, lock, unlock & expiry integration
+        env:
+          CI_REDIS_HOST: 127.0.0.1
+          CI_REDIS_PORT: '6379'
+        run: node scripts/verify-redis-ci.mjs
+
   firebase-emulator-check:
-    name: Java 17 & Firestore Rules Check
+    name: Java 17 & Firebase Firestore Emulator Rules Check
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -124,9 +135,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Validate Firestore rules draft presence & Java runtime
+      - name: Run Firestore security rules structural & emulator check
         run: |
           java -version
-          test -s docs/firestore.rules.v2.13.draft
-          test -s firestore.rules
-          echo "Java 17 & Firestore rules files verified."
+          node scripts/verify-firestore-rules.mjs
+          npx --yes firebase-tools@13 emulators:exec --only firestore --project demo-nexo-ci --config firebase.ci.json "node scripts/test-firestore-emulator.mjs"
