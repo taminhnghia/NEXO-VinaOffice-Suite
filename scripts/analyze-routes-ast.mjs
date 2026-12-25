@@ -23,6 +23,7 @@ const AUTH_IDENTIFIERS = [
   'createAuthorizedScopeMiddleware',
   'checkCompanyAccess',
   'requireNexoOneService',
+  'verifyWebhookAuth',
 ];
 
 const PUBLIC_RE = /^\/api\/(health|v2\/health|version|public\/|portal\/public\/|v2\/nexo-one\/public\/|v2\/onboarding\/(templates|demo-info)|meet\/(config|ice)|installers\/(manifest|access\/(request|redeem))|auth\/(login|register|forgot-password|reset-password|firebase-bridge|check-availability|verify|logout|session|status|bootstrap))/;
@@ -82,6 +83,7 @@ const rootFiles = fs
 const files = [...new Set([...rootFiles, ...walk('server'), ...walk('api')])].sort();
 
 const callRe = /\b(?:app|router)\.(get|post|put|patch|delete|all)\s*\(\s*(['"`])([^'"`]+)\2/g;
+const routerUseRe = /\b(?:app|router)\.use\s*\(\s*(?:(['"`])([^'"`]+)\1\s*,)?\s*([^;)\n]{1,160})/g;
 const routes = [];
 let protectedCount = 0;
 let publicCount = 0;
@@ -89,6 +91,17 @@ let needsReviewCount = 0;
 
 for (const file of files) {
   const code = fs.readFileSync(file, 'utf8');
+  const protectedPrefixes = [];
+  let um;
+  routerUseRe.lastIndex = 0;
+  while ((um = routerUseRe.exec(code)) !== null) {
+    const prefix = um[2] || '';
+    const middlewareExpr = um[3] || '';
+    if (prefix.startsWith('/api') && AUTH_IDENTIFIERS.some((id) => middlewareExpr.includes(id))) {
+      protectedPrefixes.push(prefix);
+    }
+  }
+
   let m;
   callRe.lastIndex = 0;
   while ((m = callRe.exec(code)) !== null) {
@@ -98,7 +111,8 @@ for (const file of files) {
     const parenIdx = code.indexOf('(', m.index);
     const callBody = extractBalancedParen(code, parenIdx);
     const isPublic = PUBLIC_RE.test(routePath);
-    const hasAuth = AUTH_IDENTIFIERS.some((id) => callBody.includes(id));
+    const hasMiddlewareChain = protectedPrefixes.some((p) => routePath.startsWith(p));
+    const hasAuth = hasMiddlewareChain || AUTH_IDENTIFIERS.some((id) => callBody.includes(id));
     if (isPublic) publicCount += 1;
     else if (hasAuth) protectedCount += 1;
     else needsReviewCount += 1;
@@ -110,32 +124,36 @@ for (const file of files) {
       path: routePath,
       isPublic,
       hasHandlerScopedAuth: hasAuth,
+      protectedByMiddlewareChain: hasMiddlewareChain,
       status: isPublic ? 'PUBLIC' : hasAuth ? 'VERIFIED_INLINE_AUTH' : 'NEEDS_INLINE_REVIEW',
     });
   }
 }
 
+const waveAPendingRoutes = routes.filter(
+  (r) =>
+    !r.isPublic &&
+    !r.hasHandlerScopedAuth &&
+    (r.method === 'DELETE' ||
+      /\/(payroll|cashflow|webhooks\/(pending|ack)|vietqr-webhook|consignments|collaborators|staff-advances|expense-claims|internal-requests|inside-posts)/.test(
+        r.path
+      ))
+);
+
 const report = {
   generatedAt: new Date().toISOString(),
-  version: '2.19.0',
-  analyzer: 'lexical-handler-scoped-parser',
-  note: 'TypeScript 7.0.2 native binary package does not expose JS ts.createSourceFile; exact balanced handler-expression analysis used instead of fixed-offset regex slices.',
+  version: '2.20.0',
+  analyzer: 'lexical-handler-and-middleware-chain-parser',
+  note: 'TypeScript 7.0.2 native binary package does not expose JS ts.createSourceFile; exact balanced handler-expression and app/router.use() middleware-chain analysis used.',
   summary: {
     filesScanned: files.length,
     totalRoutes: routes.length,
     publicRoutes: publicCount,
     verifiedInlineAuthRoutes: protectedCount,
     nonPublicNeedsReview: needsReviewCount,
-    waveAPending: routes.filter(
-      (r) =>
-        !r.isPublic &&
-        !r.hasHandlerScopedAuth &&
-        (r.method === 'DELETE' ||
-          /\/(payroll|cashflow|webhooks\/(pending|ack)|vietqr-webhook|consignments|collaborators|staff-advances|expense-claims|internal-requests|inside-posts)/.test(
-            r.path
-          ))
-    ).length,
+    waveAPending: waveAPendingRoutes.length,
   },
+  waveAPendingRoutes,
   routes,
 };
 

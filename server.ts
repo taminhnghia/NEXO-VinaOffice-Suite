@@ -5735,7 +5735,8 @@ function getDefaultInternalRequests(): StoredInternalRequest[] {
 
 const VALID_REQ_CATS = new Set(['leave', 'advance_payment', 'procurement', 'overtime']);
 
-app.get('/api/internal-requests', (_req, res) => {
+app.get('/api/internal-requests', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const items = readJsonFile<StoredInternalRequest[]>(
     INTERNAL_REQUESTS_FILE,
     getDefaultInternalRequests()
@@ -5744,6 +5745,14 @@ app.get('/api/internal-requests', (_req, res) => {
 });
 
 app.post('/api/internal-requests', (req, res) => {
+  const session = requireMemberSession(req, res);
+  if (!session) return;
+  const hdrTenant = String(req.header('x-tenant-id') || '').trim();
+  const bodyTenant = String(req.body?.tenantId || '').trim();
+  if (hdrTenant && bodyTenant && hdrTenant !== bodyTenant) {
+    res.status(400).json({ error: 'Xung đột phạm vi tenantId giữa header và body.' });
+    return;
+  }
   const body = req.body || {};
   const title = String(body.title || '').trim().slice(0, 160);
   if (!title) {
@@ -15621,12 +15630,21 @@ function getDefaultConsignments() {
   ];
 }
 
-app.get('/api/consignments', (_req, res) => {
+app.get('/api/consignments', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const items = readJsonFile(CONSIGNMENTS_FILE, getDefaultConsignments());
   res.json({ items });
 });
 
 app.post('/api/consignments', (req, res) => {
+  const session = requireMemberSession(req, res);
+  if (!session) return;
+  const hdrTenant = String(req.header('x-tenant-id') || '').trim();
+  const bodyTenant = String(req.body?.tenantId || '').trim();
+  if (hdrTenant && bodyTenant && hdrTenant !== bodyTenant) {
+    res.status(400).json({ error: 'Xung đột phạm vi tenantId giữa header và body.' });
+    return;
+  }
   const body = req.body || {};
   const partnerName = String(body.partnerName || '').trim().slice(0, 120);
   const partnerPhone = String(body.partnerPhone || '').trim().slice(0, 30);
@@ -16602,12 +16620,15 @@ function getDefaultCollaborators() {
   ];
 }
 
-app.get('/api/collaborators', (_req, res) => {
+app.get('/api/collaborators', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const items = readJsonFile(COLLABORATORS_FILE, getDefaultCollaborators());
   res.json({ items });
 });
 
 app.post('/api/collaborators', (req, res) => {
+  const session = requireMemberSession(req, res);
+  if (!session) return;
   const body = req.body || {};
   const name = String(body.name || '').trim().slice(0, 80);
   const phone = String(body.phone || '').trim().slice(0, 24);
@@ -16637,6 +16658,8 @@ app.post('/api/collaborators', (req, res) => {
 });
 
 app.post('/api/collaborators/:id/orders', (req, res) => {
+  const session = requireMemberSession(req, res);
+  if (!session) return;
   const { id } = req.params;
   const body = req.body || {};
   const orderAmountVnd = Math.max(0, Math.round(Number(body.orderAmountVnd) || 0));
@@ -16977,12 +17000,15 @@ function getDefaultStaffAdvances() {
   ];
 }
 
-app.get('/api/staff-advances', (_req, res) => {
+app.get('/api/staff-advances', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const items = readJsonFile(STAFF_ADVANCES_FILE, getDefaultStaffAdvances());
   res.json({ items });
 });
 
 app.post('/api/staff-advances', (req, res) => {
+  const session = requireMemberSession(req, res);
+  if (!session) return;
   const body = req.body || {};
   const staffName = String(body.staffName || '').trim().slice(0, 80);
   const purpose = String(body.purpose || '').trim().slice(0, 200);
@@ -17040,15 +17066,21 @@ app.post('/api/staff-advances/:id/approve', (req, res) => {
 });
 
 app.post('/api/staff-advances/:id/reconcile', (req, res) => {
+  const session = requireManagerSession(req, res);
+  if (!session) return;
   const { id } = req.params;
   const actualSpentVnd = Math.max(0, Math.round(Number(req.body?.actualSpentVnd) || 0));
   const receiptNote = String(req.body?.receiptNote || '').trim().slice(0, 200);
-  const actorName = String(req.body?.actorName || 'Kế toán').trim().slice(0, 80);
+  const actorName = String(req.body?.actorName || session.payload.sub || 'Kế toán').trim().slice(0, 80);
 
   const list = readJsonFile<Array<Record<string, unknown>>>(STAFF_ADVANCES_FILE, getDefaultStaffAdvances());
   const adv = list.find((a) => String(a.id) === id);
   if (!adv) {
     res.status(404).json({ error: 'Không tìm thấy phiếu tạm ứng.' });
+    return;
+  }
+  if (adv.status === 'reconciled') {
+    res.status(409).json({ error: 'Phiếu tạm ứng này đã được quyết toán trước đó.' });
     return;
   }
   const requested = Number(adv.requestedVnd) || 0;
@@ -18729,11 +18761,20 @@ function getExpenseClaims(): StoredExpenseClaim[] {
   return seeded;
 }
 
-app.get('/api/expense-claims', (_req, res) => {
+app.get('/api/expense-claims', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   res.json({ items: getExpenseClaims() });
 });
 
 app.post('/api/expense-claims', (req, res) => {
+  const session = requireMemberSession(req, res);
+  if (!session) return;
+  const hdrTenant = String(req.header('x-tenant-id') || '').trim();
+  const bodyTenant = String(req.body?.tenantId || '').trim();
+  if (hdrTenant && bodyTenant && hdrTenant !== bodyTenant) {
+    res.status(400).json({ error: 'Xung đột phạm vi tenantId giữa header và body.' });
+    return;
+  }
   const b = (req.body || {}) as Record<string, unknown>;
   const title = String(b.title || '').trim().slice(0, 180);
   const amountVnd = Math.round(Number(b.amountVnd) || 0);

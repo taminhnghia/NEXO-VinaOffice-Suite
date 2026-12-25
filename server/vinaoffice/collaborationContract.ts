@@ -15,6 +15,8 @@ export interface VinaOfficeCollaborationStatus {
     rbacCompanyScopedSharing: boolean;
     erpWorkflowBridge: boolean;
     pollingFallbackEnabled: boolean;
+    signedFileAccess: boolean;
+    tenantCacheIsolationOnSwitch: boolean;
   };
   erpLinkDomains: Array<'customer' | 'supplier' | 'employee' | 'project' | 'contract' | 'order' | 'invoice'>;
   unifiedWorkspaceFeatures: string[];
@@ -35,11 +37,10 @@ export function buildVinaOfficeCollaborationStatus(params: {
       'vinaslide',
       'vinapdf',
       'vinachat',
-      'vinameet',
-      'vinatask_calendar',
-      'approvals',
-      'vinavault_knowledge',
-      'erp_sync_bridge',
+      'vinabook',
+      'vinatask',
+      'vinavault',
+      'vinaboard',
     ],
     storageBackend: params.storageBackend,
     persistentDocumentStorage: params.objectStorageConfigured || params.storageBackend === 'postgres',
@@ -58,6 +59,8 @@ export function buildVinaOfficeCollaborationStatus(params: {
       rbacCompanyScopedSharing: true,
       erpWorkflowBridge: true,
       pollingFallbackEnabled: true,
+      signedFileAccess: true,
+      tenantCacheIsolationOnSwitch: true,
     },
     erpLinkDomains: ['customer', 'supplier', 'employee', 'project', 'contract', 'order', 'invoice'],
     unifiedWorkspaceFeatures: [

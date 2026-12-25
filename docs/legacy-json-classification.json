@@ -1,208 +1,223 @@
 {
-  "generatedAt": "2026-12-23T08:30:20.581Z",
-  "version": "2.14.0",
+  "generatedAt": "2026-12-25T15:19:31.731Z",
+  "version": "2.20.0",
   "summary": {
-    "authoritative_business": {
-      "fileCount": 25,
-      "readCalls": 420,
-      "writeCalls": 379
+    "transactional_business": {
+      "fileCount": 26,
+      "readCalls": 429,
+      "writeCalls": 388
     },
-    "config_or_fixture": {
+    "master_data": {
+      "fileCount": 2,
+      "readCalls": 3,
+      "writeCalls": 5
+    },
+    "configuration": {
       "fileCount": 1,
       "readCalls": 0,
       "writeCalls": 1
     },
-    "cache_or_session": {
+    "cache": {
       "fileCount": 0,
       "readCalls": 0,
       "writeCalls": 0
     },
-    "v2_adapter_or_mixed": {
-      "fileCount": 4,
-      "readCalls": 9,
-      "writeCalls": 13
+    "audit_logs": {
+      "fileCount": 1,
+      "readCalls": 0,
+      "writeCalls": 1
+    },
+    "temporary_data": {
+      "fileCount": 0,
+      "readCalls": 0,
+      "writeCalls": 0
+    },
+    "static_resources": {
+      "fileCount": 0,
+      "readCalls": 0,
+      "writeCalls": 0
     }
   },
-  "totalReadCalls": 429,
-  "totalWriteCalls": 393,
+  "totalReadCalls": 432,
+  "totalWriteCalls": 395,
   "perFile": [
     {
       "file": "server.ts",
-      "bucket": "authoritative_business",
-      "readCalls": 416,
+      "bucket": "transactional_business",
+      "readCalls": 417,
       "writeCalls": 351
     },
     {
       "file": "server/ai/copilotRoutes.ts",
-      "bucket": "v2_adapter_or_mixed",
+      "bucket": "transactional_business",
       "readCalls": 2,
       "writeCalls": 3
     },
     {
       "file": "server/billing/billingRoutes.ts",
-      "bucket": "v2_adapter_or_mixed",
-      "readCalls": 4,
-      "writeCalls": 5
+      "bucket": "transactional_business",
+      "readCalls": 6,
+      "writeCalls": 7
     },
     {
       "file": "server/masterData/masterDataRoutes.ts",
-      "bucket": "v2_adapter_or_mixed",
+      "bucket": "master_data",
       "readCalls": 1,
       "writeCalls": 1
     },
     {
       "file": "server/tenants/tenantRoutes.ts",
-      "bucket": "v2_adapter_or_mixed",
+      "bucket": "master_data",
       "readCalls": 2,
       "writeCalls": 4
     },
     {
       "file": "serverErpCashRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverErpCatalogPricingRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "audit_logs",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverErpChainFinanceRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverErpChainRetailRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverErpDeliveryOpsRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverErpDmsGovRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverErpEnterpriseRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverErpExtendedRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverErpHrProfileRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverErpIntelligenceRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 1,
       "writeCalls": 1
     },
     {
       "file": "serverErpMarketingAttendanceRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverErpProcSalesProRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverErpProductivityRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 1,
       "writeCalls": 1
     },
     {
       "file": "serverErpRbacDemoRoutes.ts",
-      "bucket": "config_or_fixture",
+      "bucket": "configuration",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverErpRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 1,
       "writeCalls": 2
     },
     {
       "file": "serverErpStoreOmniRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverErpSupplyChainRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverErpWmsAcctProRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverInstallersRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverNexoApexRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverNexoFrontierRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverNexoHorizonRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 1
     },
     {
       "file": "serverNexoTier1Routes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 1,
       "writeCalls": 2
     },
     {
       "file": "serverPosChainProRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 2
     },
     {
       "file": "serverWms3plRoutes.ts",
-      "bucket": "authoritative_business",
+      "bucket": "transactional_business",
       "readCalls": 0,
       "writeCalls": 2
     }

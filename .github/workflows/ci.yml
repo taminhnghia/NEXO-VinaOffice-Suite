@@ -38,7 +38,9 @@ jobs:
         run: node scripts/validate-release-metadata.mjs
 
       - name: Generate & verify API security inventory (0 unclassified)
-        run: node scripts/generate-api-inventory.mjs
+        run: |
+          node scripts/generate-api-inventory.mjs
+          node scripts/analyze-routes-ast.mjs
 
       - name: Audit frontend fetch calls
         run: node scripts/audit-client-fetches.mjs
@@ -140,3 +142,51 @@ jobs:
           java -version
           node scripts/verify-firestore-rules.mjs
           npx --yes firebase-tools@13 emulators:exec --only firestore --project demo-nexo-ci --config firebase.ci.json "node scripts/test-firestore-emulator.mjs"
+
+  playwright-e2e:
+    name: Playwright Browser E2E (Desktop, Tablet, Mobile)
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Bun 1.4.5
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+
+      - name: Install dependencies (frozen bun.lock)
+        run: bun install --frozen-lockfile
+
+      - name: Install Playwright Chromium binary
+        run: npx --yes playwright install --with-deps chromium
+
+      - name: Build production bundle & run Playwright E2E against isolated server
+        env:
+          NEXO_RELEASE_MODE: DEMO
+          E2E_BASE_URL: http://127.0.0.1:3000
+        run: |
+          bun run build
+          NODE_ENV=production npx tsx server.ts > /tmp/nexo-e2e.log 2>&1 &
+          SERVER_PID=$!
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3000/api/health && break; sleep 1; done
+          npx --yes playwright test --reporter=html || TEST_RC=$?
+          kill $SERVER_PID || true
+          exit ${TEST_RC:-0}
+
+      - name: Upload Playwright HTML report, screenshots & traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-artifacts
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+

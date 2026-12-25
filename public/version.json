@@ -1,14 +1,26 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.19.0",
-  "buildNumber": 550,
-  "releaseDate": "2026-12-24",
+  "version": "2.20.0",
+  "buildNumber": 650,
+  "releaseDate": "2026-12-25",
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "taminhnghia/NEXO-VinaOffice-Suite",
   "commitSha": "8fe063d822da32a0082821e712848500a47ca647",
-  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v2.19.0",
+  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v2.20.0",
   "history": [
+    {
+      "version": "2.20.0",
+      "date": "2026-12-25",
+      "title": "NEXO Business OS V2.20.0 (Super Mega 560–650): Khép kín Wave A, Hạ tầng V6, Adapter R2/Resend/Redis & CI Playwright",
+      "highlights": [
+        "MEGA 560–570: Gia cố toàn bộ 12 route Wave A còn lại (internal-requests, consignments, collaborators, staff-advances/reconcile, expense-claims) kèm kiểm tra xung đột tenantId và chống quyết toán trùng 409 — đưa waveAPending về 0. Nâng cấp trình quét lexical nhận diện chuỗi middleware app/router.use().",
+        "MEGA 580: Nâng cấp Trung tâm Thiết lập Hạ tầng lên V6 với trình hướng dẫn tương tác 12 bước (Vercel → Realtime), nút sao chép biến môi trường, định dạng mẫu an toàn, hướng dẫn từng bước tiếng Việt và đầu việc cho chủ sở hữu.",
+        "MEGA 590–600: Mở rộng phân loại JSON legacy sang 7 nhóm quản trị, thêm lớp thu hồi phiên bền vững Upstash Redis, adapter lưu trữ riêng tư Cloudflare R2/S3 (signed URL, MIME/dung lượng/chặn path traversal/cô lập tenant) và adapter email giao dịch Resend (retry, log che email, từ chối an toàn khi chưa cấu hình).",
+        "MEGA 610–630: Bổ sung báo cáo Actual vs Budget tách biệt tuyệt đối kế hoạch AOP 2027 và số liệu thực tế cho ROAR Coffee, cùng hợp đồng VinaOffice 9 ứng dụng bền vững hỗ trợ signed file access và xóa cache khi đổi tenant.",
+        "MEGA 640–650: Bổ sung job CI Playwright (desktop/tablet/mobile, xuất HTML report/screenshot/trace), mở rộng kiểm thử tự động V2.20.0, mở rộng verify-release.mjs kiểm tra trực tiếp cả 12 route Wave A và phát hành đủ 16 báo cáo V2.20.0."
+      ]
+    },
     {
       "version": "2.19.0",
       "date": "2026-12-24",

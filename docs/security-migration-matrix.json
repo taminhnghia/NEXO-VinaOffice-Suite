@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T16:00:40.679Z",
+  "generatedAt": "2026-12-25T15:19:28.316Z",
   "version": "2.19.0",
   "zeroTrustEnforceAllReady": false,
   "waves": {
@@ -287,7 +287,7 @@
       ]
     },
     "waveC_authenticatedUtility": {
-      "count": 265,
+      "count": 253,
       "routes": [
         {
           "method": "GET",
@@ -838,20 +838,6 @@
         {
           "method": "POST",
           "path": "/api/sop-workflows/:id/advance",
-          "file": "server.ts",
-          "risk": "medium",
-          "classification": "authenticated"
-        },
-        {
-          "method": "GET",
-          "path": "/api/internal-requests",
-          "file": "server.ts",
-          "risk": "medium",
-          "classification": "authenticated"
-        },
-        {
-          "method": "POST",
-          "path": "/api/internal-requests",
           "file": "server.ts",
           "risk": "medium",
           "classification": "authenticated"
@@ -1467,20 +1453,6 @@
         },
         {
           "method": "GET",
-          "path": "/api/consignments",
-          "file": "server.ts",
-          "risk": "medium",
-          "classification": "authenticated"
-        },
-        {
-          "method": "POST",
-          "path": "/api/consignments",
-          "file": "server.ts",
-          "risk": "medium",
-          "classification": "authenticated"
-        },
-        {
-          "method": "GET",
           "path": "/api/packing/sessions",
           "file": "server.ts",
           "risk": "medium",
@@ -1614,27 +1586,6 @@
         },
         {
           "method": "GET",
-          "path": "/api/collaborators",
-          "file": "server.ts",
-          "risk": "medium",
-          "classification": "authenticated"
-        },
-        {
-          "method": "POST",
-          "path": "/api/collaborators",
-          "file": "server.ts",
-          "risk": "medium",
-          "classification": "authenticated"
-        },
-        {
-          "method": "POST",
-          "path": "/api/collaborators/:id/orders",
-          "file": "server.ts",
-          "risk": "medium",
-          "classification": "authenticated"
-        },
-        {
-          "method": "GET",
           "path": "/api/ad-spend",
           "file": "server.ts",
           "risk": "medium",
@@ -1664,27 +1615,6 @@
         {
           "method": "POST",
           "path": "/api/fixed-assets/:id/maintenance",
-          "file": "server.ts",
-          "risk": "medium",
-          "classification": "authenticated"
-        },
-        {
-          "method": "GET",
-          "path": "/api/staff-advances",
-          "file": "server.ts",
-          "risk": "medium",
-          "classification": "authenticated"
-        },
-        {
-          "method": "POST",
-          "path": "/api/staff-advances",
-          "file": "server.ts",
-          "risk": "medium",
-          "classification": "authenticated"
-        },
-        {
-          "method": "POST",
-          "path": "/api/staff-advances/:id/reconcile",
           "file": "server.ts",
           "risk": "medium",
           "classification": "authenticated"
@@ -1811,20 +1741,6 @@
         {
           "method": "POST",
           "path": "/api/maintenance-cycles/:id/complete",
-          "file": "server.ts",
-          "risk": "medium",
-          "classification": "authenticated"
-        },
-        {
-          "method": "GET",
-          "path": "/api/expense-claims",
-          "file": "server.ts",
-          "risk": "medium",
-          "classification": "authenticated"
-        },
-        {
-          "method": "POST",
-          "path": "/api/expense-claims",
           "file": "server.ts",
           "risk": "medium",
           "classification": "authenticated"

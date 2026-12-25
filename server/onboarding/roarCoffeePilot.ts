@@ -96,7 +96,7 @@ export const ROAR_COFFEE_IMPORT_SCHEMAS: RoarCoffeeSheetSchema[] = [
 export function buildRoarCoffeeTemplateWorkbookBuffer(): Buffer {
   const wb = XLSX.utils.book_new();
   const guideRows = [
-    ['NEXO Business OS V2.19.0 — ROAR Coffee FMCG Pilot Import Template'],
+    ['NEXO Business OS V2.20.0 — ROAR Coffee FMCG Pilot Import Template'],
     ['Contains Financial Data', 'NO (EMPTY SCHEMA ONLY)'],
     ['Auto-Seed Enabled', 'FALSE'],
     ['Supported Channels', ROAR_COFFEE_CHANNELS.join(', ')],
@@ -551,6 +551,93 @@ export function buildRoarCoffeeAop2027Scenarios(params?: {
     channelMixTargets,
     noticeVi:
       'Đây là kịch bản ngân sách kế hoạch AOP 2027 (chỉ dùng lập mục tiêu, không phải số liệu thực tế đã hạch toán).',
+  };
+}
+
+export interface RoarActualVsBudgetReport {
+  ok: true;
+  fiscalYear: 2027;
+  mixedData: false;
+  hasActualTransactions: boolean;
+  currency: 'VND';
+  budget: {
+    revenueTargetVnd: number;
+    cogsBudgetVnd: number;
+    grossProfitTargetVnd: number;
+    opexEnvelopeVnd: number;
+    cogsPercent: number;
+  };
+  actuals: {
+    revenueVnd: number;
+    cogsVnd: number;
+    grossProfitVnd: number;
+    opexVnd: number;
+  };
+  variance: {
+    revenueVarianceVnd: number;
+    cogsVarianceVnd: number;
+    grossProfitVarianceVnd: number;
+    opexVarianceVnd: number;
+  };
+  noticeVi: string;
+}
+
+/**
+ * Compares posted real ledger totals against AOP 2027 planning targets.
+ * Forecast/budget and posted actuals are strictly isolated (`mixedData: false`).
+ */
+export function buildRoarCoffeeActualVsBudgetReport(params: {
+  revenueTargetVnd?: number;
+  cogsPercent?: number;
+  opexPercent?: number;
+  actualRevenueVnd?: number;
+  actualCogsVnd?: number;
+  actualOpexVnd?: number;
+  actualTransactionCount?: number;
+}): RoarActualVsBudgetReport {
+  const budgetScenario = buildRoarCoffeeAop2027Scenarios({
+    revenueTargetVnd: params.revenueTargetVnd,
+    cogsPercent: params.cogsPercent,
+    opexPercent: params.opexPercent,
+  });
+  const actualRevenueVnd = Math.max(0, Math.round(Number(params.actualRevenueVnd ?? 0)));
+  const actualCogsVnd = Math.max(0, Math.round(Number(params.actualCogsVnd ?? 0)));
+  const actualOpexVnd = Math.max(0, Math.round(Number(params.actualOpexVnd ?? 0)));
+  const actualGrossProfitVnd = actualRevenueVnd - actualCogsVnd;
+  const hasActualTransactions =
+    Number(params.actualTransactionCount ?? 0) > 0 ||
+    actualRevenueVnd > 0 ||
+    actualCogsVnd > 0 ||
+    actualOpexVnd > 0;
+
+  return {
+    ok: true,
+    fiscalYear: 2027,
+    mixedData: false,
+    hasActualTransactions,
+    currency: 'VND',
+    budget: {
+      revenueTargetVnd: budgetScenario.revenueTargetVnd,
+      cogsBudgetVnd: budgetScenario.annualCogsBudgetVnd,
+      grossProfitTargetVnd: budgetScenario.annualGrossProfitTargetVnd,
+      opexEnvelopeVnd: budgetScenario.annualOpexEnvelopeVnd,
+      cogsPercent: budgetScenario.cogsPercent,
+    },
+    actuals: {
+      revenueVnd: actualRevenueVnd,
+      cogsVnd: actualCogsVnd,
+      grossProfitVnd: actualGrossProfitVnd,
+      opexVnd: actualOpexVnd,
+    },
+    variance: {
+      revenueVarianceVnd: actualRevenueVnd - budgetScenario.revenueTargetVnd,
+      cogsVarianceVnd: actualCogsVnd - budgetScenario.annualCogsBudgetVnd,
+      grossProfitVarianceVnd: actualGrossProfitVnd - budgetScenario.annualGrossProfitTargetVnd,
+      opexVarianceVnd: actualOpexVnd - budgetScenario.annualOpexEnvelopeVnd,
+    },
+    noticeVi: hasActualTransactions
+      ? 'Báo cáo tách biệt tuyệt đối giữa số liệu đã hạch toán (actuals) và kế hoạch AOP 2027 (budget).'
+      : 'Chưa có bút toán thực tế phát sinh; cột actuals giữ đúng 0đ và không trộn số liệu kế hoạch AOP 2027.',
   };
 }
 

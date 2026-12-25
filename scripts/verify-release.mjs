@@ -300,6 +300,32 @@ async function run() {
     );
   }
 
+  for (const [method, ep] of [
+    ['GET', '/api/internal-requests'],
+    ['POST', '/api/internal-requests'],
+    ['GET', '/api/consignments'],
+    ['POST', '/api/consignments'],
+    ['GET', '/api/collaborators'],
+    ['POST', '/api/collaborators'],
+    ['POST', '/api/collaborators/test-id/orders'],
+    ['GET', '/api/staff-advances'],
+    ['POST', '/api/staff-advances'],
+    ['POST', '/api/staff-advances/test-id/reconcile'],
+    ['GET', '/api/expense-claims'],
+    ['POST', '/api/expense-claims'],
+    ['GET', '/api/v2/platform-admin/providers/status'],
+    ['GET', '/api/v2/vinaoffice/storage-policy'],
+    ['POST', '/api/v2/onboarding/templates/roar_coffee_fmcg/actual-vs-budget'],
+  ]) {
+    results.push(
+      await check(`V2.20 auth gate ${method} ${ep}`, async () => {
+        const res = await fetch(`${baseUrl}${ep}`, { method });
+        if (res.status !== 401) throw new Error(`Expected 401, got ${res.status}`);
+        return 'HTTP 401 protected';
+      })
+    );
+  }
+
   const failed = results.filter((x) => !x).length;
   console.log(`\nSummary: ${results.length - failed}/${results.length} checks passed.`);
   process.exit(failed > 0 ? 1 : 0);

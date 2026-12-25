@@ -109,7 +109,7 @@ test('MEGA 390: Infrastructure Setup Center V4 redacts secrets and blocks unveri
   assert.equal(redacted.includes('re_1234567890abcd'), false);
 
   const report = await inspectInfrastructureReadiness({ liveProbe: false });
-  assert.equal(report.version, 'v5');
+  assert.equal(report.version, 'v6');
   assert.equal(report.secretNeverExposed, true);
   assert.equal(report.services.length, 12);
   assert.equal(report.summary.totalServices, 12);

@@ -211,5 +211,44 @@ export function registerPlatformAdminRoutes(app: express.Express, deps: Platform
       sendApiError(req, res, 500, 'VINAOFFICE_STATUS_FAILED', err instanceof Error ? err.message : 'Failed to inspect collaboration status.');
     });
   });
+
+  app.get('/api/v2/platform-admin/providers/status', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    Promise.all([
+      import('../adapters/objectStorageAdapter.js'),
+      import('../adapters/emailAdapter.js'),
+    ])
+      .then(([{ resolveObjectStorageConfig }, { resolveEmailProviderStatus, getRecentEmailDeliveryLogs }]) => {
+        res.json({
+          ok: true,
+          objectStorage: resolveObjectStorageConfig(),
+          email: resolveEmailProviderStatus(),
+          recentEmailDeliveries: getRecentEmailDeliveryLogs(20),
+          realtime: deps.realtimeConfig,
+          checkedAt: new Date().toISOString(),
+        });
+      })
+      .catch((err) => {
+        sendApiError(req, res, 500, 'PROVIDERS_STATUS_FAILED', err instanceof Error ? err.message : 'Failed to inspect providers.');
+      });
+  });
+
+  app.get('/api/v2/vinaoffice/storage-policy', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    import('../adapters/objectStorageAdapter.js')
+      .then(({ resolveObjectStorageConfig }) => {
+        res.json({
+          ok: true,
+          policy: resolveObjectStorageConfig(),
+          signedUrlsRequired: true,
+          tenantIsolationPrefix: 'tenants/{tenantId}/{domain}/',
+        });
+      })
+      .catch((err) => {
+        sendApiError(req, res, 500, 'STORAGE_POLICY_FAILED', err instanceof Error ? err.message : 'Failed to inspect storage policy.');
+      });
+  });
 }
 

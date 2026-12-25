@@ -12,6 +12,7 @@ import {
 } from './onboardingService.js';
 
 import {
+  buildRoarCoffeeActualVsBudgetReport,
   buildRoarCoffeeAop2027Scenarios,
   buildRoarCoffeeTemplateWorkbookBuffer,
   ROAR_COFFEE_CHANNELS,
@@ -81,7 +82,7 @@ export function registerOnboardingRoutes(app: express.Express, deps: OnboardingR
   app.get('/api/v2/onboarding/templates/roar_coffee_fmcg/import-template.xlsx', (_req, res) => {
     const buffer = buildRoarCoffeeTemplateWorkbookBuffer();
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', 'attachment; filename="NEXO-ROAR-Coffee-FMCG-Import-Template-v2.19.0.xlsx"');
+    res.setHeader('Content-Disposition', 'attachment; filename="NEXO-ROAR-Coffee-FMCG-Import-Template-v2.20.0.xlsx"');
     res.setHeader('X-Nexo-Contains-Financial-Data', 'false');
     res.send(buffer);
   });
@@ -116,6 +117,22 @@ export function registerOnboardingRoutes(app: express.Express, deps: OnboardingR
       workingCapitalDays: Number(req.body?.workingCapitalDays),
     });
     res.json(scenario);
+  });
+
+  // Authenticated Actual vs Budget comparison (never mixes forecast and actuals)
+  app.post('/api/v2/onboarding/templates/roar_coffee_fmcg/actual-vs-budget', (req, res) => {
+    const session = deps.requireMemberSession(req, res);
+    if (!session) return;
+    const report = buildRoarCoffeeActualVsBudgetReport({
+      revenueTargetVnd: Number(req.body?.revenueTargetVnd),
+      cogsPercent: Number(req.body?.cogsPercent),
+      opexPercent: Number(req.body?.opexPercent),
+      actualRevenueVnd: Number(req.body?.actualRevenueVnd),
+      actualCogsVnd: Number(req.body?.actualCogsVnd),
+      actualOpexVnd: Number(req.body?.actualOpexVnd),
+      actualTransactionCount: Number(req.body?.actualTransactionCount),
+    });
+    res.json(report);
   });
 
   app.get('/api/v2/onboarding/status', async (req, res) => {

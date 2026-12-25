@@ -1,6 +1,8 @@
 import { checkPostgresHealth } from '../db/postgresAdapter.js';
 import { getBackupEncryptionSecret } from '../persistence/backupService.js';
 import { resolveRealtimeProviderConfig } from '../realtime/realtimeProvider.js';
+import { resolveObjectStorageConfig } from '../adapters/objectStorageAdapter.js';
+import { resolveEmailProviderStatus } from '../adapters/emailAdapter.js';
 
 export type ReleaseMode =
   | 'DEVELOPMENT'
@@ -25,33 +27,39 @@ export type CanonicalServiceState =
 
 export interface InfrastructureServiceCheck {
   id:
+    | 'vercel'
     | 'postgresql'
     | 'upstash_redis'
     | 'firebase_auth'
     | 'firestore'
-    | 'object_storage'
-    | 'email_provider'
-    | 'backup_encryption'
     | 'session_security'
-    | 'nexo_one'
+    | 'backup_encryption'
+    | 'email_provider'
+    | 'object_storage'
     | 'ai_provider'
-    | 'realtime_provider'
-    | 'payment_gateway';
+    | 'payment_gateway'
+    | 'realtime_provider';
   label: string;
   requiredForCommercial: boolean;
   status: ServiceHealthState;
   canonicalStatus: CanonicalServiceState;
   latencyMs?: number;
   lastCheckedAt: string;
+  lastVerifiedAt?: string;
   detail: string;
   setupHint: string;
   remediationVi: string;
+  ownerActionVi: string;
+  setupStepsVi: string[];
   configUrl?: string;
   serverlessCompatible: boolean;
   envVars: string[];
+  requiredEnvVars: string[];
+  optionalEnvVars: string[];
+  envVarFormatExamples: Record<string, string>;
   wizardStep: number;
   estimatedMonthlyCostTier: string;
-  lastVerifiedAt?: string;
+  deploymentEnvironment: string;
   errorDiagnosis?: string;
 }
 
@@ -64,7 +72,7 @@ function toCanonicalState(s: ServiceHealthState): CanonicalServiceState {
 }
 
 export interface ReleaseReadinessGate {
-  version: 'v5';
+  version: 'v6';
   mode: ReleaseMode;
   releaseChannel: string;
   deploymentEnvironment: string;
@@ -123,7 +131,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
   let pgLatency: number | undefined;
   let pgDetail = pgUrl
     ? 'DATABASE_URL đã khai báo (chưa chạy kiểm tra kết nối trực tiếp).'
-    : 'BLOCKED_EXTERNAL_CONFIGURATION: Chưa cấu hình DATABASE_URL (Neon / PostgreSQL).';
+    : 'BLOCKED_EXTERNAL_CONFIGURATION: Chưa cấu hình DATABASE_URL (Neon PostgreSQL).';
   if (pgUrl && live) {
     const res = await checkPostgresHealth();
     pgStatus = res.status;
@@ -139,7 +147,10 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
   const kvToken = String(process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '').trim();
   let redisStatus: ServiceHealthState = kvUrl && kvToken ? 'configured_unverified' : 'not_configured';
   let redisLatency: number | undefined;
-  let redisDetail = kvUrl && kvToken ? 'Đã cấu hình Upstash Redis REST (chưa test PING).' : 'Chưa cấu hình UPSTASH_REDIS_REST_URL / TOKEN.';
+  let redisDetail =
+    kvUrl && kvToken
+      ? 'Đã cấu hình Upstash Redis REST (chưa test PING).'
+      : 'Chưa cấu hình UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN.';
   if (kvUrl && kvToken && live) {
     const t0 = Date.now();
     try {
@@ -163,12 +174,16 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
     }
   }
 
-  // 3. Email Provider (Resend) safe live domain probe (read-only, never leaks API key)
+  // 3. Resend Email live probe (read-only domain list)
+  const emailInfo = resolveEmailProviderStatus();
   const resendKey = String(process.env.RESEND_API_KEY || '').trim();
-  const emailOk = Boolean(resendKey || process.env.EMAIL_PROVIDER_API_KEY || process.env.SMTP_HOST);
-  let emailStatus: ServiceHealthState = emailOk ? 'configured_unverified' : 'not_configured';
+  let emailStatus: ServiceHealthState = emailInfo.apiKeyConfigured || emailInfo.smtpConfigured ? 'configured_unverified' : 'not_configured';
   let emailLatency: number | undefined;
-  let emailDetail = emailOk ? 'Đã khai báo cấu hình gửi Email (chưa kiểm tra trực tiếp).' : 'Chưa cấu hình RESEND_API_KEY / EMAIL_PROVIDER_API_KEY / SMTP_HOST.';
+  let emailDetail = emailInfo.readyToSend
+    ? 'Đã khai báo RESEND_API_KEY và RESEND_FROM_EMAIL (chưa probe API).'
+    : emailInfo.apiKeyConfigured
+      ? 'Đã khai báo khóa API nhưng thiếu RESEND_FROM_EMAIL đã xác minh DNS.'
+      : 'Chưa cấu hình RESEND_API_KEY / RESEND_FROM_EMAIL.';
   if (resendKey && live) {
     const t0 = Date.now();
     try {
@@ -179,7 +194,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       });
       emailLatency = Date.now() - t0;
       if (r.ok) {
-        emailStatus = 'connected_verified';
+        emailStatus = emailInfo.verifiedSenderConfigured ? 'connected_verified' : 'configured_unverified';
         emailDetail = `Resend API xác thực thành công (${emailLatency}ms).`;
       } else {
         emailStatus = 'error';
@@ -191,12 +206,13 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
     }
   }
 
-  // 4. Gemini AI server-side probe (safe metadata check, zero prompt cost, zero key exposure)
+  // 4. Gemini AI server-side metadata probe (zero prompt cost)
   const geminiKey = String(process.env.GEMINI_API_KEY || '').trim();
-  const aiOk = Boolean(geminiKey);
-  let aiStatus: ServiceHealthState = aiOk ? 'configured_unverified' : 'not_configured';
+  let aiStatus: ServiceHealthState = geminiKey ? 'configured_unverified' : 'not_configured';
   let aiLatency: number | undefined;
-  let aiDetail = aiOk ? `Model cấu hình: ${process.env.NEXO_AI_MODEL || 'gemini-helium'} (chưa probe API).` : 'Chưa cấu hình GEMINI_API_KEY.';
+  let aiDetail = geminiKey
+    ? `Model cấu hình: ${process.env.NEXO_AI_MODEL || 'gemini-helium'} (chưa probe API).`
+    : 'Chưa cấu hình GEMINI_API_KEY.';
   if (geminiKey && live) {
     const t0 = Date.now();
     try {
@@ -220,228 +236,370 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
   }
 
   const fbConfigured = Boolean(process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID);
-  const objConfigured = Boolean(process.env.OBJECT_STORAGE_BUCKET || process.env.S3_BUCKET || process.env.R2_BUCKET);
+  const objCfg = resolveObjectStorageConfig();
   const backupOk = getBackupEncryptionSecret().length >= 16;
   const sessionSecretOk = Boolean(process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 32);
   const nexoOneOk = Boolean(process.env.NEXO_ONE_SERVICE_SECRET && process.env.NEXO_ONE_SERVICE_SECRET.trim().length >= 16);
-  const rt = resolveRealtimeProviderConfig(isVercelRuntime);
   const payOk = Boolean(process.env.NEXO_PAYMENT_WEBHOOK_SECRET || process.env.KOVA_WEBHOOK_SECRET);
+  const rt = resolveRealtimeProviderConfig(isVercelRuntime);
   const zeroTrustAll = process.env.NEXO_ZERO_TRUST_ENFORCE_ALL === 'true';
 
-  const rawServices: Array<
-    Omit<
-      InfrastructureServiceCheck,
-      'canonicalStatus' | 'wizardStep' | 'estimatedMonthlyCostTier' | 'lastVerifiedAt' | 'errorDiagnosis'
-    >
-  > = [
+  const definitions: Array<Omit<InfrastructureServiceCheck, 'canonicalStatus' | 'lastCheckedAt' | 'lastVerifiedAt' | 'deploymentEnvironment' | 'errorDiagnosis'>> = [
+    {
+      id: 'vercel',
+      wizardStep: 1,
+      label: 'Vercel Hosting & Serverless',
+      requiredForCommercial: true,
+      status: isVercelRuntime ? 'connected_verified' : 'configured_unverified',
+      detail: isVercelRuntime
+        ? `Đang chạy trên Vercel (${deploymentEnvironment}).`
+        : 'Đang chạy cục bộ / Cloud Run dev (chưa triển khai Vercel runtime).',
+      setupHint: 'Kết nối kho GitHub với Vercel, đặt Node.js 22 LTS và giữ đồng nhất Bun lockfile.',
+      remediationVi: 'Khai báo toàn bộ biến môi trường bắt buộc trong Vercel Project Settings → Environment Variables (tách riêng Preview và Production).',
+      ownerActionVi: 'Kiểm tra domain nexoerp.asia trỏ đúng dự án Vercel Production và tắt tự động public biến secret.',
+      setupStepsVi: [
+        'Đăng nhập Vercel và chọn dự án NEXO-VinaOffice-Suite.',
+        'Cấu hình Node.js Version = 22.x và Build Command = bun run build.',
+        'Thiết lập NEXO_RELEASE_MODE=PILOT trước khi mở COMMERCIAL_PRODUCTION.',
+      ],
+      configUrl: 'https://vercel.com/dashboard',
+      serverlessCompatible: true,
+      envVars: ['APP_URL', 'NEXO_RELEASE_MODE', 'NEXO_RELEASE_CHANNEL', 'NEXO_ZERO_TRUST_ENFORCE_ALL'],
+      requiredEnvVars: ['APP_URL', 'NEXO_RELEASE_MODE'],
+      optionalEnvVars: ['NEXO_RELEASE_CHANNEL', 'NEXO_ZERO_TRUST_ENFORCE_ALL'],
+      envVarFormatExamples: {
+        APP_URL: 'https://nexoerp.asia',
+        NEXO_RELEASE_MODE: 'PILOT',
+        NEXO_RELEASE_CHANNEL: 'stable',
+        NEXO_ZERO_TRUST_ENFORCE_ALL: 'false',
+      },
+      estimatedMonthlyCostTier: 'Hobby 0đ / Pro ~20 USD/tháng',
+    },
     {
       id: 'postgresql',
-      label: 'PostgreSQL (Dữ liệu nghiệp vụ chính)',
+      wizardStep: 2,
+      label: 'Neon PostgreSQL (CSDL chính)',
       requiredForCommercial: true,
       status: pgStatus,
       latencyMs: pgLatency,
-      lastCheckedAt: nowIso,
       detail: pgDetail,
-      setupHint: 'Thiết lập DATABASE_URL (Neon/managed Postgres) và chạy node scripts/run-pg-migrations.mjs --up.',
-      remediationVi: 'Tạo cơ sở dữ liệu Neon/Postgres có bật TLS, dán DATABASE_URL vào Vercel Environment Variables rồi chạy migration 001 → 003.',
+      setupHint: 'Thiết lập DATABASE_URL (Neon/Postgres có TLS) và chạy migration 001 → 003.',
+      remediationVi: 'Tạo database trên Neon (bật SSL/TLS), dán DATABASE_URL vào Vercel rồi chạy node scripts/run-pg-migrations.mjs --up.',
+      ownerActionVi: 'Cung cấp DATABASE_URL production có SSL và xác nhận test kết nối trực tiếp đạt CONNECTED_VERIFIED.',
+      setupStepsVi: [
+        'Tạo dự án Neon PostgreSQL 16 (chọn region Singapore gần Việt Nam).',
+        'Sao chép Pooled Connection String có ?sslmode=require.',
+        'Chạy migration 001 → 003 và nhấn Test kết nối trong Hạ tầng V6.',
+      ],
       configUrl: 'https://console.neon.tech/',
       serverlessCompatible: true,
-      envVars: ['DATABASE_URL', 'PG_SSL', 'PG_POOL_MAX'],
+      envVars: ['DATABASE_URL', 'PG_SSL', 'PG_POOL_MAX', 'PG_CONNECT_TIMEOUT_MS', 'PG_STATEMENT_TIMEOUT_MS'],
+      requiredEnvVars: ['DATABASE_URL'],
+      optionalEnvVars: ['PG_SSL', 'PG_POOL_MAX', 'PG_CONNECT_TIMEOUT_MS', 'PG_STATEMENT_TIMEOUT_MS'],
+      envVarFormatExamples: {
+        DATABASE_URL: 'postgresql://<user>:<password>@<host>.neon.tech/<db>?sslmode=require',
+        PG_SSL: 'true',
+        PG_POOL_MAX: '5',
+      },
+      estimatedMonthlyCostTier: 'Free tier (0.5 GB) / Usage-based',
     },
     {
       id: 'upstash_redis',
-      label: 'Redis / Upstash (CAS & Rate Limit)',
+      wizardStep: 3,
+      label: 'Upstash Redis (CAS, Khóa & Revocation)',
       requiredForCommercial: true,
       status: redisStatus,
       latencyMs: redisLatency,
-      lastCheckedAt: nowIso,
       detail: redisDetail,
       setupHint: 'Thiết lập UPSTASH_REDIS_REST_URL và UPSTASH_REDIS_REST_TOKEN.',
-      remediationVi: 'Tạo Redis database trên Upstash (REST API), cấu hình 2 biến môi trường rồi nhấn Test kết nối để xác minh PING.',
+      remediationVi: 'Tạo Redis REST database tại Upstash (region Singapore), sao chép URL/Token vào Vercel và nhấn Test kết nối.',
+      ownerActionVi: 'Cấu hình 2 biến REST API và xác minh PING OK từ server production.',
+      setupStepsVi: [
+        'Đăng nhập Upstash và tạo Redis database mới.',
+        'Lấy UPSTASH_REDIS_REST_URL và UPSTASH_REDIS_REST_TOKEN ở tab REST API.',
+        'Dán vào Vercel Environment Variables và nhấn Test kết nối.',
+      ],
       configUrl: 'https://console.upstash.com/',
       serverlessCompatible: true,
       envVars: ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
+      requiredEnvVars: ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
+      optionalEnvVars: [],
+      envVarFormatExamples: {
+        UPSTASH_REDIS_REST_URL: 'https://<db-name>.upstash.io',
+        UPSTASH_REDIS_REST_TOKEN: '<base64-rest-token>',
+      },
+      estimatedMonthlyCostTier: 'Free tier (10k cmd/ngày) / Usage-based',
     },
     {
       id: 'firebase_auth',
+      wizardStep: 4,
       label: 'Firebase Authentication',
       requiredForCommercial: true,
       status: fbConfigured ? 'configured_unverified' : 'not_configured',
-      lastCheckedAt: nowIso,
-      detail: fbConfigured ? 'Đã khai báo Firebase project ID (cần xác minh Authorized Domains).' : 'Chưa khai báo FIREBASE_PROJECT_ID / VITE_FIREBASE_PROJECT_ID.',
+      detail: fbConfigured
+        ? 'Đã khai báo Firebase project ID (cần xác minh Authorized Domains).'
+        : 'Chưa khai báo FIREBASE_PROJECT_ID / VITE_FIREBASE_PROJECT_ID.',
       setupHint: 'Kiểm tra firebase-applet-config.json và Authorized Domains.',
-      remediationVi: 'Thêm nexoerp.asia và domain Vercel vào Authorized Domains trong Firebase Console.',
+      remediationVi: 'Thêm nexoerp.asia và domain Vercel preview vào Authorized Domains trong Firebase Console.',
+      ownerActionVi: 'Xác minh danh sách Authorized Domains và phương thức đăng nhập Google/Email.',
+      setupStepsVi: [
+        'Mở Firebase Console → Authentication → Settings → Authorized domains.',
+        'Thêm nexoerp.asia và domain Vercel.',
+        'Đảm bảo VITE_FIREBASE_PROJECT_ID khớp dự án production.',
+      ],
       configUrl: 'https://console.firebase.google.com/',
       serverlessCompatible: true,
-      envVars: ['FIREBASE_PROJECT_ID', 'VITE_FIREBASE_PROJECT_ID'],
+      envVars: ['FIREBASE_PROJECT_ID', 'VITE_FIREBASE_PROJECT_ID', 'VITE_FIREBASE_API_KEY'],
+      requiredEnvVars: ['FIREBASE_PROJECT_ID', 'VITE_FIREBASE_PROJECT_ID'],
+      optionalEnvVars: ['VITE_FIREBASE_API_KEY'],
+      envVarFormatExamples: {
+        FIREBASE_PROJECT_ID: '<your-firebase-project-id>',
+        VITE_FIREBASE_PROJECT_ID: '<your-firebase-project-id>',
+      },
+      estimatedMonthlyCostTier: 'Free tier (50k MAU) / Pay-as-you-go',
     },
     {
       id: 'firestore',
-      label: 'Cloud Firestore & Rules',
+      wizardStep: 5,
+      label: 'Cloud Firestore & Security Rules',
       requiredForCommercial: true,
       status: fbConfigured ? 'configured_unverified' : 'not_configured',
-      lastCheckedAt: nowIso,
-      detail: fbConfigured ? 'Bản dự thảo docs/firestore.rules.v2.13.draft sẵn sàng chạy kiểm tra Emulator (Java 17 CI).' : 'Chưa cấu hình Firestore.',
-      setupHint: 'Chạy Firebase Emulator trên máy/CI có Java 17+ theo tests/firestore-rules-spec.md.',
-      remediationVi: 'Kiểm thử Security Rules bằng job GitHub Actions Java 17 trước khi triển khai production.',
+      detail: fbConfigured
+        ? 'Bản dự thảo docs/firestore.rules.v2.13.draft sẵn sàng kiểm thử Emulator (Java 17 CI).'
+        : 'Chưa cấu hình Firestore.',
+      setupHint: 'Chạy job CI Java 17 kiểm tra Security Rules trước khi triển khai production.',
+      remediationVi: 'Đẩy code lên GitHub để job firebase-emulator-check xác nhận toàn bộ rule đọc/ghi theo vai trò.',
+      ownerActionVi: 'Phê duyệt cập nhật firestore.rules chỉ sau khi Emulator CI pass 100%.',
+      setupStepsVi: [
+        'Kiểm tra Firestore Database đang ở chế độ Native mode.',
+        'Chạy GitHub Actions job firebase-emulator-check.',
+        'Triển khai rules đã kiểm thử bằng Firebase CLI.',
+      ],
       configUrl: 'https://console.firebase.google.com/',
       serverlessCompatible: true,
       envVars: ['FIREBASE_PROJECT_ID'],
-    },
-    {
-      id: 'object_storage',
-      label: 'Object Storage (R2 / S3 / GCS)',
-      requiredForCommercial: false,
-      status: objConfigured ? 'configured_unverified' : 'not_configured',
-      lastCheckedAt: nowIso,
-      detail: objConfigured ? 'Đã cấu hình bucket lưu trữ đính kèm (cần kiểm tra tải/xóa file thật).' : 'Chưa cấu hình OBJECT_STORAGE_BUCKET (Vercel không lưu bền vững trên ổ đĩa).',
-      setupHint: 'Thiết lập Cloudflare R2 / S3 / GCS cho tệp VinaOffice & đính kèm ERP bền vững.',
-      remediationVi: 'Tạo bucket riêng tư (Cloudflare R2 hoặc AWS S3), bật CORS cho nexoerp.asia và cấu hình biến bucket.',
-      configUrl: 'https://dash.cloudflare.com/',
-      serverlessCompatible: true,
-      envVars: ['OBJECT_STORAGE_BUCKET', 'R2_BUCKET', 'S3_BUCKET'],
-    },
-    {
-      id: 'email_provider',
-      label: 'Email / Notification Provider',
-      requiredForCommercial: false,
-      status: emailStatus,
-      latencyMs: emailLatency,
-      lastCheckedAt: nowIso,
-      detail: emailDetail,
-      setupHint: 'Thiết lập RESEND_API_KEY cho mời thành viên, xác thực email và cảnh báo.',
-      remediationVi: 'Tạo khóa Resend, xác minh DNS domain (SPF/DKIM) cho nexoerp.asia rồi chạy Test kết nối.',
-      configUrl: 'https://resend.com/domains',
-      serverlessCompatible: true,
-      envVars: ['RESEND_API_KEY', 'EMAIL_PROVIDER_API_KEY', 'SMTP_HOST'],
-    },
-    {
-      id: 'backup_encryption',
-      label: 'Backup Encryption (AES-256-GCM)',
-      requiredForCommercial: true,
-      status: backupOk ? 'connected_verified' : 'not_configured',
-      lastCheckedAt: nowIso,
-      detail: backupOk ? 'BACKUP_ENCRYPTION_KEY đạt chuẩn >= 16 ký tự.' : 'Chưa cấu hình BACKUP_ENCRYPTION_KEY.',
-      setupHint: 'Đặt chuỗi ngẫu nhiên >= 32 ký tự trong biến môi trường server.',
-      remediationVi: 'Sinh chuỗi ngẫu nhiên 64 ký tự hex bằng OpenSSL/Node crypto và lưu cố định trong Vercel Secrets.',
-      serverlessCompatible: true,
-      envVars: ['BACKUP_ENCRYPTION_KEY'],
+      requiredEnvVars: ['FIREBASE_PROJECT_ID'],
+      optionalEnvVars: [],
+      envVarFormatExamples: { FIREBASE_PROJECT_ID: '<your-firebase-project-id>' },
+      estimatedMonthlyCostTier: 'Free tier Spark / Blaze usage-based',
     },
     {
       id: 'session_security',
+      wizardStep: 6,
       label: 'Session Security (Signing Key)',
       requiredForCommercial: true,
       status: sessionSecretOk ? 'connected_verified' : 'not_configured',
-      lastCheckedAt: nowIso,
-      detail: sessionSecretOk ? 'SESSION_SECRET đạt chuẩn >= 32 ký tự.' : 'Chưa đặt SESSION_SECRET cố định (đang dùng khóa tạm theo tiến trình).',
+      detail: sessionSecretOk
+        ? 'SESSION_SECRET cố định đạt chuẩn >= 32 ký tự.'
+        : 'Chưa đặt SESSION_SECRET cố định (đang dùng khóa tạm theo tiến trình).',
       setupHint: 'Tạo chuỗi hex 64 ký tự và cấu hình SESSION_SECRET trên Vercel/server.',
-      remediationVi: 'Đặt khóa ký cố định >= 32 ký tự để phiên đăng nhập không bị rớt khi Vercel khởi động cold start.',
+      remediationVi: 'Chạy `node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"` và dán vào Vercel Secrets.',
+      ownerActionVi: 'Lưu cố định SESSION_SECRET khác nhau cho Preview và Production.',
+      setupStepsVi: [
+        'Sinh chuỗi ngẫu nhiên 64 ký tự hex ở máy cục bộ.',
+        'Dán vào Vercel Environment Variables (chỉ Server, không có tiền tố VITE_).',
+        'Redeploy để áp dụng khóa cố định.',
+      ],
       serverlessCompatible: true,
       envVars: ['SESSION_SECRET'],
+      requiredEnvVars: ['SESSION_SECRET'],
+      optionalEnvVars: [],
+      envVarFormatExamples: { SESSION_SECRET: '<64-char-random-hex-string>' },
+      estimatedMonthlyCostTier: '0đ (tự sinh khóa nội bộ)',
     },
     {
-      id: 'nexo_one',
-      label: 'NEXO One (S2S HMAC Partner)',
-      requiredForCommercial: false,
-      status: nexoOneOk ? 'configured_unverified' : 'not_configured',
-      lastCheckedAt: nowIso,
-      detail: nexoOneOk ? 'Đã cấu hình NEXO_ONE_SERVICE_SECRET (chi trả payout vẫn khóa an toàn).' : 'Chưa cấu hình NEXO_ONE_SERVICE_SECRET (hoa hồng tắt).',
-      setupHint: 'Đồng bộ khóa HMAC với nền tảng https://nexoone.asia/.',
-      remediationVi: 'Thiết lập cùng một khóa bí mật >= 32 ký tự giữa NEXO Business OS và NEXO One; giữ payoutsEnabled=false cho đến khi đối soát thanh toán.',
-      configUrl: 'https://nexoone.asia/',
+      id: 'backup_encryption',
+      wizardStep: 7,
+      label: 'Backup Encryption (AES-256-GCM)',
+      requiredForCommercial: true,
+      status: backupOk ? 'connected_verified' : 'not_configured',
+      detail: backupOk
+        ? 'BACKUP_ENCRYPTION_KEY đạt chuẩn >= 16 ký tự.'
+        : 'Chưa cấu hình BACKUP_ENCRYPTION_KEY.',
+      setupHint: 'Đặt chuỗi ngẫu nhiên >= 32 ký tự dùng mã hóa bản sao lưu tenant.',
+      remediationVi: 'Sinh chuỗi hex 64 ký tự riêng biệt (khác SESSION_SECRET) và cất giữ bản sao ngoại tuyến an toàn.',
+      ownerActionVi: 'Lưu BACKUP_ENCRYPTION_KEY vào kho mật khẩu của chủ sở hữu để đảm bảo khôi phục DR.',
+      setupStepsVi: [
+        'Sinh chuỗi hex 64 ký tự ngẫu nhiên.',
+        'Cấu hình vào Vercel Environment Variables.',
+        'Lưu bản sao khóa ở password manager ngoại tuyến.',
+      ],
       serverlessCompatible: true,
-      envVars: ['NEXO_ONE_SERVICE_SECRET'],
+      envVars: ['BACKUP_ENCRYPTION_KEY'],
+      requiredEnvVars: ['BACKUP_ENCRYPTION_KEY'],
+      optionalEnvVars: [],
+      envVarFormatExamples: { BACKUP_ENCRYPTION_KEY: '<64-char-random-hex-string>' },
+      estimatedMonthlyCostTier: '0đ (AES-256-GCM nội bộ)',
+    },
+    {
+      id: 'email_provider',
+      wizardStep: 8,
+      label: 'Resend (Email Giao dịch)',
+      requiredForCommercial: false,
+      status: emailStatus,
+      latencyMs: emailLatency,
+      detail: emailDetail,
+      setupHint: 'Thiết lập RESEND_API_KEY và RESEND_FROM_EMAIL đã xác minh DNS SPF/DKIM.',
+      remediationVi: 'Tạo API key trên Resend, xác minh domain nexoerp.asia rồi nhấn Test kết nối.',
+      ownerActionVi: 'Xác minh bản ghi DNS SPF/DKIM/DMARC cho tên miền gửi email.',
+      setupStepsVi: [
+        'Đăng ký Resend và thêm domain nexoerp.asia.',
+        'Thêm các bản ghi DNS SPF/DKIM theo hướng dẫn Resend.',
+        'Cấu hình RESEND_API_KEY và RESEND_FROM_EMAIL trên Vercel.',
+      ],
+      configUrl: 'https://resend.com/domains',
+      serverlessCompatible: true,
+      envVars: ['RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'EMAIL_PROVIDER_API_KEY', 'SMTP_HOST'],
+      requiredEnvVars: ['RESEND_API_KEY', 'RESEND_FROM_EMAIL'],
+      optionalEnvVars: ['EMAIL_PROVIDER_API_KEY', 'SMTP_HOST'],
+      envVarFormatExamples: {
+        RESEND_API_KEY: 're_<api-key>',
+        RESEND_FROM_EMAIL: 'no-reply@nexoerp.asia',
+      },
+      estimatedMonthlyCostTier: 'Free tier (3,000 email/tháng)',
+    },
+    {
+      id: 'object_storage',
+      wizardStep: 9,
+      label: 'Cloudflare R2 / S3 (Lưu trữ riêng tư)',
+      requiredForCommercial: false,
+      status: objCfg.configured ? 'configured_unverified' : objCfg.bucket ? 'degraded' : 'not_configured',
+      detail: objCfg.configured
+        ? `Bucket riêng tư (${objCfg.provider}) đã khai báo đủ thông số kết nối.`
+        : objCfg.bucket
+          ? 'Đã khai báo tên bucket nhưng thiếu endpoint hoặc cặp access key/secret.'
+          : 'Chưa cấu hình Cloudflare R2 / S3 (Vercel không lưu bền vững trên ổ đĩa).',
+      setupHint: 'Tạo bucket riêng tư (Private), chặn public access và dùng signed URL.',
+      remediationVi: 'Cấu hình R2_BUCKET, R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (hoặc S3_* tương ứng).',
+      ownerActionVi: 'Bật private bucket và chính sách CORS giới hạn cho https://nexoerp.asia.',
+      setupStepsVi: [
+        'Mở Cloudflare Dashboard → R2 → Create private bucket.',
+        'Tạo R2 API Token (quyền Object Read & Write chỉ cho bucket đó).',
+        'Điền R2_BUCKET, R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY vào Vercel.',
+      ],
+      configUrl: 'https://dash.cloudflare.com/',
+      serverlessCompatible: true,
+      envVars: [
+        'R2_BUCKET',
+        'R2_ENDPOINT',
+        'R2_ACCESS_KEY_ID',
+        'R2_SECRET_ACCESS_KEY',
+        'OBJECT_STORAGE_BUCKET',
+        'S3_BUCKET',
+        'OBJECT_STORAGE_SIGNING_SECRET',
+      ],
+      requiredEnvVars: ['R2_BUCKET', 'R2_ENDPOINT', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'],
+      optionalEnvVars: ['OBJECT_STORAGE_BUCKET', 'S3_BUCKET', 'OBJECT_STORAGE_SIGNING_SECRET'],
+      envVarFormatExamples: {
+        R2_BUCKET: 'nexo-erp-private-prod',
+        R2_ENDPOINT: 'https://<account-id>.r2.cloudflarestorage.com',
+        R2_ACCESS_KEY_ID: '<r2-access-key-id>',
+        R2_SECRET_ACCESS_KEY: '<r2-secret-access-key>',
+      },
+      estimatedMonthlyCostTier: 'Free tier (R2 10 GB, 0đ egress)',
     },
     {
       id: 'ai_provider',
-      label: 'AI Copilot (Gemini Server-Side)',
+      wizardStep: 10,
+      label: 'Gemini AI Copilot (Server-Side)',
       requiredForCommercial: false,
       status: aiStatus,
       latencyMs: aiLatency,
-      lastCheckedAt: nowIso,
       detail: aiDetail,
-      setupHint: 'Cấu hình GEMINI_API_KEY phía server (không bao giờ đưa ra trình duyệt).',
-      remediationVi: 'Tạo API key trên Google AI Studio (có billing nếu vượt quota miễn phí) và đặt vào biến server GEMINI_API_KEY.',
+      setupHint: 'Cấu hình GEMINI_API_KEY phía server (tuyệt đối không lộ ra trình duyệt).',
+      remediationVi: 'Tạo khóa trên Google AI Studio, dán vào GEMINI_API_KEY trên Vercel và nhấn Test kết nối.',
+      ownerActionVi: 'Thiết lập hạn mức chi tiêu (budget alert) cho API key production.',
+      setupStepsVi: [
+        'Mở Google AI Studio → Get API key.',
+        'Đặt biến GEMINI_API_KEY phía server (không dùng tiền tố VITE_).',
+        'Tùy chọn cấu hình NEXO_AI_MODEL=gemini-helium.',
+      ],
       configUrl: 'https://aistudio.google.com/apikey',
       serverlessCompatible: true,
       envVars: ['GEMINI_API_KEY', 'NEXO_AI_MODEL'],
-    },
-    {
-      id: 'realtime_provider',
-      label: 'Realtime Provider (WebSocket)',
-      requiredForCommercial: false,
-      status: rt.mode === 'managed_external' ? 'configured_unverified' : rt.mode === 'stateful_ws' ? 'connected_verified' : 'degraded',
-      lastCheckedAt: nowIso,
-      detail: `Chế độ hiện tại: ${rt.mode}.`,
-      setupHint: 'Trên Vercel Serverless, đặt NEXO_REALTIME_WS_URL (wss://...) cho cộng tác trực tiếp.',
-      remediationVi: 'Triển khai dịch vụ WebSocket bên ngoài (Ably / Pusher / PartyKit / container riêng) nếu cần cộng tác tức thì trên Vercel.',
-      serverlessCompatible: rt.mode !== 'stateful_ws',
-      envVars: ['NEXO_REALTIME_WS_URL'],
+      requiredEnvVars: ['GEMINI_API_KEY'],
+      optionalEnvVars: ['NEXO_AI_MODEL'],
+      envVarFormatExamples: {
+        GEMINI_API_KEY: '<server-side-gemini-api-key>',
+        NEXO_AI_MODEL: 'gemini-helium',
+      },
+      estimatedMonthlyCostTier: 'Free tier giới hạn / Usage-based',
     },
     {
       id: 'payment_gateway',
-      label: 'Payment Gateway (Sandbox Only)',
+      wizardStep: 11,
+      label: 'PayOS / Thanh toán & NEXO One',
       requiredForCommercial: false,
-      status: payOk ? 'configured_unverified' : 'not_configured',
-      lastCheckedAt: nowIso,
-      detail: payOk ? 'Webhook secret đã khai báo (chế độ sandbox vẫn giữ an toàn).' : 'Chưa kích hoạt cổng thanh toán thật — dùng duyệt hóa đơn pilot thủ công.',
-      setupHint: 'Hoàn tất đối soát merchant trước khi bật thanh toán trực tuyến.',
-      remediationVi: 'Cấu hình NEXO_PAYMENT_WEBHOOK_SECRET và đối soát webhook sandbox thành công trước khi mở thanh toán thật.',
+      status: payOk && nexoOneOk ? 'configured_unverified' : payOk || nexoOneOk ? 'degraded' : 'not_configured',
+      detail:
+        payOk && nexoOneOk
+          ? 'Đã khai báo webhook thanh toán và khóa HMAC NEXO One (payoutsEnabled=false an toàn).'
+          : 'Chế độ Sandbox an toàn — chi trả tự động (payout) và thanh toán thật vẫn khóa.',
+      setupHint: 'Đồng bộ NEXO_ONE_SERVICE_SECRET và NEXO_PAYMENT_WEBHOOK_SECRET sau đối soát merchant.',
+      remediationVi: 'Hoàn tất đối soát sandbox PayOS/VietQR và đồng bộ khóa HMAC >= 32 ký tự với https://nexoone.asia/.',
+      ownerActionVi: 'Phê duyệt bằng văn bản trước khi mở thanh toán thật hoặc bật payoutsEnabled.',
+      setupStepsVi: [
+        'Hoàn tất hồ sơ merchant PayOS / cổng thanh toán.',
+        'Cấu hình NEXO_PAYMENT_WEBHOOK_SECRET và test replay guard HTTP 409.',
+        'Đồng bộ NEXO_ONE_SERVICE_SECRET với nexoone.asia.',
+      ],
+      configUrl: 'https://nexoone.asia/',
       serverlessCompatible: true,
-      envVars: ['NEXO_PAYMENT_WEBHOOK_SECRET'],
+      envVars: ['NEXO_PAYMENT_WEBHOOK_SECRET', 'NEXO_ONE_SERVICE_SECRET', 'KOVA_WEBHOOK_SECRET'],
+      requiredEnvVars: ['NEXO_PAYMENT_WEBHOOK_SECRET', 'NEXO_ONE_SERVICE_SECRET'],
+      optionalEnvVars: ['KOVA_WEBHOOK_SECRET'],
+      envVarFormatExamples: {
+        NEXO_PAYMENT_WEBHOOK_SECRET: '<64-char-random-secret>',
+        NEXO_ONE_SERVICE_SECRET: '<64-char-shared-hmac-secret>',
+      },
+      estimatedMonthlyCostTier: 'Sandbox 0đ / Theo phí merchant',
+    },
+    {
+      id: 'realtime_provider',
+      wizardStep: 12,
+      label: 'Realtime Services (WebSocket ngoài)',
+      requiredForCommercial: false,
+      status: rt.mode === 'managed_external' ? 'configured_unverified' : rt.mode === 'stateful_ws' ? 'connected_verified' : 'degraded',
+      detail: `Chế độ hiện tại: ${rt.mode}.`,
+      setupHint: 'Trên Vercel Serverless, cấu hình NEXO_REALTIME_WS_URL (wss://...) cho cộng tác tức thì.',
+      remediationVi: 'Khi chưa có WebSocket ngoài, VinaOffice tự động dùng graceful_polling_fallback an toàn.',
+      ownerActionVi: 'Tùy chọn triển khai dịch vụ WS ngoài (Ably / Pusher / PartyKit) nếu cần hiện diện trực tiếp.',
+      setupStepsVi: [
+        'Chọn nhà cung cấp WebSocket quản lý (hoặc giữ polling an toàn).',
+        'Điền NEXO_REALTIME_WS_URL dạng wss://... vào Vercel.',
+        'Kiểm tra trạng thái qua GET /api/v2/vinaoffice/collaboration/status.',
+      ],
+      configUrl: 'https://ably.com/dashboard',
+      serverlessCompatible: rt.mode !== 'stateful_ws',
+      envVars: ['NEXO_REALTIME_WS_URL'],
+      requiredEnvVars: ['NEXO_REALTIME_WS_URL'],
+      optionalEnvVars: [],
+      envVarFormatExamples: {
+        NEXO_REALTIME_WS_URL: 'wss://<realtime-host>/ws',
+      },
+      estimatedMonthlyCostTier: 'Free tier / Usage-based',
     },
   ];
-  const COST_TIERS: Record<InfrastructureServiceCheck['id'], string> = {
-    postgresql: 'Free tier (Neon 0.5 GB) / Usage-based',
-    upstash_redis: 'Free tier (10k cmd/ngày) / Usage-based',
-    firebase_auth: 'Free tier (50k MAU) / Pay-as-you-go',
-    firestore: 'Free tier (Spark) / Usage-based (Blaze)',
-    object_storage: 'Free tier (R2 10 GB) / Usage-based',
-    email_provider: 'Free tier (Resend 3k mail/tháng)',
-    backup_encryption: '0đ (tự sinh khóa nội bộ AES-256-GCM)',
-    session_security: '0đ (tự sinh khóa ký nội bộ)',
-    nexo_one: '0đ (tích hợp S2S nội bộ)',
-    ai_provider: 'Free tier giới hạn / Usage-based',
-    realtime_provider: 'Free tier / Usage-based (WS bên ngoài)',
-    payment_gateway: 'Sandbox 0đ / Theo phí merchant khi mở thật',
-  };
 
-  const WIZARD_ORDER: InfrastructureServiceCheck['id'][] = [
-    'postgresql',
-    'upstash_redis',
-    'session_security',
-    'backup_encryption',
-    'firebase_auth',
-    'firestore',
-    'object_storage',
-    'email_provider',
-    'ai_provider',
-    'realtime_provider',
-    'nexo_one',
-    'payment_gateway',
-  ];
-
-  const services: InfrastructureServiceCheck[] = rawServices
-    .map((s) => {
-      const canonicalStatus = toCanonicalState(s.status);
-      const errorDiagnosis =
-        s.status === 'error'
-          ? 'Kết nối thất bại — kiểm tra lại giá trị biến môi trường, tường lửa TLS và quyền truy cập.'
-          : s.status === 'degraded'
-            ? 'Đang chạy ở chế độ hạ cấp an toàn (chưa đầy đủ tính năng thời gian thực).'
-            : s.status === 'not_configured' && s.requiredForCommercial
-              ? 'Thiếu cấu hình bắt buộc trước khi kích hoạt COMMERCIAL_PRODUCTION.'
-              : undefined;
-      return {
-        ...s,
-        canonicalStatus,
-        wizardStep: WIZARD_ORDER.indexOf(s.id) + 1,
-        estimatedMonthlyCostTier: COST_TIERS[s.id],
-        lastVerifiedAt: s.status === 'connected_verified' ? nowIso : undefined,
-        errorDiagnosis,
-      };
-    })
-    .sort((a, b) => a.wizardStep - b.wizardStep);
+  const services: InfrastructureServiceCheck[] = definitions.map((s) => {
+    const canonicalStatus = toCanonicalState(s.status);
+    const errorDiagnosis =
+      s.status === 'error'
+        ? 'Kết nối thất bại — kiểm tra lại giá trị biến môi trường, tường lửa TLS và quyền truy cập.'
+        : s.status === 'degraded'
+          ? 'Đang chạy ở chế độ hạ cấp an toàn hoặc thiếu một phần biến môi trường.'
+          : s.status === 'not_configured' && s.requiredForCommercial
+            ? 'Thiếu cấu hình bắt buộc trước khi kích hoạt COMMERCIAL_PRODUCTION.'
+            : undefined;
+    return {
+      ...s,
+      canonicalStatus,
+      lastCheckedAt: nowIso,
+      lastVerifiedAt: s.status === 'connected_verified' ? nowIso : undefined,
+      deploymentEnvironment,
+      errorDiagnosis,
+    };
+  });
 
   // Commercial production strictly requires verified live connectivity — env var presence alone is NOT enough!
   const blockers: string[] = [];
@@ -449,7 +607,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
   if (redisStatus !== 'connected_verified') blockers.push('Redis/Upstash chưa được kiểm thử PING trực tiếp thành công.');
   if (!backupOk) blockers.push('BACKUP_ENCRYPTION_KEY chưa đạt chuẩn tối thiểu 16 ký tự.');
   if (!sessionSecretOk) blockers.push('SESSION_SECRET cố định (>= 32 ký tự) chưa được cấu hình.');
-  if (!zeroTrustAll) blockers.push('NEXO_ZERO_TRUST_ENFORCE_ALL chưa bật sau khi di chuyển toàn bộ client fetch.');
+  if (!zeroTrustAll) blockers.push('NEXO_ZERO_TRUST_ENFORCE_ALL chưa bật sau khi di chuyển toàn bộ client fetch & route.');
   if (!fbConfigured) blockers.push('Firebase Auth/Firestore chưa được xác minh cấu hình môi trường.');
 
   const commercialProductionAllowed = blockers.length === 0;
@@ -466,7 +624,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
   ).length;
 
   return {
-    version: 'v5',
+    version: 'v6',
     mode,
     releaseChannel,
     deploymentEnvironment,
@@ -476,7 +634,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
     secretNeverExposed: true,
     vercelServerlessChecklist: {
       isVercelRuntime,
-      usesLocalDiskWarning: pgStatus !== 'connected_verified' || !objConfigured,
+      usesLocalDiskWarning: pgStatus !== 'connected_verified' || !objCfg.configured,
       externalPostgresConfigured: pgUrl,
       externalRedisConfigured: Boolean(kvUrl && kvToken),
       externalRealtimeConfigured: rt.mode === 'managed_external',

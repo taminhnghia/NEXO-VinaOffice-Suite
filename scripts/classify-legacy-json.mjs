@@ -18,17 +18,23 @@ const files = [
 ].sort();
 
 const totals = {
-  authoritative_business: { read: 0, write: 0, files: new Set() },
-  config_or_fixture: { read: 0, write: 0, files: new Set() },
-  cache_or_session: { read: 0, write: 0, files: new Set() },
-  v2_adapter_or_mixed: { read: 0, write: 0, files: new Set() },
+  transactional_business: { read: 0, write: 0, files: new Set() },
+  master_data: { read: 0, write: 0, files: new Set() },
+  configuration: { read: 0, write: 0, files: new Set() },
+  cache: { read: 0, write: 0, files: new Set() },
+  audit_logs: { read: 0, write: 0, files: new Set() },
+  temporary_data: { read: 0, write: 0, files: new Set() },
+  static_resources: { read: 0, write: 0, files: new Set() },
 };
 
 function classifyFile(file) {
-  if (file.startsWith('server/')) return 'v2_adapter_or_mixed';
-  if (/RbacDemo|RoarCoffee|WorkspaceMode/.test(file)) return 'config_or_fixture';
-  if (/MeetSignaling/.test(file)) return 'cache_or_session';
-  return 'authoritative_business';
+  if (/Audit|Log/i.test(file)) return 'audit_logs';
+  if (/MeetSignaling|Realtime|Cache/i.test(file)) return 'cache';
+  if (/MasterData|Tenant|Org/i.test(file)) return 'master_data';
+  if (/RbacDemo|WorkspaceMode|PlatformAdmin|Onboarding|RoarCoffee/i.test(file)) return 'configuration';
+  if (/Template|Static|Catalog/i.test(file)) return 'static_resources';
+  if (/Temp|Draft|Webhook/i.test(file)) return 'temporary_data';
+  return 'transactional_business';
 }
 
 const perFile = [];
@@ -46,7 +52,7 @@ for (const f of files) {
 
 const report = {
   generatedAt: new Date().toISOString(),
-  version: '2.14.0',
+  version: '2.20.0',
   summary: Object.fromEntries(
     Object.entries(totals).map(([k, v]) => [k, { fileCount: v.files.size, readCalls: v.read, writeCalls: v.write }])
   ),

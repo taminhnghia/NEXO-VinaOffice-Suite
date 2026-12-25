@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, Database, Activity, AlertTriangle, RefreshCw, Server, Lock, CheckCircle2, PlugZap } from 'lucide-react';
+import { ShieldCheck, Database, Activity, AlertTriangle, RefreshCw, Server, Lock, CheckCircle2, PlugZap, Copy, Check } from 'lucide-react';
 import { apiClient } from '../../utils/apiClient';
 
 interface PlatformOverviewData {
@@ -29,6 +29,12 @@ interface InfraCheck {
   configUrl?: string;
   serverlessCompatible?: boolean;
   envVars?: string[];
+  requiredEnvVars?: string[];
+  optionalEnvVars?: string[];
+  envVarFormatExamples?: Record<string, string>;
+  setupStepsVi?: string[];
+  ownerActionVi?: string;
+  deploymentEnvironment?: string;
   wizardStep?: number;
   estimatedMonthlyCostTier?: string;
   lastVerifiedAt?: string;
@@ -76,6 +82,17 @@ export const ErpPlatformAdminPanel: React.FC = () => {
   const [error, setError] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [testing, setTesting] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const copyEnvVar = async (name: string) => {
+    try {
+      await navigator.clipboard.writeText(name);
+      setCopiedKey(name);
+      setTimeout(() => setCopiedKey((prev) => (prev === name ? null : prev)), 1500);
+    } catch {
+      // Clipboard blocked in sandboxed iframes — silently ignore
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -109,8 +126,8 @@ export const ErpPlatformAdminPanel: React.FC = () => {
             <Server className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-[#0829BE]">Trung tâm Thiết lập Hạ tầng V5 &amp; Vận hành Zero-Trust</h2>
-            <p className="text-xs text-slate-600">Hướng dẫn từng bước 12 dịch vụ (bắt buộc vs tùy chọn), kiểm tra trực tiếp, ước tính chi phí, chẩn đoán lỗi tiếng Việt và tuyệt đối không lộ khóa bí mật.</p>
+            <h2 className="text-lg font-bold text-[#0829BE]">Trung tâm Thiết lập Hạ tầng V6 &amp; Vận hành Zero-Trust</h2>
+            <p className="text-xs text-slate-600">Trình hướng dẫn tương tác 12 dịch vụ (Vercel → Realtime), sao chép tên biến môi trường, định dạng mẫu an toàn, chẩn đoán lỗi tiếng Việt và tuyệt đối không lộ khóa bí mật.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -240,9 +257,39 @@ export const ErpPlatformAdminPanel: React.FC = () => {
                     <div className="text-[11px] text-amber-800 font-medium">Chẩn đoán: {svc.errorDiagnosis}</div>
                   )}
                   <div className="text-[11px] text-slate-500">{svc.remediationVi || svc.setupHint}</div>
+                  {svc.setupStepsVi && svc.setupStepsVi.length > 0 && (
+                    <details className="text-[11px] text-slate-600 pt-0.5">
+                      <summary className="cursor-pointer font-semibold text-[#0829BE]">Hướng dẫn thiết lập ({svc.setupStepsVi.length} bước)</summary>
+                      <ol className="list-decimal pl-4 mt-1 space-y-0.5">
+                        {svc.setupStepsVi.map((step) => (
+                          <li key={step}>{step}</li>
+                        ))}
+                      </ol>
+                      {svc.ownerActionVi && (
+                        <div className="mt-1 text-[10px] font-medium text-[#0829BE]">Cần chủ sở hữu: {svc.ownerActionVi}</div>
+                      )}
+                    </details>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     {svc.envVars && svc.envVars.length > 0 && (
-                      <div className="text-[10px] font-mono text-[#0829BE]/80">Biến Vercel: {svc.envVars.join(', ')}</div>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {svc.envVars.map((envName) => {
+                          const isReq = svc.requiredEnvVars?.includes(envName);
+                          return (
+                            <button
+                              key={envName}
+                              type="button"
+                              onClick={() => void copyEnvVar(envName)}
+                              title={svc.envVarFormatExamples?.[envName] || `Sao chép ${envName}`}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-mono bg-white hover:bg-slate-50"
+                              style={{ borderColor: isReq ? '#0829BE' : '#CBD5E1', color: isReq ? '#0829BE' : '#475569' }}
+                            >
+                              <span>{envName}</span>
+                              {copiedKey === envName ? <Check className="w-2.5 h-2.5 text-[#00CC83]" /> : <Copy className="w-2.5 h-2.5" />}
+                            </button>
+                          );
+                        })}
+                      </div>
                     )}
                     {svc.configUrl && /^https:\/\//.test(svc.configUrl) && (
                       <a
@@ -251,7 +298,7 @@ export const ErpPlatformAdminPanel: React.FC = () => {
                         rel="noopener noreferrer"
                         className="text-[10px] font-semibold text-[#087BFA] hover:underline"
                       >
-                        Mở trang cấu hình ↗
+                        Mở trang đăng ký ↗
                       </a>
                     )}
                   </div>
@@ -260,6 +307,7 @@ export const ErpPlatformAdminPanel: React.FC = () => {
                       Kiểm tra lúc: {new Date(svc.lastCheckedAt).toLocaleString('vi-VN')}
                       {svc.lastVerifiedAt ? ` · Xác minh live: ${new Date(svc.lastVerifiedAt).toLocaleTimeString('vi-VN')}` : ''}
                       {typeof svc.latencyMs === 'number' ? ` · ${svc.latencyMs}ms` : ''}
+                      {svc.deploymentEnvironment ? ` · ${svc.deploymentEnvironment}` : ''}
                       {typeof svc.serverlessCompatible === 'boolean' ? ` · Serverless: ${svc.serverlessCompatible ? 'Có' : 'Cần WS ngoài'}` : ''}
                     </div>
                   )}
