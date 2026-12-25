@@ -164,21 +164,35 @@ jobs:
       - name: Install dependencies (frozen bun.lock)
         run: bun install --frozen-lockfile
 
-      - name: Install Playwright Chromium binary
-        run: npx --yes playwright install --with-deps chromium
+      - name: Verify @playwright/test discovery (fail if zero tests found)
+        run: |
+          DISCOVERY="$(bunx playwright test --list)"
+          echo "$DISCOVERY"
+          echo "$DISCOVERY" | grep -q "Total: [1-9]"
 
-      - name: Build production bundle & run Playwright E2E against isolated server
+      - name: Install matching Playwright Chromium binary
+        run: bunx playwright install --with-deps chromium
+
+      - name: Build production bundle & run Playwright E2E (desktop, tablet, mobile)
         env:
           NEXO_RELEASE_MODE: DEMO
           E2E_BASE_URL: http://127.0.0.1:3000
         run: |
           bun run build
-          NODE_ENV=production npx tsx server.ts > /tmp/nexo-e2e.log 2>&1 &
+          NODE_ENV=production bunx tsx server.ts > /tmp/nexo-e2e.log 2>&1 &
           SERVER_PID=$!
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3000/api/health && break; sleep 1; done
-          npx --yes playwright test --reporter=html || TEST_RC=$?
-          kill $SERVER_PID || true
-          exit ${TEST_RC:-0}
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          READY=0
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:3000/api/health > /dev/null; then READY=1; break; fi
+            sleep 1
+          done
+          if [ "$READY" -ne 1 ]; then
+            echo "E2E server failed to start:"
+            cat /tmp/nexo-e2e.log
+            exit 1
+          fi
+          bunx playwright test --project=desktop --project=tablet --project=mobile
 
       - name: Upload Playwright HTML report, screenshots & traces
         if: always()
@@ -189,4 +203,3 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 14
-

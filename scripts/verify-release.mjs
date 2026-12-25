@@ -326,6 +326,34 @@ async function run() {
     );
   }
 
+  for (const [method, ep] of [
+    ['GET', '/api/v2/platform-admin/readiness-gates'],
+    ['GET', '/api/v2/platform-admin/integrations-hub'],
+    ['GET', '/api/v2/platform-admin/setup-guide.md'],
+    ['POST', '/api/v2/billing/payos/sandbox-order'],
+    ['POST', '/api/v2/partners/validate-referral'],
+  ]) {
+    results.push(
+      await check(`V3.0 auth gate ${method} ${ep}`, async () => {
+        const res = await fetch(`${baseUrl}${ep}`, { method });
+        if (res.status !== 401) throw new Error(`Expected 401, got ${res.status}`);
+        return 'HTTP 401 protected';
+      })
+    );
+  }
+
+  results.push(
+    await check('V3.0 PayOS webhook rejects unsigned/unconfigured request', async () => {
+      const res = await fetch(`${baseUrl}/api/v2/billing/payos/verify-webhook`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: { amount: 1000, orderCode: 1 }, signature: '0'.repeat(64) }),
+      });
+      if (![401, 503].includes(res.status)) throw new Error(`Expected 401/503, got ${res.status}`);
+      return `HTTP ${res.status} rejected`;
+    })
+  );
+
   const failed = results.filter((x) => !x).length;
   console.log(`\nSummary: ${results.length - failed}/${results.length} checks passed.`);
   process.exit(failed > 0 ? 1 : 0);

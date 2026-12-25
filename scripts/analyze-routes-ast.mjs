@@ -24,9 +24,10 @@ const AUTH_IDENTIFIERS = [
   'checkCompanyAccess',
   'requireNexoOneService',
   'verifyWebhookAuth',
+  'verifyPayosWebhookChecksum',
 ];
 
-const PUBLIC_RE = /^\/api\/(health|v2\/health|version|public\/|portal\/public\/|v2\/nexo-one\/public\/|v2\/onboarding\/(templates|demo-info)|meet\/(config|ice)|installers\/(manifest|access\/(request|redeem))|auth\/(login|register|forgot-password|reset-password|firebase-bridge|check-availability|verify|logout|session|status|bootstrap))/;
+const PUBLIC_RE = /^\/api\/(health$|v2\/health$|version$|public\/|portal\/public\/|v2\/nexo-one\/public\/|v2\/onboarding\/(templates|demo-info)|meet\/(config|ice)|installers\/(manifest$|access\/(request|redeem)$)|auth\/(login|register|forgot-password|reset-password|firebase-bridge|check-availability|verify|logout|session|status|bootstrap))/;
 
 function walk(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
@@ -140,9 +141,30 @@ const waveAPendingRoutes = routes.filter(
       ))
 );
 
+const pkgVersion = JSON.parse(fs.readFileSync('version.json', 'utf8')).version;
+let inventoryReconciliation = null;
+try {
+  const inv = JSON.parse(fs.readFileSync('docs/api-security-inventory.json', 'utf8'));
+  const invPub = new Set(inv.routes.filter((r) => r.classification === 'public').map((r) => `${r.method} ${r.path}`));
+  const astPub = new Set(routes.filter((r) => r.isPublic).map((r) => `${r.method} ${r.path}`));
+  inventoryReconciliation = {
+    inventoryTotalRoutes: inv.summary.totalApiRoutes,
+    inventoryPublicRoutes: inv.summary.totalApiRoutes - inv.summary.nonPublicRoutes,
+    astPublicRoutes: publicCount,
+    publicOnlyInAst: [...astPub].filter((k) => !invPub.has(k)),
+    publicOnlyInInventory: [...invPub].filter((k) => !astPub.has(k)),
+    publicParityMatched: [...astPub].filter((k) => !invPub.has(k)).length === 0 && [...invPub].filter((k) => !astPub.has(k)).length === 0,
+    inventoryMissingInlineAuth: inv.summary.nonPublicMissingInlineAuth,
+    astNeedsReview: needsReviewCount,
+    reviewDeltaReason: 'Lexical analyzer checks exact balanced handler body + app/router.use() chains, whereas regex inventory checks a fixed 650-char slice.',
+  };
+} catch {
+  inventoryReconciliation = null;
+}
+
 const report = {
   generatedAt: new Date().toISOString(),
-  version: '2.20.0',
+  version: pkgVersion,
   analyzer: 'lexical-handler-and-middleware-chain-parser',
   note: 'TypeScript 7.0.2 native binary package does not expose JS ts.createSourceFile; exact balanced handler-expression and app/router.use() middleware-chain analysis used.',
   summary: {
@@ -153,10 +175,11 @@ const report = {
     nonPublicNeedsReview: needsReviewCount,
     waveAPending: waveAPendingRoutes.length,
   },
+  inventoryReconciliation,
   waveAPendingRoutes,
   routes,
 };
 
 fs.mkdirSync('docs', { recursive: true });
 fs.writeFileSync('docs/ast-route-security-audit.json', JSON.stringify(report, null, 2) + '\n', 'utf8');
-console.log(JSON.stringify(report.summary, null, 2));
+console.log(JSON.stringify({ ...report.summary, publicParityMatched: inventoryReconciliation?.publicParityMatched }, null, 2));

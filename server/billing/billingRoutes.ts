@@ -363,5 +363,79 @@ export function registerSaaSBillingRoutes(app: express.Express, deps: BillingRou
       createdAt: closureEvent.receivedAt,
     });
   });
+
+  // MEGA 920 — PayOS-compatible sandbox order creation (server-authoritative pricing, no card storage)
+  app.post('/api/v2/billing/payos/sandbox-order', async (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const rawKeys = Object.keys(req.body ?? {});
+    if (rawKeys.some((k) => /card|cvv|cvc|pan|iban|routing/i.test(k))) {
+      sendApiError(req, res, 400, 'CARD_DATA_FORBIDDEN', 'Hệ thống TUYỆT ĐỐI không nhận hoặc lưu thông tin thẻ ngân hàng.');
+      return;
+    }
+    const { buildPayosSandboxOrder } = await import('./payosPartnerService.js');
+    const tenantId = sanitizeText(req.headers['x-tenant-id'] || req.body?.tenantId || session.payload.sub, 64);
+    const result = buildPayosSandboxOrder({
+      planId: String(req.body?.planId || ''),
+      billingCycle: String(req.body?.billingCycle || 'annual'),
+      tenantId,
+      price: req.body?.price,
+      amount: req.body?.amount,
+      amountVnd: req.body?.amountVnd,
+      paymentStatus: req.body?.paymentStatus,
+    });
+    if (!result.ok) {
+      sendApiError(req, res, 400, result.code, result.reason);
+      return;
+    }
+    res.status(201).json(result);
+  });
+
+  // MEGA 920 — PayOS canonical HMAC-SHA256 webhook verifier with replay protection
+  app.post('/api/v2/billing/payos/verify-webhook', async (req, res) => {
+    const { verifyPayosWebhookChecksum } = await import('./payosPartnerService.js');
+    const { claimWebhookReplayKey } = await import('../persistence/redisSessionRevocation.js');
+    const data = req.body?.data && typeof req.body.data === 'object' ? req.body.data : {};
+    const signature = String(req.body?.signature || req.headers['x-payos-signature'] || '');
+    const check = verifyPayosWebhookChecksum({ data, signature });
+    if (!check.ok) {
+      const status = check.code === 'PAYOS_CHECKSUM_KEY_MISSING' ? 503 : 401;
+      sendApiError(req, res, status, check.code || 'INVALID_PAYOS_WEBHOOK', check.reason || 'Xác thực webhook PayOS thất bại.');
+      return;
+    }
+    const eventKey = sanitizeText(data.reference || data.orderCode || '', 96);
+    if (!eventKey) {
+      sendApiError(req, res, 400, 'MISSING_ORDER_REFERENCE', 'Webhook PayOS thiếu orderCode/reference.');
+      return;
+    }
+    const claim = await claimWebhookReplayKey('payos', eventKey, 86_400);
+    if (!claim.claimed) {
+      sendApiError(req, res, 409, 'WEBHOOK_REPLAY_DETECTED', 'Giao dịch PayOS đã được xử lý trước đó.');
+      return;
+    }
+    res.json({ ok: true, mode: 'sandbox', verified: true, eventKey, replayGuardDurable: claim.durable });
+  });
+
+  // MEGA 930 — Partner & Affiliate anti-fraud referral validation (payoutsEnabled hard-locked false)
+  app.post('/api/v2/partners/validate-referral', async (req, res) => {
+    const session = deps.requireMemberSession(req, res);
+    if (!session) return;
+    const { evaluatePartnerReferral } = await import('./payosPartnerService.js');
+    const result = evaluatePartnerReferral({
+      partnerId: sanitizeText(req.body?.partnerId, 64),
+      partnerUserId: sanitizeText(req.body?.partnerUserId, 64),
+      partnerTenantId: sanitizeText(req.body?.partnerTenantId, 64) || undefined,
+      partnerEmailDomain: sanitizeText(req.body?.partnerEmailDomain, 80) || undefined,
+      customerUserId: sanitizeText(req.body?.customerUserId || session.payload.sub, 64),
+      customerTenantId: sanitizeText(req.body?.customerTenantId || req.headers['x-tenant-id'], 64),
+      customerEmailDomain: sanitizeText(req.body?.customerEmailDomain, 80) || undefined,
+      requestedCommissionRate: req.body?.commissionRate,
+    });
+    if (!result.ok) {
+      sendApiError(req, res, 409, result.code || 'REFERRAL_REJECTED', result.reason || 'Không thể ghi nhận giới thiệu.');
+      return;
+    }
+    res.json(result);
+  });
 }
 

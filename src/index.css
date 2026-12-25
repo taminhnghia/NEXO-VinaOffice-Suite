@@ -4,9 +4,51 @@
 
 @layer base {
   :root {
-    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-display: 'Plus Jakarta Sans', 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    --font-body: 'DM Sans', 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    /* NEXO Design System V2 — Minimal Enterprise Edition */
+    --nexo-v2-font: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --nexo-v2-primary: #0829BE;
+    --nexo-v2-action: #087BFA;
+    --nexo-v2-success: #00CC83;
+    --nexo-v2-bg: #F6F8FC;
+    --nexo-v2-surface: #FFFFFF;
+    --nexo-v2-border: #E2E8F0;
+    --nexo-v2-text: #0F172A;
+    --nexo-v2-text-muted: #475569;
+  }
+
+  .dark {
+    --nexo-v2-bg: #0B1120;
+    --nexo-v2-surface: #111827;
+    --nexo-v2-border: #1E293B;
+    --nexo-v2-text: #F8FAFC;
+    --nexo-v2-text-muted: #94A3B8;
+  }
+
+  .nexo-v2-root {
+    font-family: var(--nexo-v2-font);
+    background-color: var(--nexo-v2-bg);
+    color: var(--nexo-v2-text);
+  }
+
+  .nexo-v2-root h1,
+  .nexo-v2-root h2,
+  .nexo-v2-root h3,
+  .nexo-v2-root h4 {
+    font-family: var(--nexo-v2-font);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nexo-v2-root *,
+    .nexo-v2-root *::before,
+    .nexo-v2-root *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 
   html {

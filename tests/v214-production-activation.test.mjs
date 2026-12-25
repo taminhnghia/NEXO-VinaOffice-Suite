@@ -65,7 +65,7 @@ test('V2.14 Phase 11/15: Infrastructure Setup Center checks 12 services, blocks 
   try {
     assert.equal(resolveCurrentReleaseMode(), 'PILOT');
     const report = await inspectInfrastructureReadiness({ liveProbe: false });
-    assert.equal(report.services.length, 12);
+    assert.equal(report.services.length, 15);
     assert.equal(report.commercialProductionAllowed, false);
     assert.ok(report.blockers.length >= 2);
     const serialized = JSON.stringify(report);

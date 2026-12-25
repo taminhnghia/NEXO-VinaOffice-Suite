@@ -82,7 +82,7 @@ export function registerOnboardingRoutes(app: express.Express, deps: OnboardingR
   app.get('/api/v2/onboarding/templates/roar_coffee_fmcg/import-template.xlsx', (_req, res) => {
     const buffer = buildRoarCoffeeTemplateWorkbookBuffer();
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', 'attachment; filename="NEXO-ROAR-Coffee-FMCG-Import-Template-v2.20.0.xlsx"');
+    res.setHeader('Content-Disposition', 'attachment; filename="NEXO-ROAR-Coffee-FMCG-Import-Template-v3.0.0.xlsx"');
     res.setHeader('X-Nexo-Contains-Financial-Data', 'false');
     res.send(buffer);
   });

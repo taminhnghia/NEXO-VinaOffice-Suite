@@ -250,5 +250,36 @@ export function registerPlatformAdminRoutes(app: express.Express, deps: Platform
         sendApiError(req, res, 500, 'STORAGE_POLICY_FAILED', err instanceof Error ? err.message : 'Failed to inspect storage policy.');
       });
   });
+
+  app.get('/api/v2/platform-admin/readiness-gates', async (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const { evaluateV3AcceptanceGates } = await import('./infrastructureStatus.js');
+    const report = await evaluateV3AcceptanceGates({ liveProbe: false });
+    res.json(report);
+  });
+
+  app.get('/api/v2/platform-admin/integrations-hub', (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    import('./integrationHub.js')
+      .then(({ buildEnterpriseIntegrationHub }) => {
+        res.json(buildEnterpriseIntegrationHub());
+      })
+      .catch((err) => {
+        sendApiError(req, res, 500, 'INTEGRATION_HUB_FAILED', err instanceof Error ? err.message : 'Failed to inspect integration hub.');
+      });
+  });
+
+  app.get('/api/v2/platform-admin/setup-guide.md', async (req, res) => {
+    const session = deps.requireManagerSession(req, res);
+    if (!session) return;
+    const { generateVietnameseSetupGuideMarkdown } = await import('./infrastructureStatus.js');
+    const md = await generateVietnameseSetupGuideMarkdown();
+    res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="NEXO-V3.0.0-Owner-Setup-Guide-VI.md"');
+    res.setHeader('X-Nexo-Contains-Secrets', 'false');
+    res.send(md);
+  });
 }
 

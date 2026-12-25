@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Database, Activity, AlertTriangle, RefreshCw, Server, Lock, CheckCircle2, PlugZap, Copy, Check } from 'lucide-react';
 import { apiClient } from '../../utils/apiClient';
+import { memberAuthFetch } from '../../utils/memberAuth';
 
 interface PlatformOverviewData {
   ok: boolean;
@@ -83,6 +84,12 @@ export const ErpPlatformAdminPanel: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [testing, setTesting] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [gates, setGates] = useState<{
+    releaseStatus: string;
+    summary: { pass: number; partial: number; blocked: number; notExecuted: number };
+    gates: Array<{ id: string; labelVi: string; status: string; detailVi: string }>;
+  } | null>(null);
+  const [hubSummary, setHubSummary] = useState<{ totalIntegrations: number; configuredCount: number; liveVerifiedCount: number } | null>(null);
 
   const copyEnvVar = async (name: string) => {
     try {
@@ -94,16 +101,40 @@ export const ErpPlatformAdminPanel: React.FC = () => {
     }
   };
 
+  const downloadSetupGuide = async () => {
+    const res = await memberAuthFetch('/api/v2/platform-admin/setup-guide.md');
+    if (res.ok) {
+      const md = await res.text();
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'NEXO-V3.0.0-Owner-Setup-Guide-VI.md';
+      a.click();
+      URL.revokeObjectURL(url);
+    } else {
+      setError('Không thể tải hướng dẫn cấu hình.');
+    }
+  };
+
   const load = async () => {
     setLoading(true);
     setError('');
-    const [ov, inf] = await Promise.all([
+    const [ov, inf, gt, hub] = await Promise.all([
       apiClient.get<PlatformOverviewData>('/api/v2/platform-admin/overview'),
       apiClient.get<InfraReport>('/api/v2/platform-admin/infrastructure'),
+      apiClient.get<{
+        releaseStatus: string;
+        summary: { pass: number; partial: number; blocked: number; notExecuted: number };
+        gates: Array<{ id: string; labelVi: string; status: string; detailVi: string }>;
+      }>('/api/v2/platform-admin/readiness-gates'),
+      apiClient.get<{ totalIntegrations: number; configuredCount: number; liveVerifiedCount: number }>('/api/v2/platform-admin/integrations-hub'),
     ]);
     if (ov.ok && ov.data) setData(ov.data);
     else setError(ov.error || 'Không thể tải dữ liệu vận hành nền tảng.');
     if (inf.ok && inf.data) setInfra(inf.data);
+    if (gt.ok && gt.data) setGates(gt.data);
+    if (hub.ok && hub.data) setHubSummary(hub.data);
     setLoading(false);
   };
 
@@ -126,11 +157,17 @@ export const ErpPlatformAdminPanel: React.FC = () => {
             <Server className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-[#0829BE]">Trung tâm Thiết lập Hạ tầng V6 &amp; Vận hành Zero-Trust</h2>
-            <p className="text-xs text-slate-600">Trình hướng dẫn tương tác 12 dịch vụ (Vercel → Realtime), sao chép tên biến môi trường, định dạng mẫu an toàn, chẩn đoán lỗi tiếng Việt và tuyệt đối không lộ khóa bí mật.</p>
+            <h2 className="text-lg font-bold text-[#0829BE]">Trung tâm Thiết lập Hạ tầng V7 &amp; Nghiệm thu V3.0 RC</h2>
+            <p className="text-xs text-slate-600">Trình hướng dẫn 15 bước (Vercel → DR), 12 chốt nghiệm thu V3.0, 15 kết nối đối tác và xuất hướng dẫn tiếng Việt (0 khóa bí mật).</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => void downloadSetupGuide()}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-[#0829BE] text-[#0829BE] bg-white hover:bg-slate-50"
+          >
+            Tải hướng dẫn VI
+          </button>
           <button
             onClick={runLiveProbe}
             disabled={testing}
@@ -149,6 +186,46 @@ export const ErpPlatformAdminPanel: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {gates && (
+        <div className="border border-[#0829BE]/15 rounded-lg p-4 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold text-[#0829BE]">
+              12 Chốt Nghiệm thu V3.0.0 RC — Đạt: <span className="text-[#00CC83]">{gates.summary.pass}</span> · Một phần: <span className="text-[#087BFA]">{gates.summary.partial}</span> · Bị chặn: <span className="text-red-600">{gates.summary.blocked}</span> · Chưa chạy: <span className="text-slate-600">{gates.summary.notExecuted}</span>
+            </div>
+            {hubSummary && (
+              <div className="text-[11px] font-semibold text-slate-600">
+                Integration Hub: {hubSummary.configuredCount}/{hubSummary.totalIntegrations} đã khai báo · {hubSummary.liveVerifiedCount} xác minh live
+              </div>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+            {gates.gates.map((g) => (
+              <div key={g.id} className="border border-slate-200 rounded-md p-2 text-[11px]">
+                <div className="flex items-center justify-between gap-1 font-semibold text-[#0829BE]">
+                  <span className="truncate">{g.labelVi}</span>
+                  <span
+                    className="shrink-0 font-bold"
+                    style={{
+                      color:
+                        g.status === 'PASS'
+                          ? '#00CC83'
+                          : g.status === 'PARTIAL'
+                            ? '#087BFA'
+                            : g.status === 'BLOCKED'
+                              ? '#DC2626'
+                              : '#64748B',
+                    }}
+                  >
+                    {g.status}
+                  </span>
+                </div>
+                <div className="text-slate-500 mt-0.5">{g.detailVi}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="border border-red-300 bg-red-50 text-red-800 text-xs rounded-lg p-3 flex items-center gap-2">
@@ -238,7 +315,7 @@ export const ErpPlatformAdminPanel: React.FC = () => {
                 <div key={svc.id} className="border rounded-lg p-3 bg-white space-y-1" style={{ borderColor: st.border }}>
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-xs font-bold text-[#0829BE] truncate">
-                      {svc.wizardStep ? `Bước ${svc.wizardStep}/12 · ` : ''}{svc.label}
+                      {svc.wizardStep ? `Bước ${svc.wizardStep}/15 · ` : ''}{svc.label}
                     </div>
                     <span className="text-[11px] font-bold shrink-0" style={{ color: st.color }}>
                       {st.label}{svc.canonicalStatus ? ` (${svc.canonicalStatus})` : ''}

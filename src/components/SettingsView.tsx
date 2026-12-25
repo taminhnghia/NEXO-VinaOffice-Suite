@@ -52,6 +52,16 @@ import {
   memberAuthFetch,
   setMemberSession,
 } from '../utils/memberAuth';
+import { V2ViewSwitcher } from '../v2/designSystem';
+import {
+  buildV1UrlFromCurrent,
+  buildV2UrlFromV1Context,
+  getPreferredUiVersion,
+  loadV2Preferences,
+  parseAppRoute,
+  saveV2Preferences,
+  type UiInterfaceVersion,
+} from '../v2/workspacePreferences';
 
 type SettingsTabId = 'account' | 'experience' | 'members' | 'commercial' | 'system';
 
@@ -66,6 +76,7 @@ interface SettingsViewProps {
   onChangeTheme: (theme: ThemeMode) => void;
   onTwoFactorStateChanged: (enabled: boolean, secret: string) => void;
   onAfterDemoReset?: () => void;
+  onSwitchUiVersion?: (target: UiInterfaceVersion) => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -79,6 +90,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onChangeTheme,
   onTwoFactorStateChanged,
   onAfterDemoReset,
+  onSwitchUiVersion,
 }) => {
   const t = getT(lang);
   const canManageAdminTabs = isSuperAdmin || profile.role === 'manager';
@@ -625,6 +637,36 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </button>
                 </div>
               </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                  {lang === 'vi' ? 'Phiên bản giao diện (Song song V1 / V2)' : 'Workspace Interface (Dual V1 / V2)'}
+                </div>
+                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  {lang === 'vi'
+                    ? 'Cả hai giao diện dùng chung phiên đăng nhập, phân quyền, API và cùng một cơ sở dữ liệu.'
+                    : 'Both interfaces share the same login session, permissions, APIs, and database.'}
+                </p>
+              </div>
+              <V2ViewSwitcher
+                current={parseAppRoute(window.location.pathname).surface === 'v2' ? 'v2' : getPreferredUiVersion() === 'v2' && parseAppRoute(window.location.pathname).surface !== 'v1' ? 'v2' : 'v1'}
+                lang={lang === 'en' ? 'en' : 'vi'}
+                onSwitch={(target) => {
+                  const prefs = loadV2Preferences(uid);
+                  saveV2Preferences(uid, { ...prefs, preferredUi: target });
+                  if (onSwitchUiVersion) {
+                    onSwitchUiVersion(target);
+                    return;
+                  }
+                  window.location.assign(
+                    target === 'v2'
+                      ? buildV2UrlFromV1Context('settings')
+                      : buildV1UrlFromCurrent(true)
+                  );
+                }}
+              />
             </div>
 
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">

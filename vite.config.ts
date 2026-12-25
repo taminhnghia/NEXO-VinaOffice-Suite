@@ -155,16 +155,11 @@ export default defineConfig(() => {
             if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
             if (id.includes('xlsx')) return 'vendor-excel';
             if (id.includes('jspdf') || id.includes('html2canvas')) return 'vendor-pdf';
-            if (
-              id.includes('pdfjs-dist') ||
-              id.includes('pdf-lib') ||
-              id.includes('docx') ||
-              id.includes('mammoth') ||
-              id.includes('tesseract') ||
-              id.includes('jszip')
-            ) {
-              return 'vendor-office';
-            }
+            if (id.includes('pdfjs-dist')) return 'vendor-pdfjs';
+            if (id.includes('pdf-lib')) return 'vendor-pdflib';
+            if (id.includes('docx') || id.includes('mammoth')) return 'vendor-docx';
+            if (id.includes('tesseract')) return 'vendor-ocr';
+            if (id.includes('jszip')) return 'vendor-jszip';
             if (id.includes('lucide-react')) return 'vendor-icons';
             if (id.includes('motion') || id.includes('framer')) return 'vendor-motion';
             if (id.includes('react-dom') || id.includes('/react/')) return 'vendor-react';

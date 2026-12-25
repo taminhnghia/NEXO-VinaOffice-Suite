@@ -25,12 +25,12 @@ test('MEGA 460: Wave A AST audit confirms webhook config and sensitive routes gu
 
 test('MEGA 470: Infrastructure Setup Center V5 provides 12 ordered wizard steps and cost tiers', async () => {
   const infra = await inspectInfrastructureReadiness({ liveProbe: false });
-  assert.equal(infra.version, 'v6');
-  assert.equal(infra.services.length, 12);
+  assert.equal(infra.version, 'v7');
+  assert.equal(infra.services.length, 15);
   assert.equal(infra.secretNeverExposed, true);
   assert.equal(infra.commercialProductionAllowed, false);
   const steps = infra.services.map((s) => s.wizardStep);
-  assert.deepEqual(steps, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.deepEqual(steps, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
   assert.ok(infra.services.every((s) => s.estimatedMonthlyCostTier.length > 0));
   assert.ok(infra.services.some((s) => s.requiredForCommercial) && infra.services.some((s) => !s.requiredForCommercial));
   // Unverified services must never fake lastVerifiedAt

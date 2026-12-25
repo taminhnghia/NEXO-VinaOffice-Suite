@@ -284,7 +284,7 @@ test('V2.16 Phase 01/10/13: CI pins Bun 1.4.5, Infrastructure V2 exposes 12 cano
   assert.equal(roar.reusableForFmcg, true);
 
   const report = await inspectInfrastructureReadiness({ liveProbe: false });
-  assert.equal(report.services.length, 12);
+  assert.equal(report.services.length, 15);
   assert.ok(report.services.some((s) => s.id === 'email_provider'));
   const validCanonical = new Set(['NOT_CONFIGURED', 'CONFIGURED_NOT_VERIFIED', 'CONNECTED_VERIFIED', 'DEGRADED', 'FAILED']);
   for (const s of report.services) {

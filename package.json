@@ -1,7 +1,7 @@
 {
   "name": "nexo-erp",
   "private": true,
-  "version": "2.20.0",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/v211-security-and-domain.test.mjs tests/v212-http-integration.test.mjs tests/v213-enterprise.test.mjs tests/v214-production-activation.test.mjs tests/v215-readiness.test.mjs tests/v216-enterprise-core.test.mjs tests/v217-mega370.test.mjs tests/v218-super-mega.test.mjs tests/v219-mega550.test.mjs tests/v220-mega650.test.mjs",
+    "test": "tsx --test tests/v211-security-and-domain.test.mjs tests/v212-http-integration.test.mjs tests/v213-enterprise.test.mjs tests/v214-production-activation.test.mjs tests/v215-readiness.test.mjs tests/v216-enterprise-core.test.mjs tests/v217-mega370.test.mjs tests/v218-super-mega.test.mjs tests/v219-mega550.test.mjs tests/v220-mega650.test.mjs tests/v300-mega1000.test.mjs tests/v2-workspace-parity.test.mjs",
+    "test:e2e": "playwright test",
+    "test:e2e:list": "playwright test --list",
     "verify:release": "node scripts/verify-release.mjs",
     "version:sync": "node scripts/sync-version.mjs sync",
     "version:bump": "node scripts/sync-version.mjs"
@@ -49,6 +51,8 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -56,8 +60,7 @@
     "esbuild": "^0.25.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "typescript": "^7.0.2"
   },
   "overrides": {
     "rollup": "4.71.0"

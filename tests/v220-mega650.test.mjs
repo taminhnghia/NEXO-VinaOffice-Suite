@@ -27,8 +27,8 @@ test('MEGA 560: All 12 remaining Wave A routes are hardened (waveAPending = 0)',
 
 test('MEGA 580: Infrastructure Setup Center V6 covers 12 wizard services with setup steps and safe format examples', async () => {
   const infra = await inspectInfrastructureReadiness({ liveProbe: false });
-  assert.equal(infra.version, 'v6');
-  assert.equal(infra.services.length, 12);
+  assert.equal(infra.version, 'v7');
+  assert.equal(infra.services.length, 15);
   assert.deepEqual(
     infra.services.map((s) => s.id),
     [
@@ -42,8 +42,11 @@ test('MEGA 580: Infrastructure Setup Center V6 covers 12 wizard services with se
       'email_provider',
       'object_storage',
       'ai_provider',
+      'nexo_one',
       'payment_gateway',
       'realtime_provider',
+      'monitoring',
+      'backup_recovery',
     ]
   );
   assert.ok(infra.services.every((s) => s.setupStepsVi.length >= 2));
@@ -126,9 +129,12 @@ test('MEGA 610 & 630: ROAR Coffee Actual-vs-Budget stays unmixed and VinaOffice 
     storageBackend: 'local_fs_dev',
     objectStorageConfigured: false,
   });
-  assert.equal(vo.modules.length, 9);
+  assert.equal(vo.modules.length, 11);
   assert.ok(vo.modules.includes('vinaboard'));
   assert.ok(vo.modules.includes('vinavault'));
+  assert.ok(vo.modules.includes('vinasnap'));
+  assert.ok(vo.modules.includes('vinamood'));
   assert.equal(vo.capabilities.signedFileAccess, true);
   assert.equal(vo.capabilities.tenantCacheIsolationOnSwitch, true);
+  assert.equal(vo.capabilities.internalApprovalVsLegalDigitalSignature, 'distinct');
 });

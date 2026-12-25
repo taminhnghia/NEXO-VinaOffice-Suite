@@ -136,7 +136,7 @@ test('V2.15 Phase 11: Env vars alone never unlock COMMERCIAL_PRODUCTION without 
     // Missing DB -> blocked
     delete process.env.DATABASE_URL;
     const blocked = await inspectInfrastructureReadiness({ liveProbe: false });
-    assert.equal(blocked.services.length, 12);
+    assert.equal(blocked.services.length, 15);
     assert.equal(blocked.operationalReadiness, 'blocked');
     assert.equal(blocked.commercialProductionAllowed, false);
     assert.ok(blocked.services.every((s) => Boolean(s.lastCheckedAt)));

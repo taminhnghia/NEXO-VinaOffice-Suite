@@ -114,6 +114,6 @@ test('V2.17 Phase 12/13: Encrypted backup manifest, isolated restore preview, ta
 
   const infra = await inspectInfrastructureReadiness({ liveProbe: false });
   assert.equal(infra.diagnosticOnly, true);
-  assert.equal(infra.summary.totalServices, 12);
+  assert.equal(infra.summary.totalServices, 15);
   assert.equal(typeof infra.summary.requiredMissingCount, 'number');
 });

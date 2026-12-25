@@ -1,15 +1,26 @@
 {
-  "generatedAt": "2026-12-25T15:19:30.930Z",
-  "version": "2.20.0",
+  "generatedAt": "2026-12-25T15:39:42.918Z",
+  "version": "3.0.0",
   "analyzer": "lexical-handler-and-middleware-chain-parser",
   "note": "TypeScript 7.0.2 native binary package does not expose JS ts.createSourceFile; exact balanced handler-expression and app/router.use() middleware-chain analysis used.",
   "summary": {
-    "filesScanned": 67,
-    "totalRoutes": 906,
-    "publicRoutes": 51,
-    "verifiedInlineAuthRoutes": 553,
+    "filesScanned": 69,
+    "totalRoutes": 912,
+    "publicRoutes": 47,
+    "verifiedInlineAuthRoutes": 563,
     "nonPublicNeedsReview": 302,
     "waveAPending": 0
+  },
+  "inventoryReconciliation": {
+    "inventoryTotalRoutes": 912,
+    "inventoryPublicRoutes": 47,
+    "astPublicRoutes": 47,
+    "publicOnlyInAst": [],
+    "publicOnlyInInventory": [],
+    "publicParityMatched": true,
+    "inventoryMissingInlineAuth": 292,
+    "astNeedsReview": 302,
+    "reviewDeltaReason": "Lexical analyzer checks exact balanced handler body + app/router.use() chains, whereas regex inventory checks a fixed 650-char slice."
   },
   "waveAPendingRoutes": [],
   "routes": [
@@ -4564,6 +4575,36 @@
       "status": "VERIFIED_INLINE_AUTH"
     },
     {
+      "file": "server/billing/billingRoutes.ts",
+      "line": 368,
+      "method": "POST",
+      "path": "/api/v2/billing/payos/sandbox-order",
+      "isPublic": false,
+      "hasHandlerScopedAuth": true,
+      "protectedByMiddlewareChain": false,
+      "status": "VERIFIED_INLINE_AUTH"
+    },
+    {
+      "file": "server/billing/billingRoutes.ts",
+      "line": 395,
+      "method": "POST",
+      "path": "/api/v2/billing/payos/verify-webhook",
+      "isPublic": false,
+      "hasHandlerScopedAuth": true,
+      "protectedByMiddlewareChain": false,
+      "status": "VERIFIED_INLINE_AUTH"
+    },
+    {
+      "file": "server/billing/billingRoutes.ts",
+      "line": 420,
+      "method": "POST",
+      "path": "/api/v2/partners/validate-referral",
+      "isPublic": false,
+      "hasHandlerScopedAuth": true,
+      "protectedByMiddlewareChain": false,
+      "status": "VERIFIED_INLINE_AUTH"
+    },
+    {
       "file": "server/erp/transactionalRoutes.ts",
       "line": 34,
       "method": "GET",
@@ -4938,6 +4979,36 @@
       "line": 237,
       "method": "GET",
       "path": "/api/v2/vinaoffice/storage-policy",
+      "isPublic": false,
+      "hasHandlerScopedAuth": true,
+      "protectedByMiddlewareChain": false,
+      "status": "VERIFIED_INLINE_AUTH"
+    },
+    {
+      "file": "server/platformAdmin/platformAdminRoutes.ts",
+      "line": 254,
+      "method": "GET",
+      "path": "/api/v2/platform-admin/readiness-gates",
+      "isPublic": false,
+      "hasHandlerScopedAuth": true,
+      "protectedByMiddlewareChain": false,
+      "status": "VERIFIED_INLINE_AUTH"
+    },
+    {
+      "file": "server/platformAdmin/platformAdminRoutes.ts",
+      "line": 262,
+      "method": "GET",
+      "path": "/api/v2/platform-admin/integrations-hub",
+      "isPublic": false,
+      "hasHandlerScopedAuth": true,
+      "protectedByMiddlewareChain": false,
+      "status": "VERIFIED_INLINE_AUTH"
+    },
+    {
+      "file": "server/platformAdmin/platformAdminRoutes.ts",
+      "line": 274,
+      "method": "GET",
+      "path": "/api/v2/platform-admin/setup-guide.md",
       "isPublic": false,
       "hasHandlerScopedAuth": true,
       "protectedByMiddlewareChain": false,
@@ -7548,10 +7619,10 @@
       "line": 1221,
       "method": "GET",
       "path": "/api/installers/access/requests",
-      "isPublic": true,
+      "isPublic": false,
       "hasHandlerScopedAuth": true,
       "protectedByMiddlewareChain": false,
-      "status": "PUBLIC"
+      "status": "VERIFIED_INLINE_AUTH"
     },
     {
       "file": "serverInstallersRoutes.ts",
@@ -7568,30 +7639,30 @@
       "line": 1281,
       "method": "POST",
       "path": "/api/installers/access/requests/:id/approve",
-      "isPublic": true,
+      "isPublic": false,
       "hasHandlerScopedAuth": true,
       "protectedByMiddlewareChain": false,
-      "status": "PUBLIC"
+      "status": "VERIFIED_INLINE_AUTH"
     },
     {
       "file": "serverInstallersRoutes.ts",
       "line": 1318,
       "method": "POST",
       "path": "/api/installers/access/requests/:id/reject",
-      "isPublic": true,
+      "isPublic": false,
       "hasHandlerScopedAuth": true,
       "protectedByMiddlewareChain": false,
-      "status": "PUBLIC"
+      "status": "VERIFIED_INLINE_AUTH"
     },
     {
       "file": "serverInstallersRoutes.ts",
       "line": 1336,
       "method": "POST",
       "path": "/api/installers/access/requests/:id/revoke",
-      "isPublic": true,
+      "isPublic": false,
       "hasHandlerScopedAuth": true,
       "protectedByMiddlewareChain": false,
-      "status": "PUBLIC"
+      "status": "VERIFIED_INLINE_AUTH"
     },
     {
       "file": "serverInstallersRoutes.ts",

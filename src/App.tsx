@@ -44,6 +44,16 @@ import { DemoWorkspaceBanner } from './components/DemoWorkspaceBanner';
 import { APP_VERSION_INFO } from './config/appVersion';
 import { decodePortalPayload, type ErpPortalDocumentPayload } from './utils/erpPortalShare';
 import { isDemoMode } from './utils/workspaceMode';
+import { V2QuickSwitchButton, V2UnsavedSwitchModal } from './v2/designSystem';
+import type { V2SubModule } from './v2/moduleRegistry';
+import {
+  buildV1UrlFromCurrent,
+  buildV2UrlFromV1Context,
+  hasUnsavedChanges,
+  loadV2Preferences,
+  parseAppRoute,
+  saveV2Preferences,
+} from './v2/workspacePreferences';
 import { getT } from './i18n';
 import type {
   Campaign,
@@ -262,6 +272,16 @@ const QuickUtilitiesDock = lazyWithRetry(() =>
     default: m.QuickUtilitiesDock,
   }))
 );
+const V2WorkspaceShell = lazyWithRetry(() =>
+  import('./v2/V2WorkspaceShell').then((m) => ({
+    default: m.V2WorkspaceShell,
+  }))
+);
+const ErpAiCopilotDrawer = lazyWithRetry(() =>
+  import('./components/erp/ErpAiCopilotDrawer').then((m) => ({
+    default: m.ErpAiCopilotDrawer,
+  }))
+);
 const CommandPaletteModal = lazyWithRetry(() =>
   import('./components/CommandPaletteModal').then((m) => ({
     default: m.CommandPaletteModal,
@@ -449,7 +469,15 @@ function KovaCRMWorkspace() {
     ) {
       return true;
     }
-    if (params.get('app') === '1' || params.get('login') === '1' || Boolean(params.get('meet'))) {
+    if (
+      params.get('app') === '1' ||
+      params.get('login') === '1' ||
+      Boolean(params.get('meet')) ||
+      window.location.pathname === '/v1' ||
+      window.location.pathname.startsWith('/v1/') ||
+      window.location.pathname === '/v2' ||
+      window.location.pathname.startsWith('/v2/')
+    ) {
       return false;
     }
     const otherPublicParams = [
@@ -487,9 +515,33 @@ function KovaCRMWorkspace() {
       isDemoMode() ||
       params.get('login') === '1' ||
       params.get('app') === '1' ||
-      Boolean(params.get('meet'))
+      Boolean(params.get('meet')) ||
+      window.location.pathname === '/v1' ||
+      window.location.pathname.startsWith('/v1/') ||
+      window.location.pathname === '/v2' ||
+      window.location.pathname.startsWith('/v2/')
     );
   });
+  const [uiSurface, setUiSurface] = useState<'v1' | 'v2'>(() =>
+    parseAppRoute(window.location.pathname).surface === 'v2' ? 'v2' : 'v1'
+  );
+  const [v2CopilotOpen, setV2CopilotOpen] = useState(false);
+  const [v1UnsavedSwitchOpen, setV1UnsavedSwitchOpen] = useState(false);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseAppRoute(window.location.pathname);
+      if (parsed.surface === 'v2') {
+        setUiSurface('v2');
+        setLandingMode(false);
+      } else if (parsed.surface === 'v1') {
+        setUiSurface('v1');
+        setLandingMode(false);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated && pendingMeetRoomId) {
@@ -2076,6 +2128,503 @@ function KovaCRMWorkspace() {
     );
   }
 
+  const performSwitchToV2 = () => {
+    const targetUrl = buildV2UrlFromV1Context(activeTab, erpSubModule);
+    const curPrefs = loadV2Preferences(activeUid);
+    saveV2Preferences(activeUid, { ...curPrefs, preferredUi: 'v2' });
+    window.history.pushState({}, '', targetUrl);
+    setLandingMode(false);
+    setUiSurface('v2');
+  };
+
+  const requestSwitchToV2 = () => {
+    if (hasUnsavedChanges()) {
+      setV1UnsavedSwitchOpen(true);
+      return;
+    }
+    performSwitchToV2();
+  };
+
+  const performSwitchToV1 = (fromMod?: V2SubModule | null) => {
+    const curPrefs = loadV2Preferences(activeUid);
+    saveV2Preferences(activeUid, { ...curPrefs, preferredUi: 'v1' });
+    if (fromMod?.target.legacyTab) {
+      setActiveTab(fromMod.target.legacyTab as NavTab);
+    }
+    if (fromMod?.target.erpSubModule) {
+      setErpStartOnRoleHome(false);
+      setErpSubModule(fromMod.target.erpSubModule);
+    }
+    window.history.pushState({}, '', buildV1UrlFromCurrent(true));
+    setLandingMode(false);
+    setUiSurface('v1');
+  };
+
+  const renderV2ModuleWorkspace = (mod: V2SubModule) => {
+    const t = mod.target;
+    if (t.legacyTab === 'dashboard') {
+      return (
+        <DashboardView
+          uid={activeUid}
+          lang={lang}
+          effectiveRole={effectiveRole}
+          leads={leads}
+          campaigns={campaigns}
+          orders={orders}
+          tasks={tasks}
+          products={products}
+          targetConfig={targetConfig}
+          onSaveTargetConfig={saveTargets}
+          onNavigate={(tab) => setActiveTab(tab as NavTab)}
+          onJumpTo={(tab, subTab) => {
+            setActiveTab(tab as NavTab);
+            if (subTab) emitSubTabJump({ tab, subTab });
+          }}
+          onSearchLead={(q) => {
+            setLeadSearchFromVoice(q);
+            window.history.pushState({}, '', '/v2/sales/leads_crm');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+          onLoadSample={handleLoadSample}
+          loadingSample={loadingSample}
+          onOpenTvWarRoom={() => setTvWarRoomOpen(true)}
+          onOpenDailyBrief={() => setDailyBriefOpen(true)}
+          onOpenErpModule={(sub) => {
+            setErpStartOnRoleHome(false);
+            setErpSubModule(sub);
+            window.history.pushState({}, '', buildV2UrlFromV1Context('erp', sub));
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+          onOpenRoleDashboard={() => {
+            setErpStartOnRoleHome(true);
+            window.history.pushState({}, '', '/v2/executive/enterprise_suite');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+          disabledErpModules={erpModulesConfig.disabledModules}
+          onOpenAppStore={() => {
+            setErpLauncherManageMode(true);
+            setErpLauncherOpen(true);
+          }}
+          onOpenSettings={() => {
+            window.history.pushState({}, '', '/v2/admin/system_settings');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+        />
+      );
+    }
+    if (t.legacyTab === 'leads') {
+      return (
+        <LeadsView
+          uid={activeUid}
+          actorName={activeDisplayName}
+          lang={lang}
+          effectiveRole={effectiveRole}
+          leads={leads}
+          campaigns={campaigns}
+          orders={orders}
+          tasks={tasks}
+          mediaAssets={mediaAssets}
+          externalSearchQuery={leadSearchFromVoice}
+          onClearExternalSearch={() => setLeadSearchFromVoice('')}
+          onQuickScriptForLead={(lead) => {
+            setScriptPrefillLead(lead);
+            window.history.pushState({}, '', '/v2/marketing/campaigns_view');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+          onCreateOrderForLead={(lead) => {
+            setOrderPrefillLead(lead);
+            window.history.pushState({}, '', '/v2/sales/orders_cod');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+          onOpenPortalPreview={(phone) => setPortalPhone(phone)}
+          onLoadSample={handleLoadSample}
+        />
+      );
+    }
+    if (t.legacyTab === 'inbox') {
+      return (
+        <OmnichannelInboxView
+          uid={activeUid}
+          actorName={activeDisplayName}
+          lang={lang}
+          effectiveRole={effectiveRole}
+          leads={leads}
+          orders={orders}
+          products={products}
+          onCreateOrderForLead={(lead) => {
+            setOrderPrefillLead(lead);
+            window.history.pushState({}, '', '/v2/sales/orders_cod');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+        />
+      );
+    }
+    if (t.legacyTab === 'campaigns') {
+      return (
+        <CampaignsView
+          uid={activeUid}
+          actorName={activeDisplayName}
+          lang={lang}
+          effectiveRole={effectiveRole}
+          campaigns={campaigns}
+          prefillLead={scriptPrefillLead}
+          onClearPrefill={() => setScriptPrefillLead(null)}
+        />
+      );
+    }
+    if (t.legacyTab === 'pos') {
+      return (
+        <PosRetailView
+          uid={activeUid}
+          actorName={activeDisplayName}
+          lang={lang}
+          effectiveRole={effectiveRole}
+          products={products}
+          onRefreshProducts={refreshProducts}
+          onOpenCustomerDisplay={() => setCustomerDisplayMode(true)}
+        />
+      );
+    }
+    if (t.legacyTab === 'orders') {
+      return (
+        <OrdersView
+          uid={activeUid}
+          actorName={activeDisplayName}
+          lang={lang}
+          effectiveRole={effectiveRole}
+          orders={orders}
+          products={products}
+          onRefreshProducts={refreshProducts}
+          prefillLead={orderPrefillLead}
+          onClearPrefill={() => setOrderPrefillLead(null)}
+          openSlipScannerSignal={slipScannerSignal}
+          onOpenQuotePreview={(quoteId) => setPublicQuoteId(quoteId)}
+          onOpenCsatPreview={(params) => setPublicCsat(params)}
+          onOpenDealRoomPreview={(dealId) => setPublicDealId(dealId)}
+          onOpenB2BPreview={(code) => setPublicB2BCode(code)}
+          onOpenEContractPreview={(code) => setPublicEContractCode(code)}
+          onOpenClientHubPreview={(phone) => setPublicClientHubPhone(phone)}
+          onOpenRepairPreview={(code) => setPublicRepairCode(code)}
+          defaultCogsPercent={targetConfig.defaultCogsPercent}
+        />
+      );
+    }
+    if (t.legacyTab === 'inventory') {
+      return (
+        <InventoryView
+          lang={lang}
+          effectiveRole={effectiveRole}
+          products={products}
+          onRefreshProducts={refreshProducts}
+        />
+      );
+    }
+    if (t.legacyTab === 'tasks') {
+      return <TasksView uid={activeUid} lang={lang} tasks={tasks} />;
+    }
+    if (t.legacyTab === 'operations') {
+      return (
+        <OperationsWorkspaceView
+          lang={lang}
+          actorName={activeDisplayName}
+          effectiveRole={effectiveRole}
+          leads={leads}
+          orders={orders}
+          targetConfig={targetConfig}
+          onOpenCheckinPreview={(token) => setPublicCheckinToken(token)}
+        />
+      );
+    }
+    if (t.legacyTab === 'erp') {
+      return (
+        <ErpSuiteWorkspaceView
+          activeSubModule={t.erpSubModule || erpSubModule}
+          onSelectSubModule={(sub) => {
+            setErpStartOnRoleHome(false);
+            setErpSubModule(sub);
+            window.history.pushState({}, '', buildV2UrlFromV1Context('erp', sub));
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+          modulesConfig={erpModulesConfig}
+          defaultRoleHomeOpen={false}
+          onOpenAppLauncher={() => {
+            window.history.pushState({}, '', '/v2');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+          onOpenAppStore={() => {
+            setErpLauncherManageMode(true);
+            setErpLauncherOpen(true);
+          }}
+          onOpenSettings={() => {
+            window.history.pushState({}, '', '/v2/admin/system_settings');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+          onOpenTvWarRoom={() => setTvWarRoomOpen(true)}
+          isManager={effectiveRole === 'manager' || isSuperAdmin}
+          currentUserName={activeDisplayName}
+          autoJoinMeetRoomId={pendingMeetRoomId}
+          onOpenInvestorRoomPreview={(token) => setPublicInvestorToken(token)}
+          onNavigateWorkspaceTab={(tab) => {
+            window.history.pushState({}, '', buildV2UrlFromV1Context(tab as NavTab));
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+          onClearAutoJoinMeet={() => setPendingMeetRoomId(null)}
+        />
+      );
+    }
+    if (t.legacyTab === 'vinaoffice') {
+      return (
+        <VinaOfficeEmbeddedWorkspace
+          erpContext={{
+            userId: activeUid,
+            userName: activeDisplayName,
+            userEmail: user?.email || memberUser?.email || '',
+            isManager: effectiveRole === 'manager' || isSuperAdmin,
+            lang: lang === 'en' ? 'en' : 'vi',
+            orders: orders.map((o) => ({
+              id: o.id,
+              orderNumber: o.orderCode || o.id,
+              customerName: o.customerName,
+              customerPhone: o.customerPhone,
+              totalAmount: o.amount,
+              status: o.orderStatus,
+              paymentStatus: o.paymentStatus,
+              createdAt: o.createdAt,
+            })),
+            leads: leads.map((l) => ({
+              id: l.id,
+              name: l.fullName,
+              phone: l.phone,
+              channel: l.channels?.[0] || 'Zalo',
+              status: l.outreachStatus,
+              dealValue: l.estimatedValue,
+              company: l.segment,
+            })),
+            products: products.map((p) => ({
+              id: p.id,
+              sku: p.sku,
+              name: p.name,
+              category: p.category,
+              price: p.salePrice,
+              costPrice: p.costPrice,
+              stock: p.stock,
+              unit: p.unit,
+            })),
+            tasks: tasks.map((tk) => ({
+              id: tk.id,
+              title: tk.title,
+              status: tk.completed ? 'completed' : 'pending',
+              priority: tk.priority,
+              dueDate: tk.dueAt,
+            })),
+            onNavigateErpSubModule: (sub) => {
+              window.history.pushState({}, '', buildV2UrlFromV1Context('erp', sub as ErpSubModuleId));
+              window.dispatchEvent(new PopStateEvent('popstate'));
+            },
+            onNavigateMainTab: (tab) => {
+              window.history.pushState({}, '', buildV2UrlFromV1Context(tab as NavTab));
+              window.dispatchEvent(new PopStateEvent('popstate'));
+            },
+          }}
+        />
+      );
+    }
+    if (t.legacyTab === 'automation') {
+      return (
+        <AutomationHubView
+          uid={activeUid}
+          actorName={activeDisplayName}
+          lang={lang}
+          effectiveRole={effectiveRole}
+          leads={leads}
+          mediaAssets={mediaAssets}
+          orders={orders}
+          products={products}
+          onRefreshMedia={refreshMedia}
+          onSyncWebhooksNow={syncPendingWebhooks}
+          onOpenPublicPreview={(src) => {
+            setPublicSource(src || 'preview');
+            setPublicMode(true);
+          }}
+          onOpenBookingPreview={() => setPublicBookingMode(true)}
+          onOpenDocPreview={(docId, viewerName) =>
+            setPublicDoc({ docId, viewerName, source: 'preview' })
+          }
+          onOpenFormPreview={(formId) =>
+            setPublicOptInForm({ formId, utmSource: 'preview' })
+          }
+          onOpenECardPreview={(code) => setPublicECardCode(code)}
+        />
+      );
+    }
+    if (t.legacyTab === 'reports' && canViewReportsTab && profile && security) {
+      return (
+        <ReportsView
+          uid={activeUid}
+          lang={lang}
+          effectiveRole={effectiveRole}
+          profile={profile}
+          security={security}
+          leads={leads}
+          campaigns={campaigns}
+          orders={orders}
+          tasks={tasks}
+          products={products}
+          targetConfig={targetConfig}
+          onSaveTargetConfig={saveTargets}
+          onOpenTvWarRoom={() => setTvWarRoomOpen(true)}
+        />
+      );
+    }
+    if (t.legacyTab === 'games') {
+      return <GamesArcadeHubView />;
+    }
+    if (t.legacyTab === 'settings' && profile && security) {
+      return (
+        <SettingsView
+          uid={activeUid}
+          lang={lang}
+          theme={theme}
+          profile={profile}
+          security={security}
+          isSuperAdmin={isSuperAdmin}
+          onChangeLang={handleSetLang}
+          onChangeTheme={handleSetTheme}
+          onTwoFactorStateChanged={(enabled, secret) => {
+            setProfile((prev) => (prev ? { ...prev, twoFactorEnabled: enabled } : prev));
+            setSecurity((prev) => (prev ? { ...prev, twoFactorSecret: secret } : prev));
+            setTwoFactorVerified(true);
+          }}
+          onAfterDemoReset={refreshProducts}
+          onSwitchUiVersion={(target) => {
+            if (target === 'v1') performSwitchToV1(mod);
+          }}
+        />
+      );
+    }
+    return null;
+  };
+
+  if (uiSurface === 'v2') {
+    const roleLabel = isSuperAdmin
+      ? lang === 'vi' ? 'Quản trị viên (Admin)' : 'Super Admin'
+      : effectiveRole === 'manager'
+        ? t.roles.manager
+        : t.roles.staff;
+
+    return (
+      <>
+        <Suspense fallback={<ViewLoadingFallback />}>
+          <V2WorkspaceShell
+            uid={activeUid}
+            displayName={activeDisplayName}
+            roleLabel={roleLabel}
+            lang={lang === 'en' ? 'en' : 'vi'}
+            theme={theme}
+            isManager={effectiveRole === 'manager' || isSuperAdmin}
+            isSuperAdmin={isSuperAdmin}
+            canViewReports={canViewReportsTab}
+            leads={leads}
+            orders={orders}
+            products={products}
+            tasks={tasks}
+            notifications={notifications}
+            onMarkNotificationRead={(id) => markNotificationRead(id)}
+            onMarkAllNotificationsRead={() => markAllNotificationsRead(notifications)}
+            onToggleTheme={handleToggleTheme}
+            onToggleLang={handleToggleLang}
+            onSignOut={handleSignOutAll}
+            onSwitchToV1={(mod) => performSwitchToV1(mod)}
+            onQuickAction={(action) => {
+              if (action === 'open_copilot') setV2CopilotOpen(true);
+              if (action === 'open_daily_brief') setDailyBriefOpen(true);
+              if (action === 'open_tv_war_room') setTvWarRoomOpen(true);
+              if (action === 'open_erp_store') {
+                setErpLauncherManageMode(true);
+                setErpLauncherOpen(true);
+              }
+              if (action === 'open_wiki') {
+                setWikiInitialSlug(null);
+                setWikiMode(true);
+                window.history.replaceState({}, '', '/?wiki=1');
+              }
+              if (action === 'open_installers') {
+                setInstallersMode(true);
+                window.history.replaceState({}, '', '/tai-ung-dung');
+              }
+            }}
+            renderModuleWorkspace={(mod) => (
+              <Suspense fallback={<ViewLoadingFallback />}>
+                {renderV2ModuleWorkspace(mod)}
+              </Suspense>
+            )}
+          />
+        </Suspense>
+
+        {v2CopilotOpen && (
+          <Suspense fallback={null}>
+            <ErpAiCopilotDrawer
+              open={v2CopilotOpen}
+              onClose={() => setV2CopilotOpen(false)}
+              onNavigateTab={(tabId) => {
+                setV2CopilotOpen(false);
+                window.history.pushState({}, '', buildV2UrlFromV1Context('erp', tabId as ErpSubModuleId));
+                window.dispatchEvent(new PopStateEvent('popstate'));
+              }}
+            />
+          </Suspense>
+        )}
+
+        {dailyBriefOpen && (
+          <Suspense fallback={null}>
+            <DailyClosingBriefModal
+              isOpen={dailyBriefOpen}
+              onClose={() => setDailyBriefOpen(false)}
+              orders={orders}
+              products={products}
+              actorName={activeDisplayName}
+            />
+          </Suspense>
+        )}
+
+        {tvWarRoomOpen && (
+          <Suspense fallback={null}>
+            <TvWarRoomOverlay
+              open={tvWarRoomOpen}
+              onClose={() => setTvWarRoomOpen(false)}
+              lang={lang}
+              leads={leads}
+              orders={orders}
+              monthlyTargetVnd={targetConfig.teamTargetVnd}
+            />
+          </Suspense>
+        )}
+
+        {erpLauncherOpen && (
+          <Suspense fallback={null}>
+            <ErpAppLauncherModal
+              open={erpLauncherOpen}
+              onClose={() => {
+                setErpLauncherOpen(false);
+                setErpLauncherManageMode(false);
+              }}
+              config={erpModulesConfig}
+              onConfigUpdated={(next) => setErpModulesConfig(next)}
+              canConfigure={effectiveRole === 'manager' || isSuperAdmin}
+              initialManageMode={erpLauncherManageMode}
+              onSelectTarget={(target) => {
+                window.history.pushState({}, '', buildV2UrlFromV1Context(target.tab, target.erpSubModule));
+                window.dispatchEvent(new PopStateEvent('popstate'));
+              }}
+            />
+          </Suspense>
+        )}
+
+        <OfflineIndicator lang={lang} />
+      </>
+    );
+  }
+
   const activeNavLabel = navItems.find((item) => item.id === activeTab)?.label ?? t.nav.dashboard;
   const activeSectionTitle =
     navSections
@@ -2524,6 +3073,12 @@ function KovaCRMWorkspace() {
                 {lang === 'vi' ? 'Ứng dụng ERP' : 'ERP Apps'}
               </span>
             </button>
+
+            <V2QuickSwitchButton
+              target="v2"
+              lang={lang === 'en' ? 'en' : 'vi'}
+              onClick={requestSwitchToV2}
+            />
 
             <span className="hidden sm:block h-5 w-px bg-slate-200 dark:bg-slate-800 mx-0.5" aria-hidden="true" />
 
@@ -3053,6 +3608,9 @@ function KovaCRMWorkspace() {
                   setTwoFactorVerified(true);
                 }}
                 onAfterDemoReset={refreshProducts}
+                onSwitchUiVersion={(target) => {
+                  if (target === 'v2') requestSwitchToV2();
+                }}
               />
             )}
           </Suspense>
@@ -3285,6 +3843,15 @@ function KovaCRMWorkspace() {
           />
         </Suspense>
       )}
+      <V2UnsavedSwitchModal
+        open={v1UnsavedSwitchOpen}
+        targetLabel="không gian NEXO Workspace V2"
+        onCancel={() => setV1UnsavedSwitchOpen(false)}
+        onConfirm={() => {
+          setV1UnsavedSwitchOpen(false);
+          performSwitchToV2();
+        }}
+      />
       <OfflineIndicator lang={lang} />
     </div>
   );

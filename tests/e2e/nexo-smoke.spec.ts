@@ -1,24 +1,28 @@
 /**
- * NEXO Business OS V2.17.0 — Playwright Browser E2E Suite
- * Covers public health, auth gates, onboarding templates, ROAR Coffee catalog,
- * scope conflict protection, and responsive shell rendering.
- * Note: requires `@playwright/test` + browser binaries to execute (`NOT_EXECUTED` if absent).
+ * NEXO Business OS V3.0.0 — Playwright Browser E2E Suite (Desktop, Tablet, Mobile)
+ * Validates shell rendering, responsive layout integrity, health headers, ROAR Coffee
+ * empty-schema safety, Wave A auth gates, and scope conflict rejection.
  */
 import { test, expect } from '@playwright/test';
 
 test.describe('NEXO Business OS E2E Smoke', () => {
-  test('renders application shell without uncaught errors', async ({ page }) => {
+  test('renders application shell without uncaught page errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveTitle(/NEXO/i);
+    const hasRoot = await page.locator('#root').count();
+    expect(hasRoot).toBe(1);
     expect(errors).toEqual([]);
   });
 
-  test('health endpoint reports synchronized version and security headers', async ({ request }) => {
+  test('health endpoint reports synchronized version and X-Request-Id header', async ({ request }) => {
     const res = await request.get('/api/v2/health');
     expect(res.status()).toBe(200);
     expect(res.headers()['x-request-id']).toBeTruthy();
+    const json = await res.json();
+    expect(json.persistence).toBeTruthy();
+    expect(json.realtimeMode).toBeTruthy();
   });
 
   test('public onboarding catalog exposes ROAR Coffee FMCG template without auto-seed', async ({ request }) => {
@@ -31,14 +35,28 @@ test.describe('NEXO Business OS E2E Smoke', () => {
     expect(roar.containsRealFinancialData).toBe(false);
   });
 
-  test('unauthenticated requests to protected financial & admin routes return 401', async ({ request }) => {
+  test('ROAR Coffee XLSX import template serves empty schema workbook', async ({ request }) => {
+    const res = await request.get('/api/v2/onboarding/templates/roar_coffee_fmcg/import-template.xlsx');
+    expect(res.status()).toBe(200);
+    expect(res.headers()['x-nexo-contains-financial-data']).toBe('false');
+    const body = await res.body();
+    expect(body.byteLength).toBeGreaterThan(500);
+  });
+
+  test('unauthenticated requests to protected admin, financial & Wave A routes return 401', async ({ request }) => {
     for (const ep of [
       '/api/v2/platform-admin/infrastructure',
+      '/api/v2/platform-admin/readiness-gates',
+      '/api/v2/platform-admin/integrations-hub',
       '/api/v2/erp-tx/trial-balance',
       '/api/v2/group-tower/report',
+      '/api/internal-requests',
+      '/api/consignments',
+      '/api/staff-advances',
+      '/api/expense-claims',
     ]) {
       const res = await request.get(ep);
-      expect(res.status()).toBe(401);
+      expect(res.status(), `Expected 401 for ${ep}`).toBe(401);
     }
   });
 
@@ -47,5 +65,21 @@ test.describe('NEXO Business OS E2E Smoke', () => {
       headers: { 'X-Company-Id': 'cmp_b' },
     });
     expect(res.status()).toBe(400);
+  });
+
+  test('direct /v1 and /v2 deep links render cleanly without uncaught errors or horizontal overflow', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    for (const target of ['/v1', '/v2', '/v2/finance', '/v2/vinaoffice']) {
+      await page.goto(target, { waitUntil: 'domcontentloaded' });
+      await expect(page).toHaveTitle(/NEXO/i);
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1
+      );
+      expect(hasOverflow, `Horizontal overflow detected at ${target}`).toBe(false);
+    }
+
+    expect(errors).toEqual([]);
   });
 });

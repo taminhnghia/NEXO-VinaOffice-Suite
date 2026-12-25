@@ -1,14 +1,26 @@
 {
   "appName": "NEXO ERP",
-  "version": "2.20.0",
-  "buildNumber": 650,
+  "version": "3.0.0",
+  "buildNumber": 1000,
   "releaseDate": "2026-12-25",
-  "channel": "production",
+  "channel": "rc",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "taminhnghia/NEXO-VinaOffice-Suite",
-  "commitSha": "74142079259d16529156c7e0e6d4f54109e92c3b",
-  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v2.20.0",
+  "commitSha": "8fe063d822da32a0082821e712848500a47ca647",
+  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v3.0.0",
   "history": [
+    {
+      "version": "3.0.0",
+      "date": "2026-12-25",
+      "title": "NEXO Business OS V3.0.0 RC (Ultra Super Mega 660–1000): Sửa CI Playwright, Hạ tầng V7, Integration Hub, PayOS Sandbox & ROAR AOP 2027",
+      "highlights": [
+        "MEGA 660–670: Ghim @playwright/test trong package.json + đồng bộ bun.lock (--frozen-lockfile), sửa job CI Playwright dùng bunx và chặn pass giả khi 0 test; sửa lỗi regex analyze-routes-ast.mjs khớp tuyệt đối 47 route công khai với inventory (waveAPending = 0).",
+        "MEGA 690–720: Mở rộng Upstash Redis với khóa phân tán Lua NX/PX, rate limit, chống replay webhook và idempotency; nâng cấp Trung tâm Thiết lập Hạ tầng lên V7 (15 dịch vụ), thêm 12 chốt nghiệm thu V3.0 RC và xuất hướng dẫn chủ sở hữu tiếng Việt không chứa khóa bí mật.",
+        "MEGA 790–870: Chi tiết hóa kế hoạch AOP 2027 ROAR Coffee (30/40/50 tỷ, hạt rang xay 6 tỷ ở kịch bản cơ sở, cà phê muối 2%, hòa tan, 3-in-1, dinh dưỡng — tuyệt đối tách biệt số liệu thực tế); mở rộng hợp đồng VinaOffice đủ 11 ứng dụng và ra mắt Enterprise Integration Hub (15 kết nối).",
+        "MEGA 920–960: Bổ sung adapter PayOS Sandbox (giá phía server, kiểm tra chữ ký HMAC canonical, chặn thẻ/replay), chống gian lận tự giới thiệu đối tác (khóa payoutsEnabled=false) và tách gói vendor-office trong Vite thành 5 chunk tải lười độc lập.",
+        "MEGA 980–1000: Phát hành dưới dạng V3.0.0 RC / Controlled Pilot (chưa mở COMMERCIAL_PRODUCTION cho tới khi chủ sở hữu hoàn tất khóa Neon PG, Upstash Redis, CI Playwright và phê duyệt thanh toán)."
+      ]
+    },
     {
       "version": "2.20.0",
       "date": "2026-12-25",
@@ -287,5 +299,5 @@
       ]
     }
   ],
-  "ciRunNumber": 16
+  "ciRunNumber": 15
 }

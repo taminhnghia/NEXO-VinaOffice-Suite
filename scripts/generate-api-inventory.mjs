@@ -172,7 +172,7 @@ for (const file of allServerFiles) {
     const routePath = m[3];
     if (!routePath.startsWith('/api')) continue;
     const snippet = content.slice(m.index, Math.min(content.length, m.index + 650));
-    const hasInlineAuth = /requireAuth|requireManager|requireSuperAdmin|requireMemberSession|requireMember|getMemberSession|getVerifiedSession|verifyWebhook|verifyNexoOneSignature|safeTimingEqual|authorizeScope|createAuthorizedScopeMiddleware|\bauthz\s*\(|requirePlatformAdmin|requireAdminCapability|verifyServiceToken|checkCompanyAccess|requireNexoOneService/.test(snippet);
+    const hasInlineAuth = /requireAuth|requireManager|requireSuperAdmin|requireMemberSession|requireMember|getMemberSession|getVerifiedSession|verifyWebhook|verifyPayosWebhookChecksum|verifyNexoOneSignature|safeTimingEqual|authorizeScope|createAuthorizedScopeMiddleware|\bauthz\s*\(|requirePlatformAdmin|requireAdminCapability|verifyServiceToken|checkCompanyAccess|requireNexoOneService/.test(snippet);
     if (hasInlineAuth) inlineAuthCount++;
 
     const classification = classifyRoute(method, routePath);
@@ -236,9 +236,11 @@ const waveA = missingInline.filter((r) => r.risk === 'critical' || r.risk === 'h
 const waveB = missingInline.filter((r) => r.risk === 'medium' && (r.classification === 'company_scoped' || r.classification === 'branch_scoped' || r.classification === 'tenant_scoped'));
 const waveC = missingInline.filter((r) => !waveA.includes(r) && !waveB.includes(r));
 
+const pkgVersion = JSON.parse(fs.readFileSync('version.json', 'utf8')).version;
+
 const inventory = {
   generatedAt: new Date().toISOString(),
-  version: '2.19.0',
+  version: pkgVersion,
   summary: {
     serverFilesScanned: allServerFiles.length,
     totalApiRoutes: routes.length,
@@ -257,7 +259,7 @@ const inventory = {
 
 const migrationMatrix = {
   generatedAt: inventory.generatedAt,
-  version: '2.19.0',
+  version: pkgVersion,
   zeroTrustEnforceAllReady: nonPublicMissingInlineAuth === 0,
   waves: {
     waveA_criticalHigh: { count: waveA.length, routes: waveA.map((r) => ({ method: r.method, path: r.path, file: r.file, risk: r.risk, classification: r.classification })) },

@@ -469,6 +469,13 @@ export interface RoarAop2027ScenarioResult {
     sharePercent: number;
     annualTargetVnd: number;
   }>;
+  productFamilyTargets: Array<{
+    familyId: 'roasted_coffee_bean' | 'salt_coffee' | 'instant_coffee' | 'three_in_one' | 'nutritional_products';
+    labelVi: string;
+    sharePercent: number;
+    annualTargetVnd: number;
+    isPlanningAssumptionOnly: true;
+  }>;
   noticeVi: string;
 }
 
@@ -532,6 +539,45 @@ export function buildRoarCoffeeAop2027Scenarios(params?: {
     annualTargetVnd: Math.round((revenueTargetVnd * sharePercent) / 100),
   }));
 
+  // MEGA 790 product-family planning mix (Base 40B -> roasted beans = exactly 6B [15%], salt coffee = exactly 2%)
+  const productFamilyTargets: RoarAop2027ScenarioResult['productFamilyTargets'] = [
+    {
+      familyId: 'roasted_coffee_bean',
+      labelVi: 'Cà phê hạt rang xay (Roasted Coffee Beans)',
+      sharePercent: 15,
+      annualTargetVnd: Math.round((revenueTargetVnd * 15) / 100),
+      isPlanningAssumptionOnly: true,
+    },
+    {
+      familyId: 'salt_coffee',
+      labelVi: 'Cà phê muối (Salt Coffee)',
+      sharePercent: 2,
+      annualTargetVnd: Math.round((revenueTargetVnd * 2) / 100),
+      isPlanningAssumptionOnly: true,
+    },
+    {
+      familyId: 'instant_coffee',
+      labelVi: 'Cà phê hòa tan (Instant Coffee)',
+      sharePercent: 30,
+      annualTargetVnd: Math.round((revenueTargetVnd * 30) / 100),
+      isPlanningAssumptionOnly: true,
+    },
+    {
+      familyId: 'three_in_one',
+      labelVi: 'Cà phê 3-in-1',
+      sharePercent: 35,
+      annualTargetVnd: Math.round((revenueTargetVnd * 35) / 100),
+      isPlanningAssumptionOnly: true,
+    },
+    {
+      familyId: 'nutritional_products',
+      labelVi: 'Sản phẩm dinh dưỡng (Nutritional Products)',
+      sharePercent: 18,
+      annualTargetVnd: Math.round((revenueTargetVnd * 18) / 100),
+      isPlanningAssumptionOnly: true,
+    },
+  ];
+
   return {
     ok: true,
     fiscalYear: 2027,
@@ -549,6 +595,7 @@ export function buildRoarCoffeeAop2027Scenarios(params?: {
     estimatedWorkingCapitalVnd,
     monthlySchedule,
     channelMixTargets,
+    productFamilyTargets,
     noticeVi:
       'Đây là kịch bản ngân sách kế hoạch AOP 2027 (chỉ dùng lập mục tiêu, không phải số liệu thực tế đã hạch toán).',
   };

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25T15:19:28.316Z",
-  "version": "2.19.0",
+  "generatedAt": "2026-12-25T15:39:40.843Z",
+  "version": "3.0.0",
   "zeroTrustEnforceAllReady": false,
   "waves": {
     "waveA_criticalHigh": {
