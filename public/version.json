@@ -6,7 +6,7 @@
   "channel": "production",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "taminhnghia/NEXO-VinaOffice-Suite",
-  "commitSha": "8fe063d822da32a0082821e712848500a47ca647",
+  "commitSha": "74142079259d16529156c7e0e6d4f54109e92c3b",
   "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v2.20.0",
   "history": [
     {
@@ -287,5 +287,5 @@
       ]
     }
   ],
-  "ciRunNumber": 15
+  "ciRunNumber": 16
 }
