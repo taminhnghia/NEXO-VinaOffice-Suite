@@ -45,13 +45,16 @@ import { V2CommandPalette } from './V2CommandPalette';
 import { V2NotificationDrawer } from './V2NotificationDrawer';
 import { V2ShowcaseHome } from './V2ShowcaseHome';
 import { V2CategoryShowcase } from './V2CategoryShowcase';
+import { memberAuthFetch } from '../utils/memberAuth';
 import {
   buildV2Url,
   createDefaultV2Preferences,
   hasUnsavedChanges,
   loadV2Preferences,
   parseAppRoute,
+  pushV2PreferencesToServer,
   saveV2Preferences,
+  syncV2PreferencesFromServer,
   type UiInterfaceVersion,
   type V2RecentRecord,
   type V2UserPreferences,
@@ -113,17 +116,41 @@ export const V2WorkspaceShell: React.FC<V2WorkspaceShellProps> = ({
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [unsavedSwitchOpen, setUnsavedSwitchOpen] = useState(false);
 
-  // Persist preference changes per user
+  // Persist preference changes locally & sync across devices via authenticated API (MEGA 1040)
+  const syncTimerRef = React.useRef<number | null>(null);
+  const scheduleRemoteSync = useCallback((next: V2UserPreferences) => {
+    if (typeof window === 'undefined') return;
+    if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = window.setTimeout(() => {
+      void pushV2PreferencesToServer(next, memberAuthFetch);
+    }, 600);
+  }, []);
+
   const updatePrefs = useCallback(
     (patch: Partial<V2UserPreferences>) => {
       setPrefs((prev) => {
         const next: V2UserPreferences = { ...prev, ...patch };
         saveV2Preferences(uid, next);
+        scheduleRemoteSync(next);
         return next;
       });
     },
-    [uid]
+    [uid, scheduleRemoteSync]
   );
+
+  // Pull remote preferences once on mount (falls back cleanly to localStorage)
+  useEffect(() => {
+    let active = true;
+    void syncV2PreferencesFromServer(uid, memberAuthFetch).then((remote) => {
+      if (active && remote) {
+        setPrefs(remote);
+      }
+    });
+    return () => {
+      active = false;
+      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+    };
+  }, [uid]);
 
   // Remember V2 as active preference when entering /v2
   useEffect(() => {

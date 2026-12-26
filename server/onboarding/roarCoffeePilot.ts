@@ -475,19 +475,32 @@ export interface RoarAop2027ScenarioResult {
     sharePercent: number;
     annualTargetVnd: number;
     isPlanningAssumptionOnly: true;
+    approvalStatus: 'CONFIGURABLE_PROPOSAL';
+    isConfirmedBusinessRule: false;
   }>;
+  configurableProposals: {
+    commissionRatePercent: number;
+    commissionRuleConfirmed: false;
+    productMixConfirmed: false;
+    approvalStatus: 'CONFIGURABLE_PROPOSAL';
+  };
   noticeVi: string;
 }
 
 /**
  * Computes AOP 2027 planning-only scenarios (30B / 40B / 50B VND, configurable COGS 40–55%).
  * Strictly marked `isActualData: false` — never mixed with actual accounting records.
+ * Product mix & commission rates are explicitly marked as configurable proposals until approved.
  */
 export function buildRoarCoffeeAop2027Scenarios(params?: {
   revenueTargetVnd?: number;
   cogsPercent?: number;
   opexPercent?: number;
   workingCapitalDays?: number;
+  commissionRatePercent?: number;
+  productFamilyShares?: Partial<
+    Record<'roasted_coffee_bean' | 'salt_coffee' | 'instant_coffee' | 'three_in_one' | 'nutritional_products', number>
+  >;
 }): RoarAop2027ScenarioResult {
   const requestedTarget = Number(params?.revenueTargetVnd ?? 40_000_000_000);
   const revenueTargetVnd = ROAR_AOP_2027_TARGETS.includes(requestedTarget as RoarAop2027TargetVnd)
@@ -539,42 +552,79 @@ export function buildRoarCoffeeAop2027Scenarios(params?: {
     annualTargetVnd: Math.round((revenueTargetVnd * sharePercent) / 100),
   }));
 
-  // MEGA 790 product-family planning mix (Base 40B -> roasted beans = exactly 6B [15%], salt coffee = exactly 2%)
+  // MEGA 790 & 1230 product-family planning mix — explicitly CONFIGURABLE_PROPOSAL (not confirmed business rules)
+  const defaultFamilyShares = {
+    roasted_coffee_bean: 15,
+    salt_coffee: 2,
+    instant_coffee: 30,
+    three_in_one: 35,
+    nutritional_products: 18,
+  };
+  const custom = params?.productFamilyShares;
+  let effectiveShares = defaultFamilyShares;
+  if (custom && typeof custom === 'object') {
+    const candidate = {
+      roasted_coffee_bean: Number(custom.roasted_coffee_bean ?? defaultFamilyShares.roasted_coffee_bean),
+      salt_coffee: Number(custom.salt_coffee ?? defaultFamilyShares.salt_coffee),
+      instant_coffee: Number(custom.instant_coffee ?? defaultFamilyShares.instant_coffee),
+      three_in_one: Number(custom.three_in_one ?? defaultFamilyShares.three_in_one),
+      nutritional_products: Number(custom.nutritional_products ?? defaultFamilyShares.nutritional_products),
+    };
+    const values = Object.values(candidate);
+    const total = values.reduce((a, b) => a + b, 0);
+    if (values.every((v) => Number.isFinite(v) && v >= 0 && v <= 100) && Math.abs(total - 100) < 0.001) {
+      effectiveShares = candidate;
+    }
+  }
+
+  const rawComm = Number(params?.commissionRatePercent ?? 5);
+  const commissionRatePercent = Number.isFinite(rawComm) ? Math.min(30, Math.max(0, Math.round(rawComm * 10) / 10)) : 5;
+
   const productFamilyTargets: RoarAop2027ScenarioResult['productFamilyTargets'] = [
     {
       familyId: 'roasted_coffee_bean',
       labelVi: 'Cà phê hạt rang xay (Roasted Coffee Beans)',
-      sharePercent: 15,
-      annualTargetVnd: Math.round((revenueTargetVnd * 15) / 100),
+      sharePercent: effectiveShares.roasted_coffee_bean,
+      annualTargetVnd: Math.round((revenueTargetVnd * effectiveShares.roasted_coffee_bean) / 100),
       isPlanningAssumptionOnly: true,
+      approvalStatus: 'CONFIGURABLE_PROPOSAL',
+      isConfirmedBusinessRule: false,
     },
     {
       familyId: 'salt_coffee',
       labelVi: 'Cà phê muối (Salt Coffee)',
-      sharePercent: 2,
-      annualTargetVnd: Math.round((revenueTargetVnd * 2) / 100),
+      sharePercent: effectiveShares.salt_coffee,
+      annualTargetVnd: Math.round((revenueTargetVnd * effectiveShares.salt_coffee) / 100),
       isPlanningAssumptionOnly: true,
+      approvalStatus: 'CONFIGURABLE_PROPOSAL',
+      isConfirmedBusinessRule: false,
     },
     {
       familyId: 'instant_coffee',
       labelVi: 'Cà phê hòa tan (Instant Coffee)',
-      sharePercent: 30,
-      annualTargetVnd: Math.round((revenueTargetVnd * 30) / 100),
+      sharePercent: effectiveShares.instant_coffee,
+      annualTargetVnd: Math.round((revenueTargetVnd * effectiveShares.instant_coffee) / 100),
       isPlanningAssumptionOnly: true,
+      approvalStatus: 'CONFIGURABLE_PROPOSAL',
+      isConfirmedBusinessRule: false,
     },
     {
       familyId: 'three_in_one',
       labelVi: 'Cà phê 3-in-1',
-      sharePercent: 35,
-      annualTargetVnd: Math.round((revenueTargetVnd * 35) / 100),
+      sharePercent: effectiveShares.three_in_one,
+      annualTargetVnd: Math.round((revenueTargetVnd * effectiveShares.three_in_one) / 100),
       isPlanningAssumptionOnly: true,
+      approvalStatus: 'CONFIGURABLE_PROPOSAL',
+      isConfirmedBusinessRule: false,
     },
     {
       familyId: 'nutritional_products',
       labelVi: 'Sản phẩm dinh dưỡng (Nutritional Products)',
-      sharePercent: 18,
-      annualTargetVnd: Math.round((revenueTargetVnd * 18) / 100),
+      sharePercent: effectiveShares.nutritional_products,
+      annualTargetVnd: Math.round((revenueTargetVnd * effectiveShares.nutritional_products) / 100),
       isPlanningAssumptionOnly: true,
+      approvalStatus: 'CONFIGURABLE_PROPOSAL',
+      isConfirmedBusinessRule: false,
     },
   ];
 
@@ -596,8 +646,14 @@ export function buildRoarCoffeeAop2027Scenarios(params?: {
     monthlySchedule,
     channelMixTargets,
     productFamilyTargets,
+    configurableProposals: {
+      commissionRatePercent,
+      commissionRuleConfirmed: false,
+      productMixConfirmed: false,
+      approvalStatus: 'CONFIGURABLE_PROPOSAL',
+    },
     noticeVi:
-      'Đây là kịch bản ngân sách kế hoạch AOP 2027 (chỉ dùng lập mục tiêu, không phải số liệu thực tế đã hạch toán).',
+      'Đây là kịch bản ngân sách kế hoạch AOP 2027 (chỉ dùng lập mục tiêu, không phải số liệu thực tế đã hạch toán). Tỷ trọng sản phẩm & tỷ lệ hoa hồng là đề xuất có thể cấu hình, chưa phải quy tắc nghiệp vụ đã phê duyệt.',
   };
 }
 

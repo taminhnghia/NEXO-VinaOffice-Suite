@@ -64,6 +64,7 @@ import { registerOnboardingRoutes } from './server/onboarding/onboardingRoutes.j
 import { registerNexoOneRoutes } from './server/nexoOne/nexoOneRoutes.js';
 import { PLAN_ENTITLEMENTS } from './server/billing/billingService.js';
 import { registerPlatformAdminRoutes } from './server/platformAdmin/platformAdminRoutes.js';
+import { registerWorkspacePrefsRoutes } from './server/workspace/workspacePrefsRoutes.js';
 
 const __filename =
   typeof import.meta?.url === 'string' ? fileURLToPath(import.meta.url) : process.cwd();
@@ -21720,6 +21721,11 @@ registerPlatformAdminRoutes(app, {
   realtimeConfig,
   loadMultiCompanyStore: () => normalizeStore(readJsonFile(MULTI_COMPANY_STORE_FILE, createEmptyMultiCompanyStore())),
   requireManagerSession,
+});
+
+registerWorkspacePrefsRoutes(app, {
+  storageAdapter,
+  requireMemberSession,
 });
 
 app.get('/api/v2/health', (_req, res) => {

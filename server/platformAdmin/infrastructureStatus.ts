@@ -25,6 +25,8 @@ export type CanonicalServiceState =
   | 'DEGRADED'
   | 'FAILED';
 
+export type ReadinessStage = 'CODE_READY' | 'CONFIGURED' | 'CONNECTED' | 'VERIFIED';
+
 export interface InfrastructureServiceCheck {
   id:
     | 'vercel'
@@ -46,6 +48,7 @@ export interface InfrastructureServiceCheck {
   requiredForCommercial: boolean;
   status: ServiceHealthState;
   canonicalStatus: CanonicalServiceState;
+  readinessStage: ReadinessStage;
   latencyMs?: number;
   lastCheckedAt: string;
   lastVerifiedAt?: string;
@@ -85,8 +88,15 @@ function toCanonicalState(s: ServiceHealthState): CanonicalServiceState {
   return 'FAILED';
 }
 
+function toReadinessStage(s: ServiceHealthState): ReadinessStage {
+  if (s === 'connected_verified') return 'VERIFIED';
+  if (s === 'degraded') return 'CONNECTED';
+  if (s === 'configured_unverified') return 'CONFIGURED';
+  return 'CODE_READY';
+}
+
 export interface ReleaseReadinessGate {
-  version: 'v7';
+  version: 'v8';
   mode: ReleaseMode;
   releaseChannel: string;
   deploymentEnvironment: string;
@@ -256,7 +266,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
   const rt = resolveRealtimeProviderConfig(isVercelRuntime);
   const zeroTrustAll = process.env.NEXO_ZERO_TRUST_ENFORCE_ALL === 'true';
 
-  const definitions: Array<Omit<InfrastructureServiceCheck, 'canonicalStatus' | 'lastCheckedAt' | 'lastVerifiedAt' | 'deploymentEnvironment' | 'errorDiagnosis'>> = [
+  const definitions: Array<Omit<InfrastructureServiceCheck, 'canonicalStatus' | 'readinessStage' | 'lastCheckedAt' | 'lastVerifiedAt' | 'deploymentEnvironment' | 'errorDiagnosis'>> = [
     {
       id: 'vercel',
       wizardStep: 1,
@@ -626,6 +636,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
     return {
       ...s,
       canonicalStatus,
+      readinessStage: toReadinessStage(s.status),
       lastCheckedAt: nowIso,
       lastVerifiedAt: s.status === 'connected_verified' ? nowIso : undefined,
       deploymentEnvironment,
@@ -649,7 +660,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       : 'pilot_only';
 
   return {
-    version: 'v7',
+    version: 'v8',
     mode,
     releaseChannel,
     deploymentEnvironment,
@@ -681,9 +692,10 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
  */
 export async function evaluateV3AcceptanceGates(opts?: { liveProbe?: boolean }): Promise<{
   ok: true;
-  releaseTarget: 'V3.0.0-rc (Build #1000)';
+  releaseTarget: 'V3.1.0-rc (Build #1250)';
   releaseStatus: 'RELEASE_CANDIDATE_PILOT_ONLY' | 'READY_FOR_COMMERCIAL';
   commercialActivationAllowed: boolean;
+  strictPartialBlocksPass: true;
   summary: { pass: number; partial: number; blocked: number; notExecuted: number };
   gates: AcceptanceGateItem[];
   checkedAt: string;
@@ -787,17 +799,34 @@ export async function evaluateV3AcceptanceGates(opts?: { liveProbe?: boolean }):
     blocked: gates.filter((g) => g.status === 'BLOCKED').length,
     notExecuted: gates.filter((g) => g.status === 'NOT_EXECUTED').length,
   };
-  const commercialActivationAllowed = summary.blocked === 0 && summary.notExecuted === 0 && infra.commercialProductionAllowed;
+  // MEGA 1250 strict gate: PARTIAL MUST NEVER be treated as PASS for commercial activation.
+  const commercialActivationAllowed = isStrictCommercialGatePass(summary, infra.commercialProductionAllowed);
 
   return {
     ok: true,
-    releaseTarget: 'V3.0.0-rc (Build #1000)',
+    releaseTarget: 'V3.1.0-rc (Build #1250)',
     releaseStatus: commercialActivationAllowed ? 'READY_FOR_COMMERCIAL' : 'RELEASE_CANDIDATE_PILOT_ONLY',
     commercialActivationAllowed,
+    strictPartialBlocksPass: true,
     summary,
     gates,
     checkedAt: new Date().toISOString(),
   };
+}
+
+/**
+ * Pure strict gate evaluator (MEGA 1250): PARTIAL, BLOCKED, or NOT_EXECUTED can NEVER pass.
+ */
+export function isStrictCommercialGatePass(
+  summary: { pass: number; partial: number; blocked: number; notExecuted: number },
+  infraCommercialAllowed: boolean
+): boolean {
+  return (
+    summary.partial === 0 &&
+    summary.blocked === 0 &&
+    summary.notExecuted === 0 &&
+    Boolean(infraCommercialAllowed)
+  );
 }
 
 /**
@@ -806,7 +835,7 @@ export async function evaluateV3AcceptanceGates(opts?: { liveProbe?: boolean }):
 export async function generateVietnameseSetupGuideMarkdown(): Promise<string> {
   const infra = await inspectInfrastructureReadiness({ liveProbe: false });
   const lines: string[] = [
-    '# NEXO Business OS V3.0.0 — Hướng Dẫn Cấu Hình Hạ Tầng (Chủ Sở Hữu)',
+    '# NEXO Business OS V3.1.0 RC — Hướng Dẫn Cấu Hình Hạ Tầng (Chủ Sở Hữu)',
     '',
     `- **Phiên bản trình hướng dẫn**: ${infra.version.toUpperCase()}`,
     `- **Chế độ hiện tại**: ${infra.mode}`,

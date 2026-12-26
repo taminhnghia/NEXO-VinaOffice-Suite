@@ -25,7 +25,7 @@ test('MEGA 460: Wave A AST audit confirms webhook config and sensitive routes gu
 
 test('MEGA 470: Infrastructure Setup Center V5 provides 12 ordered wizard steps and cost tiers', async () => {
   const infra = await inspectInfrastructureReadiness({ liveProbe: false });
-  assert.equal(infra.version, 'v7');
+  assert.equal(infra.version, 'v8');
   assert.equal(infra.services.length, 15);
   assert.equal(infra.secretNeverExposed, true);
   assert.equal(infra.commercialProductionAllowed, false);

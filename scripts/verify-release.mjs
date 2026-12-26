@@ -342,6 +342,19 @@ async function run() {
     );
   }
 
+  for (const [method, ep] of [
+    ['GET', '/api/v2/workspace/preferences'],
+    ['PUT', '/api/v2/workspace/preferences'],
+  ]) {
+    results.push(
+      await check(`V3.1.0 auth gate ${method} ${ep}`, async () => {
+        const res = await fetch(`${baseUrl}${ep}`, { method });
+        if (res.status !== 401) throw new Error(`Expected 401, got ${res.status}`);
+        return 'HTTP 401 protected';
+      })
+    );
+  }
+
   results.push(
     await check('V3.0 PayOS webhook rejects unsigned/unconfigured request', async () => {
       const res = await fetch(`${baseUrl}/api/v2/billing/payos/verify-webhook`, {

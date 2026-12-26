@@ -1,14 +1,26 @@
 {
   "appName": "NEXO ERP",
-  "version": "3.0.0",
-  "buildNumber": 1000,
-  "releaseDate": "2026-12-25",
+  "version": "3.1.0",
+  "buildNumber": 1250,
+  "releaseDate": "2026-12-26",
   "channel": "rc",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "taminhnghia/NEXO-VinaOffice-Suite",
   "commitSha": "536e0e53635ef1a448ab3edf3cbbe3cfa0e13b9e",
-  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v3.0.0",
+  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v3.1.0",
   "history": [
+    {
+      "version": "3.1.0",
+      "date": "2026-12-26",
+      "title": "NEXO Business OS V3.1.0 RC (Mega 1010–1250): Showcase V2.1, Universal Table/Form V2, Đồng bộ cấu hình, Gia cố XLSX, Hạ tầng V8 & Chốt nghiệm thu nghiêm ngặt",
+      "highlights": [
+        "MEGA 1010–1040: Tinh gọn Showcase Home V2 (icon phẳng gọn gàng, ưu tiên yêu thích/gần đây/tìm kiếm), bổ sung API đồng bộ tùy chọn không gian làm việc có xác thực theo userId + tenantId (GET/PUT /api/v2/workspace/preferences) kèm fallback localStorage an toàn.",
+        "MEGA 1060–1070: Xây dựng bộ component tái sử dụng Universal Data Table V2 (tìm không dấu, lọc, sắp xếp, ẩn/hiện cột, lưu góc nhìn, chọn hàng loạt, phân trang, xuất CSV chống chèn công thức) và Universal Form V2 (phân vùng, thu gọn mục nâng cao, kiểm tra nội tuyến, cảnh báo chưa lưu).",
+        "MEGA 1210: Gia cố an toàn nhập/xuất bảng tính trước các khuyến nghị phụ thuộc của xlsx@0.18.5 bằng trình kiểm tra chữ ký tệp (ZIP/OLE/CSV), giới hạn dung lượng 10 MB, loại bỏ khóa nguy hiểm (__proto__/constructor/prototype) và vô hiệu hóa công thức bảng tính.",
+        "MEGA 1220–1230: Nâng cấp Trung tâm Thiết lập Hạ tầng lên V8 với nhãn giai đoạn CODE_READY → CONFIGURED → CONNECTED → VERIFIED; đánh dấu rõ tỷ trọng sản phẩm & tỷ lệ hoa hồng ROAR Coffee AOP 2027 là đề xuất có thể cấu hình (không phải quy tắc đã duyệt, tách biệt số thực tế).",
+        "MEGA 1250: Sửa logic cổng nghiệm thu bắt buộc PARTIAL không bao giờ được coi là PASS cho mở COMMERCIAL_PRODUCTION; giữ nguyên chế độ RELEASE_CANDIDATE_PILOT_ONLY, NEXO_ZERO_TRUST_ENFORCE_ALL=false và payoutsEnabled=false."
+      ]
+    },
     {
       "version": "3.0.0",
       "date": "2026-12-25",

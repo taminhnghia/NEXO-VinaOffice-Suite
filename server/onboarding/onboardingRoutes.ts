@@ -20,6 +20,7 @@ import {
   runRoarCoffeeControlledScenario,
   validateRoarCoffeeImportRows,
 } from './roarCoffeePilot.js';
+import { sanitizeImportRows } from '../utils/safeSpreadsheet.js';
 
 export interface OnboardingRoutesDeps {
   storageAdapter: StorageAdapter;
@@ -87,14 +88,27 @@ export function registerOnboardingRoutes(app: express.Express, deps: OnboardingR
     res.send(buffer);
   });
 
-  // Authenticated validation preview + duplicate detection + row-level error report
+  // Authenticated validation preview + duplicate detection + row-level error report + safe spreadsheet guard
   app.post('/api/v2/onboarding/templates/roar_coffee_fmcg/validate-import', (req, res) => {
     const session = deps.requireMemberSession(req, res);
     if (!session) return;
     const sheet = sanitizeText(req.body?.sheet, 48);
-    const rows = Array.isArray(req.body?.rows) ? req.body.rows.slice(0, 500) : [];
-    const result = validateRoarCoffeeImportRows(sheet, rows);
-    res.json({ ...result, autoSeed: false, persisted: false });
+    const rawRows = Array.isArray(req.body?.rows) ? req.body.rows : [];
+    const sanitized = sanitizeImportRows(rawRows);
+    if (!sanitized.ok) {
+      sendApiError(req, res, 400, 'INVALID_SPREADSHEET_ROWS', sanitized.errorVi || 'Dữ liệu bảng tính không hợp lệ.');
+      return;
+    }
+    const result = validateRoarCoffeeImportRows(sheet, sanitized.rows.slice(0, 500));
+    res.json({
+      ...result,
+      securityGuard: {
+        prototypePollutionKeysStripped: sanitized.strippedKeysCount,
+        rowCapApplied: sanitized.rows.length > 500,
+      },
+      autoSeed: false,
+      persisted: false,
+    });
   });
 
   // Authenticated isolated dry-run end-to-end ROAR Coffee controlled scenario
@@ -115,6 +129,12 @@ export function registerOnboardingRoutes(app: express.Express, deps: OnboardingR
       cogsPercent: Number(req.body?.cogsPercent),
       opexPercent: Number(req.body?.opexPercent),
       workingCapitalDays: Number(req.body?.workingCapitalDays),
+      commissionRatePercent:
+        req.body?.commissionRatePercent !== undefined ? Number(req.body.commissionRatePercent) : undefined,
+      productFamilyShares:
+        req.body?.productFamilyShares && typeof req.body.productFamilyShares === 'object'
+          ? req.body.productFamilyShares
+          : undefined,
     });
     res.json(scenario);
   });

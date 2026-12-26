@@ -169,6 +169,98 @@ export function getPreferredUiVersion(): UiInterfaceVersion {
   }
 }
 
+/**
+ * Fetch cross-device workspace preferences from the authenticated server API (MEGA 1040).
+ * Falls back cleanly to localStorage if unauthenticated or offline.
+ */
+export async function syncV2PreferencesFromServer(
+  uid: string | null | undefined,
+  authFetch: (input: string, init?: RequestInit) => Promise<Response>
+): Promise<V2UserPreferences | null> {
+  if (typeof window === 'undefined') return null;
+  try {
+    const res = await authFetch('/api/v2/workspace/preferences', { method: 'GET' });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { ok?: boolean; preferences?: Partial<V2UserPreferences> | null };
+    if (!data?.ok || !data.preferences) return null;
+    const current = loadV2Preferences(uid);
+    const validCatIds = new Set(V2_CATEGORIES.map((c) => c.id));
+    const remote = data.preferences;
+    const merged: V2UserPreferences = {
+      ...current,
+      preferredUi: remote.preferredUi === 'v1' ? 'v1' : 'v2',
+      displayMode:
+        remote.displayMode === 'list' || remote.displayMode === 'workspace' ? remote.displayMode : current.displayMode,
+      complexityMode: remote.complexityMode === 'simple' ? 'simple' : 'advanced',
+      density: remote.density === 'compact' ? 'compact' : 'comfortable',
+      rolePresetId:
+        V2_ROLE_PRESETS.some((r) => r.id === remote.rolePresetId)
+          ? (remote.rolePresetId as V2RolePresetId)
+          : current.rolePresetId,
+      categoryOrder:
+        Array.isArray(remote.categoryOrder) && remote.categoryOrder.length > 0
+          ? Array.from(
+              new Set([
+                ...remote.categoryOrder.filter((id): id is V2CategoryId => validCatIds.has(id)),
+                ...V2_CATEGORIES.map((c) => c.id),
+              ])
+            )
+          : current.categoryOrder,
+      favoriteCategories: Array.isArray(remote.favoriteCategories)
+        ? remote.favoriteCategories.filter((id): id is V2CategoryId => validCatIds.has(id))
+        : current.favoriteCategories,
+      favoriteSubModules: Array.isArray(remote.favoriteSubModules)
+        ? remote.favoriteSubModules.filter((id) => Boolean(getSubModuleById(id)))
+        : current.favoriteSubModules,
+      recentSubModules: Array.isArray(remote.recentSubModules)
+        ? remote.recentSubModules.slice(0, 12)
+        : current.recentSubModules,
+      recentSearches: Array.isArray(remote.recentSearches)
+        ? remote.recentSearches.slice(0, 10)
+        : current.recentSearches,
+      sidebarCollapsed: typeof remote.sidebarCollapsed === 'boolean' ? remote.sidebarCollapsed : current.sidebarCollapsed,
+      widgets: {
+        ...current.widgets,
+        ...(remote.widgets || {}),
+      },
+    };
+    saveV2Preferences(uid, merged);
+    return merged;
+  } catch {
+    return null;
+  }
+}
+
+export async function pushV2PreferencesToServer(
+  prefs: V2UserPreferences,
+  authFetch: (input: string, init?: RequestInit) => Promise<Response>
+): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  try {
+    const res = await authFetch('/api/v2/workspace/preferences', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        preferredUi: prefs.preferredUi,
+        displayMode: prefs.displayMode,
+        complexityMode: prefs.complexityMode,
+        density: prefs.density,
+        rolePresetId: prefs.rolePresetId,
+        categoryOrder: prefs.categoryOrder,
+        favoriteCategories: prefs.favoriteCategories,
+        favoriteSubModules: prefs.favoriteSubModules,
+        recentSubModules: prefs.recentSubModules,
+        recentSearches: prefs.recentSearches,
+        sidebarCollapsed: prefs.sidebarCollapsed,
+        widgets: prefs.widgets,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export interface ParsedV2Route {
   surface: 'v2' | 'v1' | 'root';
   categoryId: V2CategoryId | null;
