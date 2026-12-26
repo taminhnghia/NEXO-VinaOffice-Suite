@@ -82,4 +82,40 @@ test.describe('NEXO Business OS E2E Smoke', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('workspace preferences API rejects unauthenticated GET and PUT with 401', async ({ request }) => {
+    const getRes = await request.get('/api/v2/workspace/preferences');
+    expect(getRes.status()).toBe(401);
+    const putRes = await request.put('/api/v2/workspace/preferences', {
+      data: { preferredUi: 'v2' },
+    });
+    expect(putRes.status()).toBe(401);
+  });
+
+  test('record-level /v2 deep links and key desktop/mobile viewports render cleanly without overflow', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    for (const target of ['/v2/sales/leads_crm/nonexistent-id', '/v2/sales/orders_cod/nonexistent-id']) {
+      await page.goto(target, { waitUntil: 'domcontentloaded' });
+      await expect(page).toHaveTitle(/NEXO/i);
+    }
+
+    for (const vp of [
+      { width: 1920, height: 1080 },
+      { width: 1440, height: 900 },
+      { width: 1366, height: 768 },
+      { width: 390, height: 844 },
+      { width: 360, height: 800 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.goto('/v2', { waitUntil: 'domcontentloaded' });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1
+      );
+      expect(overflow, `Horizontal overflow at ${vp.width}x${vp.height}`).toBe(false);
+    }
+
+    expect(errors).toEqual([]);
+  });
 });

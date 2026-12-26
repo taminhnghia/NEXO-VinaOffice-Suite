@@ -45,6 +45,8 @@ import { V2CommandPalette } from './V2CommandPalette';
 import { V2NotificationDrawer } from './V2NotificationDrawer';
 import { V2ShowcaseHome } from './V2ShowcaseHome';
 import { V2CategoryShowcase } from './V2CategoryShowcase';
+import { V2RecordBanner } from './V2RecordBanner';
+import { V2OperationalHub, type V2OperationalHubKind } from './V2OperationalHub';
 import { memberAuthFetch } from '../utils/memberAuth';
 import {
   buildV2Url,
@@ -115,6 +117,7 @@ export const V2WorkspaceShell: React.FC<V2WorkspaceShellProps> = ({
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [unsavedSwitchOpen, setUnsavedSwitchOpen] = useState(false);
+  const [moduleViewMode, setModuleViewMode] = useState<'classic' | 'v2_table'>('classic');
 
   // Persist preference changes locally & sync across devices via authenticated API (MEGA 1040)
   const syncTimerRef = React.useRef<number | null>(null);
@@ -138,19 +141,27 @@ export const V2WorkspaceShell: React.FC<V2WorkspaceShellProps> = ({
     [uid, scheduleRemoteSync]
   );
 
-  // Pull remote preferences once on mount (falls back cleanly to localStorage)
+  // Pull remote preferences once on mount & filter favorites/recents by current permissions (MEGA 1410)
   useEffect(() => {
     let active = true;
     void syncV2PreferencesFromServer(uid, memberAuthFetch).then((remote) => {
       if (active && remote) {
-        setPrefs(remote);
+        const allowMod = (id: string) => {
+          const m = getSubModuleById(id);
+          return Boolean(m && isPermissionAllowed(m.requiredPermission, { isManager, isSuperAdmin, canViewReports }));
+        };
+        setPrefs({
+          ...remote,
+          favoriteSubModules: remote.favoriteSubModules.filter(allowMod),
+          recentSubModules: remote.recentSubModules.filter(allowMod),
+        });
       }
     });
     return () => {
       active = false;
       if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
     };
-  }, [uid]);
+  }, [uid, isManager, isSuperAdmin, canViewReports]);
 
   // Remember V2 as active preference when entering /v2
   useEffect(() => {
@@ -790,46 +801,115 @@ export const V2WorkspaceShell: React.FC<V2WorkspaceShellProps> = ({
             />
           )}
 
-          {activeCategory && activeSubModule && (
-            <div className="space-y-4 min-w-0">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => navigateV2(activeCategory.id, null, null)}
-                    className="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer shrink-0"
-                    aria-label={`Quay lại ${activeCategory.labelVi}`}
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                  </button>
-                  <V2SubIcon icon={activeSubModule.icon} colorHex={activeCategory.accentHex} size="sm" />
-                  <div className="min-w-0">
-                    <h1 className="text-sm sm:text-base font-semibold text-[#0F172A] dark:text-white truncate">
-                      {activeSubModule.labelVi}
-                    </h1>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                      {activeCategory.labelVi}
-                      {routeState.recordId ? ` · Hồ sơ ${routeState.recordId}` : ` · ${activeSubModule.descriptionVi}`}
-                    </p>
+          {activeCategory && activeSubModule && (() => {
+            const hubKind: V2OperationalHubKind | null =
+              activeSubModule.id === 'leads_crm'
+                ? 'leads'
+                : activeSubModule.id === 'orders_cod'
+                  ? 'orders'
+                  : activeSubModule.id === 'inventory_catalog'
+                    ? 'products'
+                    : activeSubModule.id === 'tasks_calendar'
+                      ? 'tasks'
+                      : null;
+            return (
+              <div className="space-y-4 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => navigateV2(activeCategory.id, null, null)}
+                      className="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer shrink-0"
+                      aria-label={`Quay lại ${activeCategory.labelVi}`}
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                    </button>
+                    <V2SubIcon icon={activeSubModule.icon} colorHex={activeCategory.accentHex} size="sm" />
+                    <div className="min-w-0">
+                      <h1 className="text-sm sm:text-base font-semibold text-[#0F172A] dark:text-white truncate">
+                        {activeSubModule.labelVi}
+                      </h1>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        {activeCategory.labelVi}
+                        {routeState.recordId ? ` · Hồ sơ ${routeState.recordId}` : ` · ${activeSubModule.descriptionVi}`}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {hubKind && (
+                      <div
+                        className="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/70"
+                        role="group"
+                        aria-label="Chế độ xem phân hệ"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setModuleViewMode('classic')}
+                          className={`px-2 py-1 text-[11px] font-medium rounded-md cursor-pointer whitespace-nowrap ${
+                            moduleViewMode === 'classic'
+                              ? 'bg-white dark:bg-slate-950 text-[#0F172A] dark:text-white border border-slate-200/80 dark:border-slate-700'
+                              : 'text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          Đầy đủ
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setModuleViewMode('v2_table')}
+                          className={`px-2 py-1 text-[11px] font-medium rounded-md cursor-pointer whitespace-nowrap ${
+                            moduleViewMode === 'v2_table'
+                              ? 'bg-white dark:bg-slate-950 text-[#0F172A] dark:text-white border border-slate-200/80 dark:border-slate-700'
+                              : 'text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          Bảng V2
+                        </button>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleToggleFavoriteSub(activeSubModule.id)}
+                      className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#0829BE] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer whitespace-nowrap"
+                    >
+                      {prefs.favoriteSubModules.includes(activeSubModule.id) ? 'Đã ghim' : 'Ghim lối tắt'}
+                    </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleFavoriteSub(activeSubModule.id)}
-                    className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#0829BE] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer whitespace-nowrap"
-                  >
-                    {prefs.favoriteSubModules.includes(activeSubModule.id) ? 'Đã ghim' : 'Ghim lối tắt'}
-                  </button>
+
+                {/* MEGA 1290 — Record-level deep-link resolver & unauthorized/missing handler */}
+                {routeState.recordId && (
+                  <V2RecordBanner
+                    mod={activeSubModule}
+                    recordId={routeState.recordId}
+                    leads={leads}
+                    orders={orders}
+                    products={products}
+                    tasks={tasks}
+                    isManager={isManager}
+                    onClearRecord={() => navigateV2(activeCategory.id, activeSubModule.id, null)}
+                  />
+                )}
+
+                {/* Reuse REAL V1 business module directly OR live V2DataTable/V2FormLayout hub */}
+                <div className="min-w-0">
+                  {hubKind && moduleViewMode === 'v2_table' ? (
+                    <V2OperationalHub
+                      kind={hubKind}
+                      leads={leads}
+                      orders={orders}
+                      products={products}
+                      tasks={tasks}
+                      isManager={isManager}
+                      onOpenRecord={(id) => navigateV2(activeCategory.id, activeSubModule.id, id)}
+                      onOpenFullClassicEditor={() => setModuleViewMode('classic')}
+                    />
+                  ) : (
+                    renderModuleWorkspace(activeSubModule, routeState.recordId)
+                  )}
                 </div>
               </div>
-
-              {/* Reuse REAL V1 business module directly — zero duplicate API/DB/business logic */}
-              <div className="min-w-0">
-                {renderModuleWorkspace(activeSubModule, routeState.recordId)}
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Quiet Footer */}
           <footer className="mt-10 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">

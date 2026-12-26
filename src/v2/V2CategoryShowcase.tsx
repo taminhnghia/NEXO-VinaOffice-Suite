@@ -20,7 +20,7 @@ interface V2CategoryShowcaseProps {
   isSuperAdmin: boolean;
   canViewReports: boolean;
   onBackHome: () => void;
-  onOpenSubModule: (mod: V2SubModule) => void;
+  onOpenSubModule: (mod: V2SubModule, recordId?: string | null) => void;
   onToggleFavoriteSub: (id: string) => void;
 }
 
@@ -157,8 +157,6 @@ export const V2CategoryShowcase: React.FC<V2CategoryShowcaseProps> = ({
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Tất cả ứng dụng</span>
               </button>
-              <span aria-hidden="true">/</span>
-              <span>{category.index}</span>
             </div>
             <h1 className="mt-1 text-xl font-semibold tracking-tight text-[#0F172A] dark:text-white text-balance">
               {category.labelVi}
@@ -270,7 +268,7 @@ export const V2CategoryShowcase: React.FC<V2CategoryShowcaseProps> = ({
                 <button
                   key={`${rec.kind}-${rec.id}`}
                   type="button"
-                  onClick={() => target && onOpenSubModule(target)}
+                  onClick={() => target && onOpenSubModule(target, rec.id)}
                   className="w-full flex items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer"
                 >
                   <div className="min-w-0">

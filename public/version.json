@@ -1,14 +1,26 @@
 {
   "appName": "NEXO ERP",
-  "version": "3.1.0",
-  "buildNumber": 1250,
+  "version": "3.2.0",
+  "buildNumber": 1600,
   "releaseDate": "2026-12-26",
   "channel": "rc",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "taminhnghia/NEXO-VinaOffice-Suite",
-  "commitSha": "536e0e53635ef1a448ab3edf3cbbe3cfa0e13b9e",
-  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v3.1.0",
+  "commitSha": "66c155922511ca2b38969d89007a3c20fb8256e1",
+  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v3.2.0",
   "history": [
+    {
+      "version": "3.2.0",
+      "date": "2026-12-26",
+      "title": "NEXO Business OS V3.2.0 RC (Mega 1260–1600): Deep-link recordId thật, Bảng/Form V2 tích hợp thực tế, Khóa tenant tùy chọn, Chống Zip-Bomb XLSX & Hạ tầng V9",
+      "highlights": [
+        "MEGA 1260–1290: Khắc phục triệt để lỗi rơi recordId giữa V2WorkspaceShell và App.tsx; ra mắt V2RecordBanner hiển thị đúng hồ sơ thật, trạng thái không tìm thấy hoặc thiếu quyền, chép liên kết và quay về danh sách; tinh gọn breadcrumb bỏ đánh số trang trí.",
+        "MEGA 1310–1320: Tích hợp trực tiếp V2OperationalHub (sử dụng thật V2DataTable và V2FormLayout) ngay trong CRM, Đơn hàng, Kho SKU và Công việc với nút chuyển đổi Đầy đủ / Bảng V2.",
+        "MEGA 1410: Siết chặt bảo mật GET/PUT /api/v2/workspace/preferences bằng xác minh tư cách thành viên tenant phía server (evaluateAuthorizedScope — không tin x-tenant-id thô từ client) và khóa xung đột đồng thời expectedUpdatedAt (HTTP 409).",
+        "MEGA 1480: Bổ sung kiểm tra header ZIP trước khi giải nén (.xlsx) để chặn zip-bomb (>25 MB giải nén), tỷ lệ nén bất thường (>50:1), quá nhiều mục (>250) và đường dẫn nội bộ nguy hiểm.",
+        "MEGA 1540–1600: Nâng cấp Trung tâm Thiết lập Hạ tầng lên V9, đồng nhất chính xác tên biến môi trường Resend/R2/S3 trong hướng dẫn chủ sở hữu tiếng Việt duy nhất, mở rộng kiểm thử E2E Playwright (27 kịch bản) và giữ khóa RELEASE_CANDIDATE_PILOT_ONLY."
+      ]
+    },
     {
       "version": "3.1.0",
       "date": "2026-12-26",

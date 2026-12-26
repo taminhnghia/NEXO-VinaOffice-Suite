@@ -88,7 +88,7 @@ test('MEGA 690: Redis distributed primitives handle lock, release, rate-limit, r
 
 test('MEGA 700, 870 & 990: Infra V7, Integration Hub (15), Setup Guide & V3.0 Acceptance Gates', async () => {
   const infra = await inspectInfrastructureReadiness({ liveProbe: false });
-  assert.equal(infra.version, 'v8');
+  assert.equal(infra.version, 'v9');
   assert.equal(infra.services.length, 15);
   assert.equal(infra.commercialProductionAllowed, false);
 

@@ -1,11 +1,13 @@
 import type express from 'express';
 import { sanitizeText, sendApiError } from '../middleware/requestContext.js';
+import { evaluateAuthorizedScope } from '../middleware/authz.js';
 import type { StorageAdapter } from '../persistence/storageAdapter.js';
-import type { SessionIdentity } from '../tenants/types.js';
+import type { MultiCompanyStore, SessionIdentity } from '../tenants/types.js';
 
 export interface WorkspacePrefsRoutesDeps {
   storageAdapter: StorageAdapter;
   requireMemberSession: (req: express.Request, res: express.Response) => { payload: SessionIdentity } | null;
+  loadMultiCompanyStore: () => MultiCompanyStore;
 }
 
 const PREFS_KEY_PREFIX = 'v2_workspace_prefs:';
@@ -56,26 +58,75 @@ function sanitizeWidgets(raw: unknown): Record<string, boolean> {
   return out;
 }
 
-function buildStorageKey(session: SessionIdentity, rawTenantHeader?: unknown): string {
-  const headerTenant = typeof rawTenantHeader === 'string' ? sanitizeText(rawTenantHeader, 64) : '';
-  const tenantPart = headerTenant || sanitizeText(session.sub, 64) || 'default';
-  const userPart = sanitizeText(session.sub, 64) || 'anon';
-  return `${PREFS_KEY_PREFIX}${tenantPart}:${userPart}`;
+/**
+ * Resolve & authorize the storage key strictly from server-verified membership (MEGA 1410).
+ * Never trusts an unverified client `x-tenant-id` header.
+ */
+export function resolveAuthorizedPrefsStorageKey(params: {
+  session: SessionIdentity;
+  rawTenantHeader?: unknown;
+  store: MultiCompanyStore;
+}): { ok: true; key: string; tenantId: string } | { ok: false; status: number; code: string; reason: string } {
+  const userPart = sanitizeText(params.session.sub, 64) || 'anon';
+  const requestedTenant =
+    typeof params.rawTenantHeader === 'string' ? sanitizeText(params.rawTenantHeader, 64) : '';
+
+  if (!requestedTenant) {
+    return {
+      ok: true,
+      tenantId: `user:${userPart}`,
+      key: `${PREFS_KEY_PREFIX}user_${userPart}:${userPart}`,
+    };
+  }
+
+  const scopeCheck = evaluateAuthorizedScope({
+    store: params.store,
+    session: params.session,
+    requestedTenantId: requestedTenant,
+    requirement: { allowUnscopedEmpty: false },
+  });
+
+  if (!scopeCheck.ok) {
+    return {
+      ok: false,
+      status: scopeCheck.status,
+      code: scopeCheck.code,
+      reason: scopeCheck.reason,
+    };
+  }
+
+  const verifiedTenant = scopeCheck.scope.tenantId || requestedTenant;
+  return {
+    ok: true,
+    tenantId: verifiedTenant,
+    key: `${PREFS_KEY_PREFIX}${verifiedTenant}:${userPart}`,
+  };
 }
 
 /**
- * Authenticated cross-device workspace preference sync (MEGA 1040).
- * Scoped strictly to authenticated userId + tenant header; ignores untrusted fields.
+ * Authenticated cross-device workspace preference sync (MEGA 1040 & 1410).
+ * Validates tenant membership server-side and supports optimistic concurrency control.
  */
 export function registerWorkspacePrefsRoutes(app: express.Express, deps: WorkspacePrefsRoutesDeps) {
   app.get('/api/v2/workspace/preferences', async (req, res) => {
     const session = deps.requireMemberSession(req, res);
     if (!session) return;
+
+    const resolved = resolveAuthorizedPrefsStorageKey({
+      session: session.payload,
+      rawTenantHeader: req.headers['x-tenant-id'],
+      store: deps.loadMultiCompanyStore(),
+    });
+    if (!resolved.ok) {
+      sendApiError(req, res, resolved.status, resolved.code, resolved.reason);
+      return;
+    }
+
     try {
-      const key = buildStorageKey(session.payload, req.headers['x-tenant-id']);
-      const env = await deps.storageAdapter.get<StoredWorkspacePrefs | null>(key, null);
+      const env = await deps.storageAdapter.get<StoredWorkspacePrefs | null>(resolved.key, null);
       res.json({
         ok: true,
+        tenantScope: resolved.tenantId,
         preferences: env.data,
         synced: Boolean(env.data),
       });
@@ -87,6 +138,17 @@ export function registerWorkspacePrefsRoutes(app: express.Express, deps: Workspa
   app.put('/api/v2/workspace/preferences', async (req, res) => {
     const session = deps.requireMemberSession(req, res);
     if (!session) return;
+
+    const resolved = resolveAuthorizedPrefsStorageKey({
+      session: session.payload,
+      rawTenantHeader: req.headers['x-tenant-id'],
+      store: deps.loadMultiCompanyStore(),
+    });
+    if (!resolved.ok) {
+      sendApiError(req, res, resolved.status, resolved.code, resolved.reason);
+      return;
+    }
+
     const body = req.body;
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       sendApiError(req, res, 400, 'INVALID_PREFS_PAYLOAD', 'Dữ liệu tùy chọn không gian làm việc không hợp lệ.');
@@ -94,35 +156,50 @@ export function registerWorkspacePrefsRoutes(app: express.Express, deps: Workspa
     }
 
     const input = body as Record<string, unknown>;
-    const preferredUi = ALLOWED_PREFERRED_UI.has(String(input.preferredUi)) ? (String(input.preferredUi) as 'v1' | 'v2') : 'v2';
-    const displayMode = ALLOWED_DISPLAY_MODES.has(String(input.displayMode))
-      ? (String(input.displayMode) as 'showcase' | 'list' | 'workspace')
-      : 'showcase';
-    const complexityMode = ALLOWED_COMPLEXITY_MODES.has(String(input.complexityMode))
-      ? (String(input.complexityMode) as 'simple' | 'advanced')
-      : 'simple';
-    const density = ALLOWED_DENSITY_MODES.has(String(input.density)) ? (String(input.density) as 'compact' | 'comfortable') : 'comfortable';
-
-    const clean: StoredWorkspacePrefs = {
-      preferredUi,
-      displayMode,
-      complexityMode,
-      density,
-      rolePresetId: sanitizeText(String(input.rolePresetId || 'owner'), 40) || 'owner',
-      categoryOrder: sanitizeStringArray(input.categoryOrder, 24, 48),
-      favoriteCategories: sanitizeStringArray(input.favoriteCategories, 24, 48),
-      favoriteSubModules: sanitizeStringArray(input.favoriteSubModules, 40, 64),
-      recentSubModules: sanitizeStringArray(input.recentSubModules, 12, 64),
-      recentSearches: sanitizeStringArray(input.recentSearches, 10, 80),
-      sidebarCollapsed: Boolean(input.sidebarCollapsed),
-      widgets: sanitizeWidgets(input.widgets),
-      updatedAt: new Date().toISOString(),
-    };
+    const expectedUpdatedAt =
+      typeof input.expectedUpdatedAt === 'string' && input.expectedUpdatedAt.trim()
+        ? input.expectedUpdatedAt.trim()
+        : null;
 
     try {
-      const key = buildStorageKey(session.payload, req.headers['x-tenant-id']);
-      await deps.storageAdapter.set(key, clean);
-      res.json({ ok: true, preferences: clean, synced: true });
+      const existing = await deps.storageAdapter.get<StoredWorkspacePrefs | null>(resolved.key, null);
+      if (expectedUpdatedAt && existing.data?.updatedAt && existing.data.updatedAt !== expectedUpdatedAt) {
+        res.status(409).json({
+          ok: false,
+          code: 'PREFS_CONFLICT',
+          message: 'Cấu hình đã được cập nhật từ thiết bị khác. Vui lòng đồng bộ lại trước khi lưu.',
+          latest: existing.data,
+        });
+        return;
+      }
+
+      const preferredUi = ALLOWED_PREFERRED_UI.has(String(input.preferredUi)) ? (String(input.preferredUi) as 'v1' | 'v2') : 'v2';
+      const displayMode = ALLOWED_DISPLAY_MODES.has(String(input.displayMode))
+        ? (String(input.displayMode) as 'showcase' | 'list' | 'workspace')
+        : 'showcase';
+      const complexityMode = ALLOWED_COMPLEXITY_MODES.has(String(input.complexityMode))
+        ? (String(input.complexityMode) as 'simple' | 'advanced')
+        : 'simple';
+      const density = ALLOWED_DENSITY_MODES.has(String(input.density)) ? (String(input.density) as 'compact' | 'comfortable') : 'comfortable';
+
+      const clean: StoredWorkspacePrefs = {
+        preferredUi,
+        displayMode,
+        complexityMode,
+        density,
+        rolePresetId: sanitizeText(String(input.rolePresetId || 'owner'), 40) || 'owner',
+        categoryOrder: sanitizeStringArray(input.categoryOrder, 24, 48),
+        favoriteCategories: sanitizeStringArray(input.favoriteCategories, 24, 48),
+        favoriteSubModules: sanitizeStringArray(input.favoriteSubModules, 40, 64),
+        recentSubModules: sanitizeStringArray(input.recentSubModules, 12, 64),
+        recentSearches: sanitizeStringArray(input.recentSearches, 10, 80),
+        sidebarCollapsed: Boolean(input.sidebarCollapsed),
+        widgets: sanitizeWidgets(input.widgets),
+        updatedAt: new Date().toISOString(),
+      };
+
+      await deps.storageAdapter.set(resolved.key, clean);
+      res.json({ ok: true, tenantScope: resolved.tenantId, preferences: clean, synced: true });
     } catch {
       sendApiError(req, res, 500, 'PREFS_WRITE_FAILED', 'Không thể lưu cấu hình không gian làm việc.');
     }

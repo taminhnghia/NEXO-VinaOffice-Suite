@@ -157,8 +157,8 @@ export const ErpPlatformAdminPanel: React.FC = () => {
             <Server className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-[#0829BE]">Trung tâm Thiết lập Hạ tầng V8 &amp; Nghiệm thu V3.1.0 RC</h2>
-            <p className="text-xs text-slate-600">Trình hướng dẫn 15 bước (CODE_READY → CONFIGURED → CONNECTED → VERIFIED), 12 chốt nghiêm ngặt (PARTIAL ≠ PASS) và hướng dẫn tiếng Việt (0 khóa bí mật).</p>
+            <h2 className="text-lg font-bold text-[#0829BE]">Trung tâm Thiết lập Hạ tầng V9 &amp; Nghiệm thu V3.2.0 RC</h2>
+            <p className="text-xs text-slate-600">Trình hướng dẫn 15 bước (CODE_READY → CONFIGURED → CONNECTED → VERIFIED), 12 chốt nghiêm ngặt (PARTIAL ≠ PASS) và hướng dẫn chủ sở hữu đồng nhất biến môi trường.</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -191,7 +191,7 @@ export const ErpPlatformAdminPanel: React.FC = () => {
         <div className="border border-[#0829BE]/15 rounded-lg p-4 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-bold text-[#0829BE]">
-              12 Chốt Nghiệm thu V3.1.0 RC — Đạt: <span className="text-[#00CC83]">{gates.summary.pass}</span> · Một phần (chưa đạt): <span className="text-[#087BFA]">{gates.summary.partial}</span> · Bị chặn: <span className="text-red-600">{gates.summary.blocked}</span> · Chưa chạy: <span className="text-slate-600">{gates.summary.notExecuted}</span>
+              12 Chốt Nghiệm thu V3.2.0 RC — Đạt: <span className="text-[#00CC83]">{gates.summary.pass}</span> · Một phần (chưa đạt): <span className="text-[#087BFA]">{gates.summary.partial}</span> · Bị chặn: <span className="text-red-600">{gates.summary.blocked}</span> · Chưa chạy: <span className="text-slate-600">{gates.summary.notExecuted}</span>
             </div>
             {hubSummary && (
               <div className="text-[11px] font-semibold text-slate-600">

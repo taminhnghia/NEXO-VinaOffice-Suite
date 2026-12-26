@@ -21726,6 +21726,7 @@ registerPlatformAdminRoutes(app, {
 registerWorkspacePrefsRoutes(app, {
   storageAdapter,
   requireMemberSession,
+  loadMultiCompanyStore: () => normalizeStore(readJsonFile(MULTI_COMPANY_STORE_FILE, createEmptyMultiCompanyStore())),
 });
 
 app.get('/api/v2/health', (_req, res) => {

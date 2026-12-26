@@ -2160,7 +2160,7 @@ function KovaCRMWorkspace() {
     setUiSurface('v1');
   };
 
-  const renderV2ModuleWorkspace = (mod: V2SubModule) => {
+  const renderV2ModuleWorkspace = (mod: V2SubModule, recordId: string | null = null) => {
     const t = mod.target;
     if (t.legacyTab === 'dashboard') {
       return (
@@ -2224,7 +2224,7 @@ function KovaCRMWorkspace() {
           orders={orders}
           tasks={tasks}
           mediaAssets={mediaAssets}
-          externalSearchQuery={leadSearchFromVoice}
+          externalSearchQuery={recordId || leadSearchFromVoice}
           onClearExternalSearch={() => setLeadSearchFromVoice('')}
           onQuickScriptForLead={(lead) => {
             setScriptPrefillLead(lead);
@@ -2553,9 +2553,9 @@ function KovaCRMWorkspace() {
                 window.history.replaceState({}, '', '/tai-ung-dung');
               }
             }}
-            renderModuleWorkspace={(mod) => (
+            renderModuleWorkspace={(mod, recordId) => (
               <Suspense fallback={<ViewLoadingFallback />}>
-                {renderV2ModuleWorkspace(mod)}
+                {renderV2ModuleWorkspace(mod, recordId)}
               </Suspense>
             )}
           />

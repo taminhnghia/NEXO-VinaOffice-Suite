@@ -26,7 +26,7 @@ test('MEGA 1250: Strict readiness gate NEVER treats PARTIAL, BLOCKED, or NOT_EXE
   assert.equal(isStrictCommercialGatePass({ pass: 12, partial: 0, blocked: 0, notExecuted: 0 }, false), false);
 
   const gates = await evaluateV3AcceptanceGates({ liveProbe: false });
-  assert.equal(gates.releaseTarget, 'V3.1.0-rc (Build #1250)');
+  assert.equal(gates.releaseTarget, 'V3.2.0-rc (Build #1600)');
   assert.equal(gates.strictPartialBlocksPass, true);
   assert.equal(gates.commercialActivationAllowed, false);
   assert.equal(gates.releaseStatus, 'RELEASE_CANDIDATE_PILOT_ONLY');
@@ -34,7 +34,7 @@ test('MEGA 1250: Strict readiness gate NEVER treats PARTIAL, BLOCKED, or NOT_EXE
 
 test('MEGA 1220: Infrastructure Center V8 reports explicit readinessStage on all 15 services', async () => {
   const infra = await inspectInfrastructureReadiness({ liveProbe: false });
-  assert.equal(infra.version, 'v8');
+  assert.equal(infra.version, 'v9');
   assert.equal(infra.services.length, 15);
   const validStages = new Set(['CODE_READY', 'CONFIGURED', 'CONNECTED', 'VERIFIED']);
   for (const svc of infra.services) {

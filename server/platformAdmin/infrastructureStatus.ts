@@ -96,7 +96,7 @@ function toReadinessStage(s: ServiceHealthState): ReadinessStage {
 }
 
 export interface ReleaseReadinessGate {
-  version: 'v8';
+  version: 'v9';
   mode: ReleaseMode;
   releaseChannel: string;
   deploymentEnvironment: string;
@@ -660,7 +660,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       : 'pilot_only';
 
   return {
-    version: 'v8',
+    version: 'v9',
     mode,
     releaseChannel,
     deploymentEnvironment,
@@ -692,7 +692,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
  */
 export async function evaluateV3AcceptanceGates(opts?: { liveProbe?: boolean }): Promise<{
   ok: true;
-  releaseTarget: 'V3.1.0-rc (Build #1250)';
+  releaseTarget: 'V3.2.0-rc (Build #1600)';
   releaseStatus: 'RELEASE_CANDIDATE_PILOT_ONLY' | 'READY_FOR_COMMERCIAL';
   commercialActivationAllowed: boolean;
   strictPartialBlocksPass: true;
@@ -804,7 +804,7 @@ export async function evaluateV3AcceptanceGates(opts?: { liveProbe?: boolean }):
 
   return {
     ok: true,
-    releaseTarget: 'V3.1.0-rc (Build #1250)',
+    releaseTarget: 'V3.2.0-rc (Build #1600)',
     releaseStatus: commercialActivationAllowed ? 'READY_FOR_COMMERCIAL' : 'RELEASE_CANDIDATE_PILOT_ONLY',
     commercialActivationAllowed,
     strictPartialBlocksPass: true,
@@ -835,7 +835,7 @@ export function isStrictCommercialGatePass(
 export async function generateVietnameseSetupGuideMarkdown(): Promise<string> {
   const infra = await inspectInfrastructureReadiness({ liveProbe: false });
   const lines: string[] = [
-    '# NEXO Business OS V3.1.0 RC — Hướng Dẫn Cấu Hình Hạ Tầng (Chủ Sở Hữu)',
+    '# NEXO Business OS V3.2.0 RC — Hướng Dẫn Cấu Hình Hạ Tầng (Chủ Sở Hữu)',
     '',
     `- **Phiên bản trình hướng dẫn**: ${infra.version.toUpperCase()}`,
     `- **Chế độ hiện tại**: ${infra.mode}`,
