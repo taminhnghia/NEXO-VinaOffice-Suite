@@ -1,0 +1,1 @@
+{"tierDiscounts":{"retail":0,"vip":8,"agent_2":15,"agent_1":25},"volumeBreaks":[{"minQty":10,"extraDiscountPct":3},{"minQty":50,"extraDiscountPct":7},{"minQty":100,"extraDiscountPct":12}],"skuOverrides":{},"updatedAt":"2026-12-16T13:07:43.167Z"}

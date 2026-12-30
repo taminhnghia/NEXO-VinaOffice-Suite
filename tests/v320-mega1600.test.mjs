@@ -152,7 +152,7 @@ test('MEGA 1540 & 1600: Infra V9, strict gate V3.2.0 RC, and exact env var parit
   assert.equal(infra.commercialProductionAllowed, false);
 
   const gates = await evaluateV3AcceptanceGates({ liveProbe: false });
-  assert.equal(gates.releaseTarget, 'V3.3.0-rc (Build #2000)');
+  assert.equal(gates.releaseTarget, 'V3.3.1-rc (Build #2010)');
   assert.equal(gates.strictPartialBlocksPass, true);
   assert.equal(gates.commercialActivationAllowed, false);
 

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T10:03:51.872Z",
+  "generatedAt": "2026-12-30T04:18:10.923Z",
   "version": "3.3.0",
   "analyzer": "lexical-handler-and-middleware-chain-parser",
   "note": "TypeScript 7.0.2 native binary package does not expose JS ts.createSourceFile; exact balanced handler-expression and app/router.use() middleware-chain analysis used.",

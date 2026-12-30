@@ -72,7 +72,14 @@ export function registerWorkflowRoutes(
       entityId: sanitizeText(body.entityId, 64),
       actorSub: scope.session.sub,
       summaryVi: sanitizeText(body.summaryVi, 500) || 'Cập nhật quy trình liên thông',
-      payload: body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload) ? body.payload : {},
+      payload:
+        body.payload && typeof body.payload === 'object' && !Array.isArray(body.payload)
+          ? Object.fromEntries(
+              Object.entries(body.payload).filter(
+                ([k]) => k !== '__proto__' && k !== 'constructor' && k !== 'prototype'
+              )
+            )
+          : {},
     });
     if (!result.ok) {
       sendApiError(req, res, 400, result.code, result.errorVi);

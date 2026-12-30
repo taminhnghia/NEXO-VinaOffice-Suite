@@ -404,11 +404,26 @@ export function createConfiguredStorageAdapter(fallbackDir: string, isVercel: bo
   return new LocalFileStorageAdapter(fallbackDir, isVercel);
 }
 
+export function evaluateProductionPilotStorageGuard(
+  adapter: StorageAdapter,
+  env: NodeJS.ProcessEnv = process.env
+): { ok: true } | { ok: false; code: 'EPHEMERAL_STORAGE_BLOCKED'; reason: string } {
+  const releaseMode = String(env.NEXO_RELEASE_MODE || '').toUpperCase();
+  const isStrictPilotOrProd = releaseMode === 'PRODUCTION' || env.NEXO_FAIL_CLOSED_STORAGE === 'true';
+  const health = adapter.health();
+  if (isStrictPilotOrProd && (!health.durable || health.backend === 'ephemeral_tmp_warning')) {
+    return {
+      ok: false,
+      code: 'EPHEMERAL_STORAGE_BLOCKED',
+      reason: 'Fail-closed: Refusing to run authoritative pilot/production writes on ephemeral /tmp storage.',
+    };
+  }
+  return { ok: true };
+}
+
 export function assertProductionStorageReady(adapter: StorageAdapter): void {
-  const failClosed = process.env.NEXO_FAIL_CLOSED_STORAGE === 'true';
-  if (failClosed && !adapter.isDurable) {
-    throw new StorageUnavailableError(
-      'Fail-closed: Refusing to boot authoritative production state on ephemeral /tmp storage.'
-    );
+  const guard = evaluateProductionPilotStorageGuard(adapter);
+  if (!guard.ok) {
+    throw new StorageUnavailableError(guard.reason);
   }
 }

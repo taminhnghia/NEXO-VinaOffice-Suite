@@ -98,6 +98,30 @@ function toReadinessStage(s: ServiceHealthState): ReadinessStage {
   return 'CODE_READY';
 }
 
+export interface ReadinessDomainCheck {
+  domain:
+    | 'postgresql'
+    | 'redis'
+    | 'authentication'
+    | 'session_security'
+    | 'storage'
+    | 'backup_restore'
+    | 'migration_history'
+    | 'tenant_isolation'
+    | 'email'
+    | 'payment'
+    | 'runtime_health'
+    | 'deployment_version';
+  labelVi: string;
+  requiredForPilot: boolean;
+  configured: boolean;
+  connected: boolean;
+  readVerified: boolean;
+  writeVerified: boolean;
+  productionReady: boolean;
+  noteVi: string;
+}
+
 export interface ReleaseReadinessGate {
   version: 'v10';
   mode: ReleaseMode;
@@ -114,6 +138,7 @@ export interface ReleaseReadinessGate {
     externalRedisConfigured: boolean;
     externalRealtimeConfigured: boolean;
   };
+  verificationMatrix: ReadinessDomainCheck[];
   summary: {
     totalServices: number;
     configuredCount: number;
@@ -304,7 +329,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       status: pgStatus,
       latencyMs: pgLatency,
       detail: pgDetail,
-      setupHint: 'Thiết lập DATABASE_URL (SSL) và chạy migration 001 → 003.',
+      setupHint: 'Thiết lập DATABASE_URL (SSL) và chạy migration 001 → 004.',
       remediationVi: 'Tạo Neon PostgreSQL 16 (Singapore), dán DATABASE_URL và chạy node scripts/run-pg-migrations.mjs --up.',
       ownerActionVi: 'Cung cấp DATABASE_URL production và bấm Test kết nối.',
       obtainCredentialsVi: 'Neon Console → Project → Connection Details (Pooled).',
@@ -312,7 +337,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       setupStepsVi: [
         'Tạo dự án Neon PostgreSQL 16 (region Singapore).',
         'Sao chép Pooled Connection String có ?sslmode=require.',
-        'Chạy migration 001 → 003 và kiểm tra checksum schema_migrations.',
+        'Chạy migration 001 → 004 và kiểm tra checksum schema_migrations.',
       ],
       configUrl: 'https://console.neon.tech/',
       serverlessCompatible: true,
@@ -743,6 +768,171 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
   if (!zeroTrustAll) blockers.push('NEXO_ZERO_TRUST_ENFORCE_ALL chưa bật sau khi di chuyển toàn bộ client fetch & route.');
   if (!fbConfigured) blockers.push('Firebase Auth/Firestore chưa được xác minh cấu hình môi trường.');
 
+  const pgConnected = pgStatus === 'connected_verified';
+  const redisConnected = redisStatus === 'connected_verified';
+  const emailConnected = emailStatus === 'connected_verified';
+  const storageConfigured = objCfg.configured;
+  const migrationFilesReady = true;
+
+  const verificationMatrix: ReadinessDomainCheck[] = [
+    {
+      domain: 'postgresql',
+      labelVi: 'PostgreSQL (Cơ sở dữ liệu bền vững)',
+      requiredForPilot: true,
+      configured: pgUrl,
+      connected: pgConnected,
+      readVerified: pgConnected && live,
+      writeVerified: false,
+      productionReady: false,
+      noteVi: pgConnected
+        ? 'Đã kiểm tra kết nối đọc; cần chạy kiểm thử ghi/khôi phục giao dịch thực tế trước khi mở production.'
+        : pgUrl
+          ? 'Đã khai báo biến DATABASE_URL nhưng chưa xác minh kết nối trực tiếp.'
+          : 'Chưa cấu hình DATABASE_URL.',
+    },
+    {
+      domain: 'redis',
+      labelVi: 'Redis / Upstash (Khóa phân tán & Rate Limit)',
+      requiredForPilot: true,
+      configured: Boolean(kvUrl && kvToken),
+      connected: redisConnected,
+      readVerified: redisConnected && live,
+      writeVerified: false,
+      productionReady: false,
+      noteVi: redisConnected
+        ? 'Đã kiểm tra PING; cần kiểm thử khóa phân tán NX/PX và Lua CAS trên Redis production.'
+        : kvUrl && kvToken
+          ? 'Đã khai báo biến Redis REST nhưng chưa chạy PING trực tiếp.'
+          : 'Chưa cấu hình UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN.',
+    },
+    {
+      domain: 'authentication',
+      labelVi: 'Xác thực (Firebase Auth)',
+      requiredForPilot: true,
+      configured: fbConfigured,
+      connected: false,
+      readVerified: false,
+      writeVerified: false,
+      productionReady: false,
+      noteVi: fbConfigured
+        ? 'Đã khai báo Firebase project ID; cần xác minh Authorized Domains và đăng nhập thực tế.'
+        : 'Chưa cấu hình FIREBASE_PROJECT_ID / VITE_FIREBASE_PROJECT_ID.',
+    },
+    {
+      domain: 'session_security',
+      labelVi: 'Bảo mật phiên (SESSION_SECRET)',
+      requiredForPilot: true,
+      configured: sessionSecretOk,
+      connected: sessionSecretOk,
+      readVerified: sessionSecretOk,
+      writeVerified: sessionSecretOk,
+      productionReady: sessionSecretOk,
+      noteVi: sessionSecretOk
+        ? 'SESSION_SECRET cố định đạt >= 32 ký tự.'
+        : 'Chưa đặt SESSION_SECRET cố định (>= 32 ký tự); đang dùng khóa tạm theo tiến trình.',
+    },
+    {
+      domain: 'storage',
+      labelVi: 'Lưu trữ tệp riêng tư (R2 / S3)',
+      requiredForPilot: true,
+      configured: storageConfigured,
+      connected: false,
+      readVerified: false,
+      writeVerified: false,
+      productionReady: false,
+      noteVi: storageConfigured
+        ? 'Đã khai báo thông số bucket riêng tư; chưa xác minh đọc/ghi thực tế trên bucket.'
+        : 'Chưa cấu hình Cloudflare R2 / S3. Không được dùng ổ đĩa tạm trên môi trường PRODUCTION.',
+    },
+    {
+      domain: 'backup_restore',
+      labelVi: 'Sao lưu & Khôi phục thảm họa (DR)',
+      requiredForPilot: true,
+      configured: backupOk,
+      connected: backupOk && pgConnected,
+      readVerified: false,
+      writeVerified: false,
+      productionReady: false,
+      noteVi: backupOk
+        ? 'Đã đặt khóa mã hóa sao lưu; cần chạy diễn tập khôi phục cô lập từ bản backup PostgreSQL thật.'
+        : 'Chưa cấu hình BACKUP_ENCRYPTION_KEY cố định.',
+    },
+    {
+      domain: 'migration_history',
+      labelVi: 'Lịch sử migration (001 → 004)',
+      requiredForPilot: true,
+      configured: migrationFilesReady,
+      connected: pgConnected,
+      readVerified: pgConnected && live,
+      writeVerified: false,
+      productionReady: false,
+      noteVi: pgConnected
+        ? 'Migration 001 → 004 sẵn sàng kèm rollback & khóa ngoại tenant kép trên VinaMail; cần đối chiếu bảng schema_migrations thật.'
+        : 'Đã hoàn thiện script migration 001 → 004 cục bộ; chưa chạy trên PostgreSQL production.',
+    },
+    {
+      domain: 'tenant_isolation',
+      labelVi: 'Cô lập đa tenant & phân quyền',
+      requiredForPilot: true,
+      configured: true,
+      connected: true,
+      readVerified: true,
+      writeVerified: false,
+      productionReady: zeroTrustAll,
+      noteVi: zeroTrustAll
+        ? 'NEXO_ZERO_TRUST_ENFORCE_ALL đang bật; cần nghiệm thu trên dữ liệu pilot thật.'
+        : 'Khóa ngoại kép VinaMail & kiểm tra scope đã siết chặt; còn 304 route legacy cần rà soát trước khi bật NEXO_ZERO_TRUST_ENFORCE_ALL=true.',
+    },
+    {
+      domain: 'email',
+      labelVi: 'Email giao dịch & VinaMail',
+      requiredForPilot: false,
+      configured: emailInfo.apiKeyConfigured || emailInfo.smtpConfigured,
+      connected: emailConnected,
+      readVerified: emailConnected && live,
+      writeVerified: false,
+      productionReady: false,
+      noteVi: emailConnected
+        ? 'Resend API đã phản hồi; gửi mail thật vẫn khóa an toàn cho đến khi chủ sở hữu phê duyệt.'
+        : 'Chưa cấu hình nhà cung cấp email gửi thật (Resend / Gmail OAuth / Microsoft Graph).',
+    },
+    {
+      domain: 'payment',
+      labelVi: 'Thanh toán & Hoa hồng (PayOS / NEXO One)',
+      requiredForPilot: false,
+      configured: payOk,
+      connected: false,
+      readVerified: false,
+      writeVerified: false,
+      productionReady: false,
+      noteVi: 'Giữ chế độ sandbox và payoutsEnabled=false cho đến khi hoàn tất đối soát và có phê duyệt của chủ sở hữu.',
+    },
+    {
+      domain: 'runtime_health',
+      labelVi: 'Sức khỏe runtime (API & Health)',
+      requiredForPilot: true,
+      configured: true,
+      connected: true,
+      readVerified: true,
+      writeVerified: false,
+      productionReady: isVercelRuntime && pgConnected && redisConnected,
+      noteVi: isVercelRuntime
+        ? 'Đang chạy trên Vercel Serverless.'
+        : 'Đang chạy trên môi trường dev/preview nội bộ.',
+    },
+    {
+      domain: 'deployment_version',
+      labelVi: 'Đồng bộ phiên bản phát hành (V3.3.1-rc)',
+      requiredForPilot: true,
+      configured: true,
+      connected: true,
+      readVerified: true,
+      writeVerified: false,
+      productionReady: Boolean(process.env.VERCEL_GIT_COMMIT_SHA),
+      noteVi: 'Mã nguồn đang ở V3.3.1-rc (Build #2010); chờ CI GitHub Actions và xác minh triển khai sau khi push.',
+    },
+  ];
+
   const commercialProductionAllowed = blockers.length === 0;
   const operationalReadiness = commercialProductionAllowed
     ? 'ready'
@@ -766,6 +956,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       externalRedisConfigured: Boolean(kvUrl && kvToken),
       externalRealtimeConfigured: rt.mode === 'managed_external',
     },
+    verificationMatrix,
     summary: {
       totalServices: services.length,
       configuredCount: services.filter((s) => s.canonicalStatus !== 'NOT_CONFIGURED').length,
@@ -783,7 +974,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
  */
 export async function evaluateV3AcceptanceGates(opts?: { liveProbe?: boolean }): Promise<{
   ok: true;
-  releaseTarget: 'V3.3.0-rc (Build #2000)';
+  releaseTarget: 'V3.3.1-rc (Build #2010)';
   releaseStatus: 'RELEASE_CANDIDATE_PILOT_ONLY' | 'READY_FOR_COMMERCIAL';
   commercialActivationAllowed: boolean;
   strictPartialBlocksPass: true;
@@ -817,14 +1008,14 @@ export async function evaluateV3AcceptanceGates(opts?: { liveProbe?: boolean }):
       labelVi: 'Cô lập đa tenant & phân quyền RBAC',
       category: 'security',
       status: zeroTrustAll ? 'PASS' : 'PARTIAL',
-      detailVi: 'Chặn xung đột tenant/company/branch & cross-tenant file token đạt PASS; giữ NEXO_ZERO_TRUST_ENFORCE_ALL=false chờ di chuyển 292 tuyến cũ.',
+      detailVi: 'Chặn xung đột tenant/company/branch & khóa ngoại kép VinaMail đạt PASS; giữ NEXO_ZERO_TRUST_ENFORCE_ALL=false chờ rà soát 304 route legacy.',
     },
     {
       id: 'database_migrations_verified',
-      labelVi: 'Migration PostgreSQL 001 → 003 & checksum',
+      labelVi: 'Migration PostgreSQL 001 → 004 & checksum',
       category: 'data',
       status: pg?.status === 'connected_verified' ? 'PASS' : 'BLOCKED',
-      detailVi: 'Script migration kèm rollback sẵn sàng; cần DATABASE_URL thật để xác minh production.',
+      detailVi: 'Migration 001 → 004 (đã vá khóa ngoại tenant kép VinaMail) kèm rollback sẵn sàng; cần DATABASE_URL thật để xác minh production.',
     },
     {
       id: 'financial_integrity_verified',
@@ -895,7 +1086,7 @@ export async function evaluateV3AcceptanceGates(opts?: { liveProbe?: boolean }):
 
   return {
     ok: true,
-    releaseTarget: 'V3.3.0-rc (Build #2000)',
+    releaseTarget: 'V3.3.1-rc (Build #2010)',
     releaseStatus: commercialActivationAllowed ? 'READY_FOR_COMMERCIAL' : 'RELEASE_CANDIDATE_PILOT_ONLY',
     commercialActivationAllowed,
     strictPartialBlocksPass: true,
@@ -926,7 +1117,7 @@ export function isStrictCommercialGatePass(
 export async function generateVietnameseSetupGuideMarkdown(): Promise<string> {
   const infra = await inspectInfrastructureReadiness({ liveProbe: false });
   const lines: string[] = [
-    '# NEXO Business OS V3.3.0 RC — Hướng Dẫn Cấu Hình Hạ Tầng (Chủ Sở Hữu)',
+    '# NEXO Business OS V3.3.1 RC — Hướng Dẫn Cấu Hình Hạ Tầng (Chủ Sở Hữu)',
     '',
     `- **Phiên bản trình hướng dẫn**: ${infra.version.toUpperCase()}`,
     `- **Chế độ hiện tại**: ${infra.mode}`,

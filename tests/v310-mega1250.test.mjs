@@ -26,7 +26,7 @@ test('MEGA 1250: Strict readiness gate NEVER treats PARTIAL, BLOCKED, or NOT_EXE
   assert.equal(isStrictCommercialGatePass({ pass: 12, partial: 0, blocked: 0, notExecuted: 0 }, false), false);
 
   const gates = await evaluateV3AcceptanceGates({ liveProbe: false });
-  assert.equal(gates.releaseTarget, 'V3.3.0-rc (Build #2000)');
+  assert.equal(gates.releaseTarget, 'V3.3.1-rc (Build #2010)');
   assert.equal(gates.strictPartialBlocksPass, true);
   assert.equal(gates.commercialActivationAllowed, false);
   assert.equal(gates.releaseStatus, 'RELEASE_CANDIDATE_PILOT_ONLY');

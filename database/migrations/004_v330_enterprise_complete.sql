@@ -1,11 +1,16 @@
--- NEXO Business OS x VinaOffice — Migration 004 (V3.3.0 Unified Enterprise Edition)
+-- NEXO Business OS x VinaOffice — Migration 004 (V3.3.0 / V3.3.1 Hardened)
 -- Adds durable tenant-isolated schemas for VinaMail, unified business workflow events,
 -- ROAR Coffee batch traceability, SaaS payment event deduplication, optimistic locks,
 -- and hash-chained security audit logs.
+-- V3.3.1 hardening: wrapped in transaction, added composite tenant-scoped foreign keys
+-- preventing cross-tenant VinaMail account/message/signature links, non-empty tenant checks,
+-- and schema_migrations ledger registration matching migrations 001-003.
+
+BEGIN;
 
 CREATE TABLE IF NOT EXISTS vinamail_accounts (
   id VARCHAR(64) PRIMARY KEY,
-  tenant_id VARCHAR(64) NOT NULL,
+  tenant_id VARCHAR(64) NOT NULL CHECK (btrim(tenant_id) <> ''),
   company_id VARCHAR(64),
   owner_sub VARCHAR(128) NOT NULL,
   scope VARCHAR(24) NOT NULL CHECK (scope IN ('personal', 'organizational', 'shared_department')),
@@ -20,15 +25,16 @@ CREATE TABLE IF NOT EXISTS vinamail_accounts (
   is_synthetic BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (tenant_id, email_address)
+  UNIQUE (tenant_id, email_address),
+  UNIQUE (tenant_id, id)
 );
 CREATE INDEX IF NOT EXISTS idx_vinamail_accounts_tenant_owner ON vinamail_accounts (tenant_id, owner_sub);
 CREATE INDEX IF NOT EXISTS idx_vinamail_accounts_scope ON vinamail_accounts (tenant_id, scope, status);
 
 CREATE TABLE IF NOT EXISTS vinamail_messages (
   id VARCHAR(64) PRIMARY KEY,
-  tenant_id VARCHAR(64) NOT NULL,
-  account_id VARCHAR(64) NOT NULL REFERENCES vinamail_accounts(id) ON DELETE CASCADE,
+  tenant_id VARCHAR(64) NOT NULL CHECK (btrim(tenant_id) <> ''),
+  account_id VARCHAR(64) NOT NULL,
   thread_id VARCHAR(64) NOT NULL,
   folder VARCHAR(24) NOT NULL DEFAULT 'inbox'
     CHECK (folder IN ('inbox', 'sent', 'drafts', 'archive', 'spam', 'trash', 'scheduled')),
@@ -55,15 +61,16 @@ CREATE TABLE IF NOT EXISTS vinamail_messages (
   is_synthetic BOOLEAN NOT NULL DEFAULT FALSE,
   revision INTEGER NOT NULL DEFAULT 1,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  FOREIGN KEY (tenant_id, account_id) REFERENCES vinamail_accounts (tenant_id, id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_vinamail_messages_tenant_folder ON vinamail_messages (tenant_id, folder, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_vinamail_messages_account_thread ON vinamail_messages (account_id, thread_id);
+CREATE INDEX IF NOT EXISTS idx_vinamail_messages_account_thread ON vinamail_messages (tenant_id, account_id, thread_id);
 CREATE INDEX IF NOT EXISTS idx_vinamail_messages_entity ON vinamail_messages (tenant_id, linked_entity_type, linked_entity_id);
 
 CREATE TABLE IF NOT EXISTS vinamail_templates (
   id VARCHAR(64) PRIMARY KEY,
-  tenant_id VARCHAR(64) NOT NULL,
+  tenant_id VARCHAR(64) NOT NULL CHECK (btrim(tenant_id) <> ''),
   owner_sub VARCHAR(128) NOT NULL,
   name VARCHAR(160) NOT NULL,
   category VARCHAR(64) NOT NULL DEFAULT 'general',
@@ -77,18 +84,20 @@ CREATE INDEX IF NOT EXISTS idx_vinamail_templates_tenant ON vinamail_templates (
 
 CREATE TABLE IF NOT EXISTS vinamail_signatures (
   id VARCHAR(64) PRIMARY KEY,
-  tenant_id VARCHAR(64) NOT NULL,
-  account_id VARCHAR(64) REFERENCES vinamail_accounts(id) ON DELETE CASCADE,
+  tenant_id VARCHAR(64) NOT NULL CHECK (btrim(tenant_id) <> ''),
+  account_id VARCHAR(64),
   owner_sub VARCHAR(128) NOT NULL,
   label VARCHAR(120) NOT NULL,
   signature_text TEXT NOT NULL,
   is_default BOOLEAN NOT NULL DEFAULT FALSE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  FOREIGN KEY (tenant_id, account_id) REFERENCES vinamail_accounts (tenant_id, id) ON DELETE CASCADE
 );
+CREATE INDEX IF NOT EXISTS idx_vinamail_signatures_tenant_account ON vinamail_signatures (tenant_id, account_id);
 
 CREATE TABLE IF NOT EXISTS workflow_events (
   id VARCHAR(64) PRIMARY KEY,
-  tenant_id VARCHAR(64) NOT NULL,
+  tenant_id VARCHAR(64) NOT NULL CHECK (btrim(tenant_id) <> ''),
   company_id VARCHAR(64),
   workflow_type VARCHAR(48) NOT NULL
     CHECK (workflow_type IN (
@@ -115,7 +124,7 @@ CREATE INDEX IF NOT EXISTS idx_workflow_events_type ON workflow_events (tenant_i
 
 CREATE TABLE IF NOT EXISTS roar_master_batches (
   id VARCHAR(64) PRIMARY KEY,
-  tenant_id VARCHAR(64) NOT NULL,
+  tenant_id VARCHAR(64) NOT NULL CHECK (btrim(tenant_id) <> ''),
   batch_code VARCHAR(64) NOT NULL,
   sku VARCHAR(64) NOT NULL,
   bom_code VARCHAR(64),
@@ -132,7 +141,7 @@ CREATE INDEX IF NOT EXISTS idx_roar_batches_tenant_sku ON roar_master_batches (t
 
 CREATE TABLE IF NOT EXISTS saas_subscription_events (
   id VARCHAR(64) PRIMARY KEY,
-  tenant_id VARCHAR(64) NOT NULL,
+  tenant_id VARCHAR(64) NOT NULL CHECK (btrim(tenant_id) <> ''),
   provider VARCHAR(32) NOT NULL CHECK (provider IN ('payos', 'nexo_one', 'manual_owner')),
   environment VARCHAR(16) NOT NULL DEFAULT 'sandbox' CHECK (environment IN ('sandbox', 'live')),
   event_id VARCHAR(128) NOT NULL,
@@ -146,7 +155,7 @@ CREATE TABLE IF NOT EXISTS saas_subscription_events (
 );
 
 CREATE TABLE IF NOT EXISTS optimistic_locks (
-  tenant_id VARCHAR(64) NOT NULL,
+  tenant_id VARCHAR(64) NOT NULL CHECK (btrim(tenant_id) <> ''),
   resource_key VARCHAR(160) NOT NULL,
   revision BIGINT NOT NULL DEFAULT 1,
   updated_by VARCHAR(128) NOT NULL,
@@ -167,3 +176,9 @@ CREATE TABLE IF NOT EXISTS security_audit_logs (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_security_audit_tenant_time ON security_audit_logs (tenant_id, created_at DESC);
+
+INSERT INTO schema_migrations (version, checksum)
+VALUES ('004_v330_enterprise_complete', 'v3.3.1-composite-fk')
+ON CONFLICT (version) DO NOTHING;
+
+COMMIT;

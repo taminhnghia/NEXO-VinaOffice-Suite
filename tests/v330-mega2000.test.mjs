@@ -182,6 +182,6 @@ test('MEGA 1850–1890 & 1990: 6 unified workflows with deduplication, timeline 
   assert.equal(infra.commercialProductionAllowed, false);
 
   const gates = await evaluateV3AcceptanceGates({ liveProbe: false });
-  assert.equal(gates.releaseTarget, 'V3.3.0-rc (Build #2000)');
+  assert.equal(gates.releaseTarget, 'V3.3.1-rc (Build #2010)');
   assert.equal(gates.releaseStatus, 'RELEASE_CANDIDATE_PILOT_ONLY');
 });

@@ -105,7 +105,7 @@ jobs:
       - name: Install dependencies (frozen bun.lock)
         run: bun install --frozen-lockfile
 
-      - name: Apply migrations 001 -> 002 -> 003 and verify ledger checksums
+      - name: Apply migrations 001 -> 002 -> 003 -> 004 and verify ledger checksums
         env:
           DATABASE_URL: postgresql://nexo:nexo_ci_password@127.0.0.1:5432/nexo_ci
           PG_SSL: 'false'

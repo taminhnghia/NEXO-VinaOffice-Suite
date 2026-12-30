@@ -1,14 +1,26 @@
 {
   "appName": "NEXO ERP",
-  "version": "3.3.0",
-  "buildNumber": 2000,
-  "releaseDate": "2026-12-26",
+  "version": "3.3.1",
+  "buildNumber": 2010,
+  "releaseDate": "2026-12-30",
   "channel": "rc",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "taminhnghia/NEXO-VinaOffice-Suite",
   "commitSha": "66c155922511ca2b38969d89007a3c20fb8256e1",
-  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v3.3.0",
+  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v3.3.1",
   "history": [
+    {
+      "version": "3.3.1",
+      "date": "2026-12-29",
+      "title": "NEXO ERP × VinaOffice V3.3.1 RC (Build #2010): Khôi phục CI lockfile, Khóa ngoại tenant kép Migration 004, Chặn lưu trữ tạm Production & Ma trận 12 miền hạ tầng",
+      "highlights": [
+        "Khắc phục nguyên nhân gốc khiến CI 52649092916 và Auto Release 52649092989 thất bại: đồng bộ lại bun.lock loại bỏ tham chiếu xlsx@0.18.5 còn sót sau khi gỡ khỏi package.json (bun install --frozen-lockfile --dry-run EXIT 0).",
+        "Vá lỗi khóa ngoại chéo tenant trong database/migrations/004_v330_enterprise_complete.sql: bọc transaction BEGIN/COMMIT, thêm UNIQUE (tenant_id, id) trên vinamail_accounts, chuyển vinamail_messages & vinamail_signatures sang khóa ngoại kép (tenant_id, account_id), thêm ràng buộc btrim(tenant_id) <> '' và đăng ký/dọn dẹp schema_migrations.",
+        "Bổ sung evaluateProductionPilotStorageGuard trong server/persistence/storageAdapter.ts để chặn fail-closed khi thiếu lưu trữ bền vững ở chế độ PRODUCTION hoặc NEXO_FAIL_CLOSED_STORAGE=true, vẫn giữ tương thích kiểm thử DEMO trên CI.",
+        "Mở rộng Trung tâm Sẵn sàng Hạ tầng với ma trận verificationMatrix 5 cấp (configured, connected, readVerified, writeVerified, productionReady) cho 12 miền bắt buộc/tùy chọn — không giả mạo trạng thái đã xác minh khi chưa kiểm tra trực tiếp.",
+        "Làm sạch khóa nguy hiểm (__proto__/constructor/prototype) trên payload quy trình liên thông và phát hành bộ 6 báo cáo nghiệm thu/bàn giao V3.3.1 RC."
+      ]
+    },
     {
       "version": "3.3.0",
       "date": "2026-12-26",
