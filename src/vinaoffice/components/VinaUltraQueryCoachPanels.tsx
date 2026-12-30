@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../../utils/nexoSpreadsheetEngine';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -139,7 +139,7 @@ export const VinaQueryEtlPanel: React.FC<VinaQueryEtlPanelProps> = ({
     for (const file of Array.from(fileList)) {
       try {
         const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
+        const wb = await XLSX.readAsync(buf, { type: 'array' });
         const firstSheet = wb.Sheets[wb.SheetNames[0]];
         if (!firstSheet) continue;
         const jsonRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet, { defval: '' });

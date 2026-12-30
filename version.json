@@ -1,14 +1,26 @@
 {
   "appName": "NEXO ERP",
-  "version": "3.2.0",
-  "buildNumber": 1600,
+  "version": "3.3.0",
+  "buildNumber": 2000,
   "releaseDate": "2026-12-26",
   "channel": "rc",
   "appUrl": "https://nexoerp.asia/?app=1",
   "githubRepo": "taminhnghia/NEXO-VinaOffice-Suite",
   "commitSha": "66c155922511ca2b38969d89007a3c20fb8256e1",
-  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v3.2.0",
+  "releaseUrl": "https://github.com/taminhnghia/NEXO-VinaOffice-Suite/releases/tag/v3.3.0",
   "history": [
+    {
+      "version": "3.3.0",
+      "date": "2026-12-26",
+      "title": "NEXO Business OS × VinaOffice V3.3.0 RC (MEGA 1610–2000): Thay thế hoàn toàn xlsx@0.18.5, VinaMail Đa Tài Khoản, Migration 004, 6 Quy trình liên thông & Hạ tầng V10",
+      "highlights": [
+        "MEGA 1610–1650: Bổ sung server/security/zeroTrustHardening.ts (allowlist chống mass-assignment, ẩn trường giá vốn/PII theo quyền, rate limit cửa sổ trượt, xác nhận thao tác nhạy cảm và audit log chuỗi băm); gia cố inline auth cho các route legacy nhạy cảm (/api/media, /api/playbooks POST, /api/public/catalog POST, /api/inventory).",
+        "MEGA 1660–1700: Bổ sung PostgreSQL migration 004_v330_enterprise_complete.sql (kèm down script) cho VinaMail, workflow_events, roar_master_batches, saas_subscription_events, optimistic_locks và security_audit_logs; xây dựng unifiedRepo.ts kiểm tra dry-run, đối soát SHA-256, manifest sao lưu và fail-closed production.",
+        "MEGA 1710–1740: Thay thế hoàn toàn xlsx@0.18.5 trên đủ 37/37 tệp nguồn (15 điểm read chuyển sang readAsync) bằng bộ xử lý OpenXML/CSV an toàn nexoSpreadsheetEngine.ts (0 phụ thuộc xlsx trong package.json, chặn zip-bomb/DTD/XXE/prototype-pollution/formula-injection).",
+        "MEGA 1800–1930: Ra mắt VinaMail đa tài khoản (mã hóa thông tin xác thực AES-256-GCM, cách ly hộp thư cá nhân/phòng ban, liên kết CRM/ERP, ghi chú nội bộ, mẫu dữ liệu DEMO cô lập), 6 quy trình nghiệp vụ liên thông có idempotency + timeline hợp nhất, và không gian thử nghiệm ROAR Coffee Pilot V2.",
+        "MEGA 1990–2000: Nâng cấp Trung tâm Thiết lập Hạ tầng lên V10 (18 dịch vụ, thêm Gmail OAuth, Microsoft Graph OAuth và Sentry), mở rộng Playwright lên 33 kịch bản khám phá và phát hành trọn bộ 9 báo cáo nghiệm thu V3.3.0 RC."
+      ]
+    },
     {
       "version": "3.2.0",
       "date": "2026-12-26",

@@ -7897,8 +7897,10 @@ function VinaOfficeApp({ erpContext }: VinaOfficeAppProps = {}) {
 
 export function VinaOfficeEmbeddedWorkspace({
   erpContext,
+  initialApp,
 }: {
   erpContext: NexoErpContextBridge;
+  initialApp?: string;
 }) {
   const initialLang: AppLanguage =
     typeof window !== 'undefined' && localStorage.getItem('vinaoffice_lang') === 'en' ? 'en' : 'vi';
@@ -7915,7 +7917,9 @@ export function VinaOfficeEmbeddedWorkspace({
             </div>
           }
         >
-          <VinaOfficeApp erpContext={erpContext} />
+          <div data-initial-app={initialApp || undefined} className="contents">
+            <VinaOfficeApp erpContext={erpContext} />
+          </div>
         </Suspense>
         <NetVietTaskbarDock />
       </NetVietProvider>

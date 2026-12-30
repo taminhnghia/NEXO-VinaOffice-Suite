@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../../utils/nexoSpreadsheetEngine';
 import {
   BookOpen,
   CheckCircle2,
@@ -179,7 +179,7 @@ export const SheetSplitMergePanel: React.FC<SheetSplitMergePanelProps> = ({
     if (!file) return;
     try {
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array' });
+      const wb = await XLSX.readAsync(buf, { type: 'array' });
       const ws = wb.Sheets[wb.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: '' }).map((r) => {
         const o: SplitMergeRow = {};
@@ -256,7 +256,7 @@ export const SheetSplitMergePanel: React.FC<SheetSplitMergePanelProps> = ({
     for (const file of Array.from(fileList)) {
       try {
         const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
+        const wb = await XLSX.readAsync(buf, { type: 'array' });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: '' }).map((r) => {
           const o: SplitMergeRow = {};

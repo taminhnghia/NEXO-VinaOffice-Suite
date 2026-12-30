@@ -147,12 +147,12 @@ test('MEGA 1290, 1310 & 1320: App.tsx forwards recordId, V2OperationalHub adopts
 
 test('MEGA 1540 & 1600: Infra V9, strict gate V3.2.0 RC, and exact env var parity with Owner Configuration Guide', async () => {
   const infra = await inspectInfrastructureReadiness({ liveProbe: false });
-  assert.equal(infra.version, 'v9');
-  assert.equal(infra.services.length, 15);
+  assert.equal(infra.version, 'v10');
+  assert.equal(infra.services.length, 18);
   assert.equal(infra.commercialProductionAllowed, false);
 
   const gates = await evaluateV3AcceptanceGates({ liveProbe: false });
-  assert.equal(gates.releaseTarget, 'V3.2.0-rc (Build #1600)');
+  assert.equal(gates.releaseTarget, 'V3.3.0-rc (Build #2000)');
   assert.equal(gates.strictPartialBlocksPass, true);
   assert.equal(gates.commercialActivationAllowed, false);
 

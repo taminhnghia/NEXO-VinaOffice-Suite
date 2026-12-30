@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../../utils/nexoSpreadsheetEngine';
 import {
   AlertTriangle,
   Barcode,
@@ -594,7 +594,7 @@ export const ErpProductCatalogTab: React.FC<ErpProductCatalogTabProps> = ({
     }
     try {
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array' });
+      const wb = await XLSX.readAsync(buf, { type: 'array' });
       const firstSheet = wb.Sheets[wb.SheetNames[0]];
       const rawJson = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet, { defval: '' });
       if (rawJson.length === 0) {

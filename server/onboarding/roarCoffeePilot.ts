@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import * as XLSX from '../../src/utils/nexoSpreadsheetEngine.js';
 import {
   computeTrialBalance,
   createEmptyErpTransactionStore,

@@ -43,7 +43,10 @@ export interface InfrastructureServiceCheck {
     | 'payment_gateway'
     | 'realtime_provider'
     | 'monitoring'
-    | 'backup_recovery';
+    | 'backup_recovery'
+    | 'gmail_oauth'
+    | 'microsoft_graph_oauth'
+    | 'error_monitoring';
   label: string;
   requiredForCommercial: boolean;
   status: ServiceHealthState;
@@ -96,7 +99,7 @@ function toReadinessStage(s: ServiceHealthState): ReadinessStage {
 }
 
 export interface ReleaseReadinessGate {
-  version: 'v9';
+  version: 'v10';
   mode: ReleaseMode;
   releaseChannel: string;
   deploymentEnvironment: string;
@@ -621,6 +624,94 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       envScope: 'Server',
       estimatedMonthlyCostTier: 'Theo gói lưu trữ Neon PITR',
     },
+    {
+      id: 'gmail_oauth',
+      label: 'Gmail OAuth (VinaMail)',
+      wizardStep: 16,
+      requiredForCommercial: false,
+      status: Boolean(process.env.GOOGLE_OAUTH_CLIENT_ID && process.env.GOOGLE_OAUTH_CLIENT_SECRET) ? 'configured_unverified' : 'not_configured',
+      detail: 'Google Cloud OAuth 2.0 (tắt mặc định cho đến khi cấu hình).',
+      setupHint: 'Tạo OAuth Client trên Google Cloud Console rồi cấu hình GOOGLE_OAUTH_CLIENT_ID/SECRET.',
+      remediationVi: 'Cấu hình GOOGLE_OAUTH_CLIENT_ID và GOOGLE_OAUTH_CLIENT_SECRET khi muốn bật kết nối Gmail thật.',
+      ownerActionVi: 'Tạo OAuth Client trên Google Cloud Console và thêm Redirect URI trước khi bật.',
+      obtainCredentialsVi: 'Google Cloud Console → APIs & Services → Credentials',
+      configureLocationVi: 'Vercel → Settings → Environment Variables',
+      setupStepsVi: [
+        'Bật Gmail API trong dự án Google Cloud.',
+        'Tạo OAuth 2.0 Client ID (Web application) và cấu hình Redirect URI.',
+        'Nhập GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, GOOGLE_OAUTH_REDIRECT_URI.',
+      ],
+      configUrl: 'https://console.cloud.google.com/apis/credentials',
+      serverlessCompatible: true,
+      envVars: ['GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET', 'GOOGLE_OAUTH_REDIRECT_URI'],
+      requiredEnvVars: ['GOOGLE_OAUTH_CLIENT_ID', 'GOOGLE_OAUTH_CLIENT_SECRET'],
+      optionalEnvVars: ['GOOGLE_OAUTH_REDIRECT_URI'],
+      envVarFormatExamples: {
+        GOOGLE_OAUTH_CLIENT_ID: '<client-id>.apps.googleusercontent.com',
+        GOOGLE_OAUTH_CLIENT_SECRET: '<google-oauth-secret>',
+        GOOGLE_OAUTH_REDIRECT_URI: 'https://nexoerp.asia/api/v2/vinamail/oauth/google/callback',
+      },
+      envScope: 'Server',
+      estimatedMonthlyCostTier: '0 USD (Hạn mức Google Workspace / Gmail API miễn phí)',
+    },
+    {
+      id: 'microsoft_graph_oauth',
+      label: 'Microsoft Graph OAuth (Outlook)',
+      wizardStep: 17,
+      requiredForCommercial: false,
+      status: Boolean(process.env.MICROSOFT_OAUTH_CLIENT_ID && process.env.MICROSOFT_OAUTH_CLIENT_SECRET) ? 'configured_unverified' : 'not_configured',
+      detail: 'Microsoft Entra ID / Graph API (tắt mặc định cho đến khi cấu hình).',
+      setupHint: 'Đăng ký app trên Azure Portal rồi cấu hình MICROSOFT_OAUTH_CLIENT_ID/SECRET.',
+      remediationVi: 'Đăng ký app trên Azure Entra ID và điền MICROSOFT_OAUTH_CLIENT_ID/SECRET để kích hoạt.',
+      ownerActionVi: 'Đăng ký ứng dụng trên Azure Entra ID và cấp quyền Mail.ReadWrite / Mail.Send.',
+      obtainCredentialsVi: 'Microsoft Azure Portal → App Registrations',
+      configureLocationVi: 'Vercel → Settings → Environment Variables',
+      setupStepsVi: [
+        'Đăng ký app mới tại Azure App Registrations.',
+        'Tạo Client Secret và sao chép Application (client) ID + Tenant ID.',
+        'Cấu hình 3 biến MICROSOFT_OAUTH_* trên Vercel.',
+      ],
+      configUrl: 'https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps',
+      serverlessCompatible: true,
+      envVars: ['MICROSOFT_OAUTH_CLIENT_ID', 'MICROSOFT_OAUTH_CLIENT_SECRET', 'MICROSOFT_OAUTH_TENANT_ID'],
+      requiredEnvVars: ['MICROSOFT_OAUTH_CLIENT_ID', 'MICROSOFT_OAUTH_CLIENT_SECRET'],
+      optionalEnvVars: ['MICROSOFT_OAUTH_TENANT_ID'],
+      envVarFormatExamples: {
+        MICROSOFT_OAUTH_CLIENT_ID: '<azure-app-uuid>',
+        MICROSOFT_OAUTH_CLIENT_SECRET: '<azure-client-secret>',
+        MICROSOFT_OAUTH_TENANT_ID: 'common',
+      },
+      envScope: 'Server',
+      estimatedMonthlyCostTier: '0 USD (Kèm giấy phép Microsoft 365 sẵn có)',
+    },
+    {
+      id: 'error_monitoring',
+      label: 'Giám sát lỗi (Sentry)',
+      wizardStep: 18,
+      requiredForCommercial: false,
+      status: Boolean(process.env.SENTRY_DSN || process.env.VITE_SENTRY_DSN) ? 'configured_unverified' : 'not_configured',
+      detail: 'Sentry error monitoring (tùy chọn).',
+      setupHint: 'Tạo dự án Sentry và dán DSN vào SENTRY_DSN để theo dõi ngoại lệ sản xuất.',
+      remediationVi: 'Tạo dự án Sentry và cấu hình biến SENTRY_DSN để nhận cảnh báo lỗi sản xuất.',
+      ownerActionVi: 'Tạo dự án Node/React trên Sentry và dán DSN nếu cần cảnh báo lỗi sản xuất.',
+      obtainCredentialsVi: 'Sentry → Project Settings → Client Keys (DSN)',
+      configureLocationVi: 'Vercel → Settings → Environment Variables',
+      setupStepsVi: [
+        'Tạo dự án miễn phí tại sentry.io.',
+        'Sao chép DSN vào biến SENTRY_DSN (không chia sẻ khóa auth token).',
+      ],
+      configUrl: 'https://sentry.io/',
+      serverlessCompatible: true,
+      envVars: ['SENTRY_DSN', 'VITE_SENTRY_DSN'],
+      requiredEnvVars: ['SENTRY_DSN'],
+      optionalEnvVars: ['VITE_SENTRY_DSN'],
+      envVarFormatExamples: {
+        SENTRY_DSN: 'https://<public-key>@o0.ingest.sentry.io/<project-id>',
+        VITE_SENTRY_DSN: 'https://<public-key>@o0.ingest.sentry.io/<project-id>',
+      },
+      envScope: 'Server & Client',
+      estimatedMonthlyCostTier: '0 USD (Gói Developer 5.000 lỗi/tháng)',
+    },
   ];
 
   const services: InfrastructureServiceCheck[] = definitions.map((s) => {
@@ -660,7 +751,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
       : 'pilot_only';
 
   return {
-    version: 'v9',
+    version: 'v10',
     mode,
     releaseChannel,
     deploymentEnvironment,
@@ -692,7 +783,7 @@ export async function inspectInfrastructureReadiness(opts?: { liveProbe?: boolea
  */
 export async function evaluateV3AcceptanceGates(opts?: { liveProbe?: boolean }): Promise<{
   ok: true;
-  releaseTarget: 'V3.2.0-rc (Build #1600)';
+  releaseTarget: 'V3.3.0-rc (Build #2000)';
   releaseStatus: 'RELEASE_CANDIDATE_PILOT_ONLY' | 'READY_FOR_COMMERCIAL';
   commercialActivationAllowed: boolean;
   strictPartialBlocksPass: true;
@@ -804,7 +895,7 @@ export async function evaluateV3AcceptanceGates(opts?: { liveProbe?: boolean }):
 
   return {
     ok: true,
-    releaseTarget: 'V3.2.0-rc (Build #1600)',
+    releaseTarget: 'V3.3.0-rc (Build #2000)',
     releaseStatus: commercialActivationAllowed ? 'READY_FOR_COMMERCIAL' : 'RELEASE_CANDIDATE_PILOT_ONLY',
     commercialActivationAllowed,
     strictPartialBlocksPass: true,
@@ -835,7 +926,7 @@ export function isStrictCommercialGatePass(
 export async function generateVietnameseSetupGuideMarkdown(): Promise<string> {
   const infra = await inspectInfrastructureReadiness({ liveProbe: false });
   const lines: string[] = [
-    '# NEXO Business OS V3.2.0 RC — Hướng Dẫn Cấu Hình Hạ Tầng (Chủ Sở Hữu)',
+    '# NEXO Business OS V3.3.0 RC — Hướng Dẫn Cấu Hình Hạ Tầng (Chủ Sở Hữu)',
     '',
     `- **Phiên bản trình hướng dẫn**: ${infra.version.toUpperCase()}`,
     `- **Chế độ hiện tại**: ${infra.mode}`,

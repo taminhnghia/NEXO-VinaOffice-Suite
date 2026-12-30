@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import * as XLSX from './nexoSpreadsheetEngine';
 import type { ErpSuiteState } from '../types/erpTypes';
 import type { Campaign, Lead, Order, TaskReminder } from '../types';
 import type { EffectiveErpRbac } from './erpRbacContext';

@@ -1,6 +1,6 @@
 import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../utils/nexoSpreadsheetEngine';
 import {
   AlertTriangle,
   ArrowDownLeft,

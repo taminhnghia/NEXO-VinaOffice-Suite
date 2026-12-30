@@ -118,4 +118,36 @@ test.describe('NEXO Business OS E2E Smoke', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('VinaMail, unified workflows, and hardened legacy routes return 401 when unauthenticated', async ({ request }) => {
+    for (const ep of [
+      '/api/v2/vinamail/bootstrap',
+      '/api/v2/vinamail/providers',
+      '/api/v2/workflows/definitions',
+      '/api/v2/workflows/timeline',
+      '/api/inventory',
+      '/api/media',
+    ]) {
+      const res = await request.get(ep);
+      expect(res.status(), `Expected 401 for GET ${ep}`).toBe(401);
+    }
+    const postCatalog = await request.post('/api/public/catalog', { data: { storeName: 'Hijack' } });
+    expect(postCatalog.status()).toBe(401);
+    const postMail = await request.post('/api/v2/vinamail/messages', { data: { subject: 'Test' } });
+    expect(postMail.status()).toBe(401);
+  });
+
+  test('VinaMail and ROAR Coffee Pilot V2 routes render cleanly without uncaught errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    for (const target of ['/v2/vinaoffice/vinamail', '/v2/manufacturing/roar_pilot']) {
+      await page.goto(target, { waitUntil: 'domcontentloaded' });
+      await expect(page).toHaveTitle(/NEXO/i);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1
+      );
+      expect(overflow, `Horizontal overflow at ${target}`).toBe(false);
+    }
+    expect(errors).toEqual([]);
+  });
 });

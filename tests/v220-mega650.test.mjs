@@ -27,8 +27,8 @@ test('MEGA 560: All 12 remaining Wave A routes are hardened (waveAPending = 0)',
 
 test('MEGA 580: Infrastructure Setup Center V6 covers 12 wizard services with setup steps and safe format examples', async () => {
   const infra = await inspectInfrastructureReadiness({ liveProbe: false });
-  assert.equal(infra.version, 'v9');
-  assert.equal(infra.services.length, 15);
+  assert.equal(infra.version, 'v10');
+  assert.equal(infra.services.length, 18);
   assert.deepEqual(
     infra.services.map((s) => s.id),
     [
@@ -47,6 +47,9 @@ test('MEGA 580: Infrastructure Setup Center V6 covers 12 wizard services with se
       'realtime_provider',
       'monitoring',
       'backup_recovery',
+      'gmail_oauth',
+      'microsoft_graph_oauth',
+      'error_monitoring',
     ]
   );
   assert.ok(infra.services.every((s) => s.setupStepsVi.length >= 2));

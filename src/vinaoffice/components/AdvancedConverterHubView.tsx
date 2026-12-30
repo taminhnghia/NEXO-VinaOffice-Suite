@@ -31,7 +31,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../../utils/nexoSpreadsheetEngine';
 import mammoth from 'mammoth';
 import { PDFDocument } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -347,7 +347,7 @@ export const AdvancedConverterHubView: React.FC<AdvancedConverterHubViewProps> =
   const handleSpreadsheetConvert = async (file: File, target: 'json' | 'md' | 'sql') => {
     try {
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array' });
+      const wb = await XLSX.readAsync(buf, { type: 'array' });
       const ws = wb.Sheets[wb.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: '' });
       if (rows.length === 0) {

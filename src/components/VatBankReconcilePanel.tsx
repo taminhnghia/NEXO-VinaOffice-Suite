@@ -1,6 +1,6 @@
 import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../utils/nexoSpreadsheetEngine';
 import {
   FileText,
   Upload,
@@ -371,7 +371,7 @@ export const VatBankReconcilePanel: React.FC<VatBankReconcilePanelProps> = ({
     setUploadedFileName(file.name);
     try {
       const buf = await file.arrayBuffer();
-      const workbook = XLSX.read(buf, { type: 'array' });
+      const workbook = await XLSX.readAsync(buf, { type: 'array' });
       const firstSheet = workbook.SheetNames[0];
       if (!firstSheet) {
         flash('err', isVi ? 'Tệp sao kê không có dữ liệu.' : 'Statement file is empty.');

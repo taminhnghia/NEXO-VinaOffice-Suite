@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../../utils/nexoSpreadsheetEngine';
 import {
   AlertTriangle,
   Download,
@@ -201,7 +201,7 @@ export const ErpEnterpriseOpsFinanceTab: React.FC<ErpEnterpriseOpsFinanceTabProp
     if (!file) return;
     try {
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array' });
+      const wb = await XLSX.readAsync(buf, { type: 'array' });
       const sheet = wb.Sheets[wb.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
       const parsed = rows

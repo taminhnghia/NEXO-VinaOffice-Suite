@@ -18,7 +18,7 @@ import {
   WidthType,
 } from 'docx';
 import mammoth from 'mammoth';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../../utils/nexoSpreadsheetEngine';
 import html2canvas from 'html2canvas-pro';
 import { jsPDF } from 'jspdf';
 import JSZip from 'jszip';
@@ -1143,7 +1143,7 @@ export function exportExcelToXlsx(title: string, payload: ExcelPayload): void {
  */
 export async function importXlsxFile(file: File): Promise<ExcelSheet[]> {
   const buf = await file.arrayBuffer();
-  const wb = XLSX.read(buf, { type: 'array', cellFormula: true });
+  const wb = await XLSX.readAsync(buf, { type: 'array', cellFormula: true });
   const sheets: ExcelSheet[] = [];
 
   wb.SheetNames.forEach((name, idx) => {
@@ -1159,7 +1159,7 @@ export async function importXlsxFile(file: File): Promise<ExcelSheet[]> {
       for (let r = range.s.r; r <= maxR; r++) {
         for (let c = range.s.c; c <= maxC; c++) {
           const addr = XLSX.utils.encode_cell({ r, c });
-          const cell = ws[addr];
+          const cell = ws[addr] as XLSX.CellObject | undefined;
           if (!cell) continue;
           if (cell.f) {
             cells[addr] = `=${cell.f}`;

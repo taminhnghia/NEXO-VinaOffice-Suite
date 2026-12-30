@@ -22,7 +22,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../../utils/nexoSpreadsheetEngine';
 import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
@@ -719,7 +719,7 @@ function guessCol(headers: string[], keywords: string[]): string {
 
 async function parseExcelOrCsv(file: File): Promise<ParsedSheetTable> {
   const buf = await file.arrayBuffer();
-  const wb = XLSX.read(buf, { type: 'array' });
+  const wb = await XLSX.readAsync(buf, { type: 'array' });
   const ws = wb.Sheets[wb.SheetNames[0]];
   const matrix = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: '' });
   const nonEmpty = matrix.filter(

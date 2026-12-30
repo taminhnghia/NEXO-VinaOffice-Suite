@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-25T15:39:20.575Z",
+  "generatedAt": "2026-12-26T10:03:28.785Z",
   "version": "2.20.0",
   "summary": {
     "transactional_business": {
       "fileCount": 26,
-      "readCalls": 429,
-      "writeCalls": 388
+      "readCalls": 434,
+      "writeCalls": 390
     },
     "master_data": {
       "fileCount": 2,
@@ -38,14 +38,14 @@
       "writeCalls": 0
     }
   },
-  "totalReadCalls": 432,
-  "totalWriteCalls": 395,
+  "totalReadCalls": 437,
+  "totalWriteCalls": 397,
   "perFile": [
     {
       "file": "server.ts",
       "bucket": "transactional_business",
-      "readCalls": 417,
-      "writeCalls": 351
+      "readCalls": 422,
+      "writeCalls": 353
     },
     {
       "file": "server/ai/copilotRoutes.ts",

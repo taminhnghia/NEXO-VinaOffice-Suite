@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
+import * as XLSX from './nexoSpreadsheetEngine';
 import QRCode from 'qrcode';
 import type { Campaign, Lead, Order, TaskReminder } from '../types';
 
@@ -168,7 +168,7 @@ export function exportFullExcelWorkbook(params: {
 
 export async function parseExcelPhoneFile(file: File): Promise<Array<{ fullName: string; phone: string }>> {
   const buffer = await file.arrayBuffer();
-  const workbook = XLSX.read(buffer, { type: 'array' });
+  const workbook = await XLSX.readAsync(buffer, { type: 'array' });
   const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet, { defval: '' });
 

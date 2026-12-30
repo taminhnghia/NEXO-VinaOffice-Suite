@@ -1,6 +1,6 @@
 import { memberAuthFetch } from '../utils/memberAuth';
 import React, { useEffect, useMemo, useState } from 'react';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../utils/nexoSpreadsheetEngine';
 import { Award, Download, Save, Target, TrendingUp } from 'lucide-react';
 import { formatCurrency } from '../i18n';
 import type {

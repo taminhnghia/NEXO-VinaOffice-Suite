@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../../utils/nexoSpreadsheetEngine';
 import { BarChart3, Layers, Sparkles, Upload, X } from 'lucide-react';
 import type { AppLanguage, ExcelSheet, ExcelSparklineConfig } from '../types';
 import { colIndexToLetter } from '../utils/formulaEngine';
@@ -67,7 +67,7 @@ export const ExcelConsolidateAndSparklineModal: React.FC<{
     const loaded: { name: string; rows: string[][] }[] = [];
     for (const file of files) {
       const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array' });
+      const wb = await XLSX.readAsync(buf, { type: 'array' });
       wb.SheetNames.forEach((sn) => {
         const ws = wb.Sheets[sn];
         const rawRows = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, raw: false }) as unknown[][];

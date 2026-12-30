@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../src/utils/nexoSpreadsheetEngine.ts';
 import { evaluateAuthorizedScope } from '../server/middleware/authz.js';
 import { createEmptyMultiCompanyStore } from '../server/tenants/tenantService.js';
 import { inspectInfrastructureReadiness, redactSensitiveText } from '../server/platformAdmin/infrastructureStatus.js';
@@ -109,10 +109,10 @@ test('MEGA 390: Infrastructure Setup Center V4 redacts secrets and blocks unveri
   assert.equal(redacted.includes('re_1234567890abcd'), false);
 
   const report = await inspectInfrastructureReadiness({ liveProbe: false });
-  assert.equal(report.version, 'v9');
+  assert.equal(report.version, 'v10');
   assert.equal(report.secretNeverExposed, true);
-  assert.equal(report.services.length, 15);
-  assert.equal(report.summary.totalServices, 15);
+  assert.equal(report.services.length, 18);
+  assert.equal(report.summary.totalServices, 18);
   assert.ok(report.services.every((s) => typeof s.remediationVi === 'string' && s.remediationVi.length > 5));
   assert.equal(report.commercialProductionAllowed, false);
   assert.ok(report.vercelServerlessChecklist);
@@ -168,13 +168,13 @@ test('MEGA 400: Financial & inventory reconciliation, backup retention, and isol
   assert.equal(drill.preview.collectionCounts.journals, 1);
 });
 
-test('MEGA 410: ROAR Coffee FMCG XLSX workbook, validation/duplicates, and full isolated E2E scenario', () => {
+test('MEGA 410: ROAR Coffee FMCG XLSX workbook, validation/duplicates, and full isolated E2E scenario', async () => {
   assert.equal(ROAR_COFFEE_IMPORT_SCHEMAS.length, 10);
   assert.deepEqual([...ROAR_COFFEE_CHANNELS], ['GT', 'MT', 'HORECA', 'B2B', 'ECOMMERCE', 'DIRECT_WEB']);
 
   const buf = buildRoarCoffeeTemplateWorkbookBuffer();
   assert.ok(buf.length > 500);
-  const wb = XLSX.read(buf, { type: 'buffer' });
+  const wb = await XLSX.readAsync(buf, { type: 'buffer' });
   assert.ok(wb.SheetNames.includes('README'));
   assert.ok(wb.SheetNames.includes('raw_materials'));
   assert.ok(wb.SheetNames.includes('roasting_bom'));

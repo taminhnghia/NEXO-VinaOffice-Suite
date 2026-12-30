@@ -277,6 +277,16 @@ const V2WorkspaceShell = lazyWithRetry(() =>
     default: m.V2WorkspaceShell,
   }))
 );
+const VinaMailCenter = lazyWithRetry(() =>
+  import('./vinaoffice/components/VinaMailCenter').then((m) => ({
+    default: m.VinaMailCenter,
+  }))
+);
+const V2RoarPilotPanel = lazyWithRetry(() =>
+  import('./v2/V2RoarPilotPanel').then((m) => ({
+    default: m.V2RoarPilotPanel,
+  }))
+);
 const ErpAiCopilotDrawer = lazyWithRetry(() =>
   import('./components/erp/ErpAiCopilotDrawer').then((m) => ({
     default: m.ErpAiCopilotDrawer,
@@ -2372,9 +2382,24 @@ function KovaCRMWorkspace() {
         />
       );
     }
+    if (mod.id === 'vinamail') {
+      return (
+        <Suspense fallback={<div className="p-6 text-xs text-slate-500">Đang tải VinaMail...</div>}>
+          <VinaMailCenter />
+        </Suspense>
+      );
+    }
+    if (mod.id === 'roar_pilot') {
+      return (
+        <Suspense fallback={<div className="p-6 text-xs text-slate-500">Đang tải ROAR Coffee Pilot...</div>}>
+          <V2RoarPilotPanel />
+        </Suspense>
+      );
+    }
     if (t.legacyTab === 'vinaoffice') {
       return (
         <VinaOfficeEmbeddedWorkspace
+          initialApp={mod.id}
           erpContext={{
             userId: activeUid,
             userName: activeDisplayName,

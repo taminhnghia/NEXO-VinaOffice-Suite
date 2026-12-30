@@ -65,6 +65,11 @@ import { registerNexoOneRoutes } from './server/nexoOne/nexoOneRoutes.js';
 import { PLAN_ENTITLEMENTS } from './server/billing/billingService.js';
 import { registerPlatformAdminRoutes } from './server/platformAdmin/platformAdminRoutes.js';
 import { registerWorkspacePrefsRoutes } from './server/workspace/workspacePrefsRoutes.js';
+import { redactSensitiveFields } from './server/security/zeroTrustHardening.js';
+import { createEmptyVinaMailStore } from './server/vinamail/vinaMailService.js';
+import { registerVinaMailRoutes } from './server/vinamail/vinaMailRoutes.js';
+import { createEmptyWorkflowStore } from './server/workflows/unifiedWorkflows.js';
+import { registerWorkflowRoutes } from './server/workflows/workflowRoutes.js';
 
 const __filename =
   typeof import.meta?.url === 'string' ? fileURLToPath(import.meta.url) : process.cwd();
@@ -722,12 +727,14 @@ app.get('/api/version', (_req, res) => {
 // MEDIA & PRODUCT IMAGE LIBRARY ROUTES
 // ============================================================================
 
-app.get('/api/media', (_req, res) => {
+app.get('/api/media', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const items = readJsonFile<StoredMediaItem[]>(MEDIA_INDEX_FILE, []);
   res.json({ items });
 });
 
 app.post('/api/media/upload', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   try {
     const { title = '', category = 'product', caption = '', dataUrl = '' } = req.body ?? {};
     if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
@@ -1359,6 +1366,7 @@ app.get('/api/playbooks', (_req, res) => {
 });
 
 app.post('/api/playbooks', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { objection = '', category = 'Chung', response = '', upsellTip = '' } = req.body ?? {};
   if (!String(objection).trim() || !String(response).trim()) {
     res.status(400).json({ error: 'Objection and response text are required.' });
@@ -1416,6 +1424,7 @@ app.get('/api/public/catalog', (_req, res) => {
 });
 
 app.post('/api/public/catalog', (req, res) => {
+  if (!requireManagerSession(req, res)) return;
   const body = req.body ?? {};
   const existing = readJsonFile<PublicStoreConfig>(PUBLIC_CATALOG_FILE, DEFAULT_PUBLIC_CATALOG);
   const rawItems = Array.isArray(body.items) ? body.items : existing.items;
@@ -1542,12 +1551,21 @@ app.post('/api/public/submit', (req, res) => {
 // INVENTORY & COST-OF-GOODS (GROSS PROFIT) ROUTES
 // ============================================================================
 
-app.get('/api/inventory', (_req, res) => {
+app.get('/api/inventory', (req, res) => {
+  const session = requireMemberSession(req, res);
+  if (!session) return;
   const items = readJsonFile<StoredProductItem[]>(INVENTORY_FILE, DEFAULT_INVENTORY);
-  res.json({ items });
+  const sanitized = items.map((item) =>
+    redactSensitiveFields(item as unknown as Record<string, unknown>, {
+      session: session.payload,
+      costFields: ['costPrice'],
+    })
+  );
+  res.json({ items: sanitized });
 });
 
 app.post('/api/inventory', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const body = req.body || {};
   const name = String(body.name || '').trim().slice(0, 140);
   if (!name) {
@@ -1584,6 +1602,7 @@ app.post('/api/inventory', (req, res) => {
 });
 
 app.post('/api/inventory/deduct', (req, res) => {
+  if (!requireMemberSession(req, res)) return;
   const { productId, quantity } = req.body || {};
   const qty = Math.max(1, Math.min(10000, Math.floor(Number(quantity) || 1)));
   if (!productId || typeof productId !== 'string') {
@@ -21729,6 +21748,23 @@ registerWorkspacePrefsRoutes(app, {
   loadMultiCompanyStore: () => normalizeStore(readJsonFile(MULTI_COMPANY_STORE_FILE, createEmptyMultiCompanyStore())),
 });
 
+const VINAMAIL_STORE_FILE = path.join(UPLOADS_DIR, 'vinamail-store.json');
+registerVinaMailRoutes(app, {
+  requireMemberSession,
+  loadMultiCompanyStore: () => normalizeStore(readJsonFile(MULTI_COMPANY_STORE_FILE, createEmptyMultiCompanyStore())),
+  loadMailStore: () => readJsonFile(VINAMAIL_STORE_FILE, createEmptyVinaMailStore()),
+  saveMailStore: (store) => writeJsonFile(VINAMAIL_STORE_FILE, store),
+  isDemoWorkspace: () => getWorkspaceMode() === 'demo',
+});
+
+const WORKFLOW_STORE_FILE = path.join(UPLOADS_DIR, 'unified-workflows-store.json');
+registerWorkflowRoutes(app, {
+  requireMemberSession,
+  loadMultiCompanyStore: () => normalizeStore(readJsonFile(MULTI_COMPANY_STORE_FILE, createEmptyMultiCompanyStore())),
+  loadWorkflowStore: () => readJsonFile(WORKFLOW_STORE_FILE, createEmptyWorkflowStore()),
+  saveWorkflowStore: (store) => writeJsonFile(WORKFLOW_STORE_FILE, store),
+});
+
 app.get('/api/v2/health', (_req, res) => {
   const v = readAppVersionManifest();
   const storageHealth = storageAdapter.health();
@@ -21754,6 +21790,9 @@ app.get('/api/v2/health', (_req, res) => {
       nexoOneContracts: true,
       commercialOnboarding: true,
       platformAdminOps: true,
+      vinaMail: true,
+      unifiedWorkflows: true,
+      safeSpreadsheetEngine: true,
     },
   });
 });

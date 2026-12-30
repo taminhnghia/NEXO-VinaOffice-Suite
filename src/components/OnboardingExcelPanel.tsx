@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import * as XLSX from 'xlsx';
+import * as XLSX from '../utils/nexoSpreadsheetEngine';
 import {
   CheckCircle2,
   Circle,
@@ -282,7 +282,7 @@ export const OnboardingExcelPanel: React.FC<OnboardingExcelPanelProps> = ({
 
     try {
       const buffer = await file.arrayBuffer();
-      const workbook = XLSX.read(buffer, { type: 'array' });
+      const workbook = await XLSX.readAsync(buffer, { type: 'array' });
       const firstSheet = workbook.SheetNames[0];
       if (!firstSheet) {
         setErrorMsg('File Excel không có trang tính (sheet) nào.');
